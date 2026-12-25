@@ -1,0 +1,260 @@
+{
+  "buren_heavy_infantry__song__S": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "buren_heavy_infantry__song__N": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "buren_heavy_infantry__enemy__S": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "buren_heavy_infantry__enemy__N": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "mazha_shock_infantry__song__S": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "mazha_shock_infantry__song__N": {
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "mazha_shock_infantry__enemy__S": {
+    "x": 960,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "mazha_shock_infantry__enemy__N": {
+    "x": 1120,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "shenbi_crossbowmen__song__S": {
+    "x": 1280,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "shenbi_crossbowmen__song__N": {
+    "x": 1440,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "shenbi_crossbowmen__enemy__S": {
+    "x": 1600,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "shenbi_crossbowmen__enemy__N": {
+    "x": 1760,
+    "y": 0,
+    "w": 160,
+    "h": 140
+  },
+  "beiwei_heavy_cavalry__song__S": {
+    "x": 0,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "beiwei_heavy_cavalry__song__N": {
+    "x": 160,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "beiwei_heavy_cavalry__enemy__S": {
+    "x": 320,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "beiwei_heavy_cavalry__enemy__N": {
+    "x": 480,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "jurchen_tiefutu_cavalry__song__S": {
+    "x": 640,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "jurchen_tiefutu_cavalry__song__N": {
+    "x": 800,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "jurchen_tiefutu_cavalry__enemy__S": {
+    "x": 960,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "jurchen_tiefutu_cavalry__enemy__N": {
+    "x": 1120,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "xixia_tieyaozi_cavalry__song__S": {
+    "x": 1280,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "xixia_tieyaozi_cavalry__song__N": {
+    "x": 1440,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "xixia_tieyaozi_cavalry__enemy__S": {
+    "x": 1600,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "xixia_tieyaozi_cavalry__enemy__N": {
+    "x": 1760,
+    "y": 140,
+    "w": 160,
+    "h": 140
+  },
+  "steppe_light_cavalry__song__S": {
+    "x": 0,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "steppe_light_cavalry__song__N": {
+    "x": 160,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "steppe_light_cavalry__enemy__S": {
+    "x": 320,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "steppe_light_cavalry__enemy__N": {
+    "x": 480,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "paddle_wheel_navy__song__S": {
+    "x": 640,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "paddle_wheel_navy__song__N": {
+    "x": 800,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "paddle_wheel_navy__enemy__S": {
+    "x": 960,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "paddle_wheel_navy__enemy__N": {
+    "x": 1120,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "fort_yangma_fortress": {
+    "x": 1280,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "fort_shenbi_crossbow_tower": {
+    "x": 1440,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "fort_military_music_terrace": {
+    "x": 1600,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "fort_caltrop_abatis": {
+    "x": 1760,
+    "y": 280,
+    "w": 160,
+    "h": 140
+  },
+  "fort_fierce_fire_oil_trap": {
+    "x": 0,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "fort_ruin": {
+    "x": 160,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "city_gate_intact": {
+    "x": 320,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "city_gate_breached": {
+    "x": 480,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "bamboo_raft": {
+    "x": 640,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "fire_sea_patch": {
+    "x": 800,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  },
+  "broken_ice_hole": {
+    "x": 960,
+    "y": 420,
+    "w": 160,
+    "h": 140
+  }
+}

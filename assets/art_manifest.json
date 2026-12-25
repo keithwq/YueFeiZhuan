@@ -1,0 +1,736 @@
+{
+  "schemaVersion": 1,
+  "project": "岳飞传：千里江山 × 三国志14",
+  "styleAnchor": "宋画厚涂 · 活绢江山（Neo-Song Ink-Impasto × Living Scroll）",
+  "updatedAt": "2026-12-25T17:39:35+08:00",
+  "stage1Status": "complete",
+  "totalFactionCostumeSets": 24,
+  "factionsCovered": [
+    "song_court",
+    "song_yue",
+    "song_han",
+    "song_wu",
+    "song_zhang",
+    "wei_qi",
+    "jin_yanjing",
+    "jin_shangjing",
+    "western_xia",
+    "frontier_dali_steppe"
+  ],
+  "budgets": {
+    "portraitWebpMaxBytes": 184320,
+    "eventOrSceneWebpMaxBytes": 358400,
+    "livingLoopWebmMaxBytes": 614400
+  },
+  "anchors": [
+    {
+      "id": "ANCHOR_A_SILK_LANDSCAPE",
+      "stage": "stage_1_anchors",
+      "domain": "style_anchor_landscape",
+      "path": "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 3698813,
+      "sha256": "0cca4c8ac9a4d17af3359eb4fb230584d33db47967907ec1cd081e2f7ffb6aa5",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "all"
+      ],
+      "sets": [
+        "千里江山青绿古绢山水材质母卡（石青/石绿/赭石/熟绢底纹）"
+      ],
+      "auditNote": "Passed: museum-grade Northern Song blue-green mineral pigment landscape on aged warm woven silk, crisp fine ink outlines, calm low-medium saturation, zero text/seals/watermark."
+    },
+    {
+      "id": "ANCHOR_B_SONG_PORTRAIT",
+      "stage": "stage_1_anchors",
+      "domain": "style_anchor_portrait",
+      "path": "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 1728,
+      "height": 2304,
+      "bytes": 3031774,
+      "sha256": "61a6e293eda5de790ab92b5ff75380110f1fa5b311ca4ca495c67de7e9ac14fe",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "all"
+      ],
+      "sets": [
+        "宋画厚涂人物笔触、布光与安全区构图母卡（3:4 · 10% 顶留白 · 上三分眼眉焦区）"
+      ],
+      "auditNote": "Passed: exact ink linework and warm woven silk match with C1-C6; authentic weathered East Asian facial bone structure, soft upper-left archival lighting, generous top margin, zero text/seals/watermark. Right-lapel (youren) verified."
+    },
+    {
+      "id": "ANCHOR_C1_SONG_YUE_ZHANG_ARMOR",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C1_SONG_YUE_ZHANG_ARMOR.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C1_SONG_YUE_ZHANG_ARMOR.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 3269498,
+      "sha256": "c33d7f74cbb655d90157b64fc8bd905f244a847b776c0395bfae2705f5a4c782",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "song_yue",
+        "song_zhang",
+        "song_court"
+      ],
+      "sets": [
+        "01 岳家军北伐步人甲重步（覆钵圆顶铁兜鍪+顿项+素白抱肚）",
+        "02 岳家军儒将山文铁甲（软脚儒巾+护心镜+朱红勒甲丝绦）",
+        "03 江东张军暗铜漆鱼鳞甲（暗铜圆盔+赭褐暗绯锦袍）",
+        "04 南宋朝廷临安禁军朱红细鳞甲（红缨覆钵盔+描金披膊）"
+      ],
+      "auditNote": "Passed: authentic Song silhouettes, zero text/watermark, zero Ming wide brims or giant lion-head pauldrons. Minor detail: watch out for small metal belt buckles on figure 1 when referencing closely."
+    },
+    {
+      "id": "ANCHOR_C2_SONG_HAN_WU_REGIONAL",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C2_SONG_HAN_WU_REGIONAL.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C2_SONG_HAN_WU_REGIONAL.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 3049533,
+      "sha256": "0d2ac6a3bcfdd48f0c7a1d1c775bef800fe2f97cd0373496e65dfb10adffff9d",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "song_han",
+        "song_wu"
+      ],
+      "sets": [
+        "05 韩家军水师朱漆犀皮轻札甲（红抹额+石青防水窄袖袍）",
+        "06 韩家军水陆统帅绯袍重甲（玄黑江风大氅+敞面铁盔）",
+        "07 川陕吴军秦岭寒地毛衬铁甲（羊绒衬耳盔+焦褐毛领大氅）",
+        "08 川陕吴军神臂弩营两裆甲（青布巾帻+松绿袍+弩箭箙）"
+      ],
+      "auditNote": "Passed: crisp regional differentiation (south naval vs. northwest mountain), authentic Song construction, zero text/watermark."
+    },
+    {
+      "id": "ANCHOR_C3_JIN_WEIQI_NORTHERN",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C3_JIN_WEIQI_NORTHERN.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C3_JIN_WEIQI_NORTHERN.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 2947964,
+      "sha256": "4e579f2d0e80321c378f2fe02eaddfbfae47349a503e1ccdb291a69467870f92",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "jin_yanjing",
+        "jin_shangjing",
+        "wei_qi"
+      ],
+      "sets": [
+        "09 金燕京路亲王铁浮屠重甲（鎏金竖棱尖盔+鹰羽+貂领左衽靛蓝袍）",
+        "10 金上京中枢老帅狼皮混编甲（粗灰狼皮檐尖盔+野狼皮左衽战裘）",
+        "11 金军拐子马轻骑半甲（翻毛尖皮盔+弓囊+短胸札甲）",
+        "12 伪齐折衷伪官军装（折上巾+枯黄土褐暗纹锦袍+旧宋铁胸甲）"
+      ],
+      "auditNote": "Passed: unmistakable northern vs. Song contrast. Minor historical note: figure 2 inner lapel folds right-over-left in the generated plate; enforce left-lapel (zuoren) explicitly on Jurchen close-up portraits."
+    },
+    {
+      "id": "ANCHOR_C4_XIXIA_DALI_STEPPE",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C4_XIXIA_DALI_STEPPE.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C4_XIXIA_DALI_STEPPE.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 2796058,
+      "sha256": "2490f8251b430a8ce7f7c6ab724afab92d2656d079de889096501a7f1ba14c9c",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "western_xia",
+        "frontier_dali_steppe"
+      ],
+      "sets": [
+        "13 西夏铁鹞子冷白锻钢重甲（尖顶白钢盔+高领紧袖+绛紫毡袍）",
+        "14 西夏党项宗室礼政袍（高圆黑毡帽+绛紫左衽织锦袍）",
+        "15 大理国滇青白缎勇士装（白缎裹头+滇青银边窄袖锦袍+漆皮胸甲）",
+        "16 塞北蒙兀/克烈游牧骑装（翻毛圆皮帽+褐毡左衽袍+生皮条甲）"
+      ],
+      "auditNote": "Passed: strong Tangut/Dali/Steppe visual identity, zero text/watermark, zero fantasy ornaments."
+    },
+    {
+      "id": "ANCHOR_C5_SONG_COURT_SCHOLAR",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C5_SONG_COURT_SCHOLAR.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C5_SONG_COURT_SCHOLAR.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 2372731,
+      "sha256": "94f67f4b85e7138a458c206e7ef79060043ab3d35750f80818b90576ba80e259",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "song_court"
+      ],
+      "sets": [
+        "17 宋三品以上紫绯公服（长直翅展脚幞头+象牙笏+金鱼袋）",
+        "18 宋中下品台谏绿青公服（软脚幞头+角带+铜符）",
+        "19 宋文豪/名医东坡巾襕衫（黑缘淡青灰广袖襕衫）",
+        "20 宋才女直领对襟长褙子（垂云低髻单玉簪+天青开衩褙子+百迭裙）"
+      ],
+      "auditNote": "Passed: museum-grade Song civil hierarchy, authentic zhanjiao futou, dongpojin, and Song beizi silhouettes, zero text/watermark."
+    },
+    {
+      "id": "ANCHOR_C6_SONG_JIANGHU_GUILD",
+      "stage": "stage_1_anchors",
+      "domain": "costume_anchor_plate",
+      "path": "assets/_raw_flow/anchors/ANCHOR_C6_SONG_JIANGHU_GUILD.jpeg",
+      "rawPath": "assets/_raw_flow/anchors/ANCHOR_C6_SONG_JIANGHU_GUILD.jpeg",
+      "mimeType": "image/jpeg",
+      "width": 2688,
+      "height": 1512,
+      "bytes": 2894608,
+      "sha256": "e974a1a4400f5b6fb2ced820f2f1f8f1b3888ab50b7d49d24782128dcb3c366c",
+      "source": "gemini_app_manual",
+      "status": "archived_anchor",
+      "factions": [
+        "song_court",
+        "song_yue",
+        "song_han",
+        "song_wu",
+        "song_zhang"
+      ],
+      "sets": [
+        "21 宋武林宗师箭袖短打（布巾束发+深靛蓝短打+布缠护腕）",
+        "22 宋盐铁茶丝巨贾商服（软巾+赭褐提花锦袍+半臂比甲）",
+        "23 宋绿林水寨头领皮甲装（暗布包头巾+熟牛皮札甲背心+粗麻短袄）",
+        "24 宋军器监巨匠工服（素布额带+青灰挽袖短衫+缝线皮围裙+铁卡尺）"
+      ],
+      "auditNote": "Passed: rich grounded Song commoner/guild textures, zero xianxia/steampunk, zero text/watermark."
+    }
+  ],
+  "pendingAnchors": [],
+  "assets": [
+    {
+      "id": "hero_yue_fei",
+      "stage": "stage_2_wave1",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yue_fei.webp",
+      "rawPath": "assets/_raw_flow/wave1/hero_yue_fei.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 169684,
+      "webpQuality": 88,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "ef2aa906a541af1db1480ad7c9470b63ef1b1efd59ba93c269cbe9e0198d94b5",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_liang_hongyu",
+      "stage": "stage_2_wave1",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_liang_hongyu.webp",
+      "rawPath": "assets/_raw_flow/wave1/hero_liang_hongyu.jpeg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 168632,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "667c92fc7b24fd8ffdb1e580b2f21dc0931566ccd925231eb4a24c3adcbc792d",
+      "source": "gemini_app_manual",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_01_han_naval_vermilion.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_wanyan_zongbi",
+      "stage": "stage_2_wave1",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_wanyan_zongbi.webp",
+      "rawPath": "assets/_raw_flow/wave1/hero_wanyan_zongbi.jpeg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 176398,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "63b6a2bb2883a70e3b216f0540198238c256fceb8848f6bce6794f5f3fb09df2",
+      "source": "gemini_app_manual",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c3_01_jin_prince_tiefutu.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_yue_yun",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yue_yun.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_yue_yun.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 172762,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "7a90524a9613e06a5634d99c2c855b9fdf55a131a898f6b49d6213ec7a7efaa8",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_04_court_guard_scale.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_han_shizhong",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_han_shizhong.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_han_shizhong.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 173440,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "4d49ece8ae3a660987259671ec96826edb63117c0e122219505a4f4f449e068b",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_02_han_marshal_cloak.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_wu_jie",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_wu_jie.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_wu_jie.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 179654,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "e74964268f7cea60efd1e8ec4744bf76cee8d8790d8253586c9aa9adb92baa5c",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_03_wu_cold_mountain.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_wu_lin",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "expectedPath": "assets/portraits/heroes/hero_wu_lin.webp",
+      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
+      "targetSize": "768x1024",
+      "budgetMaxBytes": 184320,
+      "recommendedRefs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_04_wu_crossbow_green.jpg"
+      ],
+      "status": "pending_retry_503"
+    },
+    {
+      "id": "hero_yang_zaixing",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "expectedPath": "assets/portraits/heroes/hero_yang_zaixing.webp",
+      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
+      "targetSize": "768x1024",
+      "budgetMaxBytes": 184320,
+      "recommendedRefs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_01_yue_burenjia.jpg"
+      ],
+      "status": "pending_retry_503"
+    },
+    {
+      "id": "hero_gao_chong",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_gao_chong.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_gao_chong.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 167694,
+      "webpQuality": 88,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "d2cb6575057b99580f4c834e2167e8672297e2becc5a835a7613dd4030d15f55",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_04_court_guard_scale.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_zong_ze",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "expectedPath": "assets/portraits/heroes/hero_zong_ze.webp",
+      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
+      "targetSize": "768x1024",
+      "budgetMaxBytes": 184320,
+      "recommendedRefs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "pending_retry_503"
+    },
+    {
+      "id": "hero_zhang_xian",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_zhang_xian.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_zhang_xian.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 169182,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "596fcee14e7209311280c39e247a901d7b48b109d25c00173a12725a5b0c3f8a",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_01_yue_burenjia.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_li_qingzhao",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_li_qingzhao.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_li_qingzhao.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 153240,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "5d6cda5f916061e33149650094406375bb8e24d3e2b59b884b9fc3d2e76c9225",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "hero_wanyan_loushi",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "expectedPath": "assets/portraits/heroes/hero_wanyan_loushi.webp",
+      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
+      "targetSize": "768x1024",
+      "budgetMaxBytes": 184320,
+      "recommendedRefs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c3_02_jin_wolf_veteran.jpg"
+      ],
+      "status": "pending_retry_503"
+    },
+    {
+      "id": "hero_liu_yu",
+      "stage": "stage_3_wave2_heroes",
+      "domain": "portrait_hero",
+      "expectedPath": "assets/portraits/heroes/hero_liu_yu.webp",
+      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
+      "targetSize": "768x1024",
+      "budgetMaxBytes": 184320,
+      "recommendedRefs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c3_04_weiqi_puppet.jpg"
+      ],
+      "status": "pending_retry_503"
+    },
+    {
+      "id": "arch_medical_saint",
+      "stage": "stage_2_wave1",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_medical_saint.webp",
+      "rawPath": "assets/_raw_flow/wave1/arch_medical_saint.jpeg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 133976,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "8e808538b2fdda722bb6ad4ac6f60e53b79aaedd1f20afbdfad9f85747d6ee01",
+      "source": "gemini_app_manual",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_03_song_scholar_physician.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "evt_huangtiandang",
+      "stage": "stage_2_wave1",
+      "domain": "event_still",
+      "path": "assets/events/evt_huangtiandang.webp",
+      "rawPath": "assets/_raw_flow/wave1/evt_huangtiandang.jpeg",
+      "mimeType": "image/webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 244742,
+      "webpQuality": 92,
+      "budgetMaxBytes": 358400,
+      "withinBudget": true,
+      "sha256": "3df9023a59901adafc8b89b1ce10eefe83939d67544bd199a0cdcb2632983115",
+      "source": "gemini_app_manual",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_01_han_naval_vermilion.jpg",
+        "assets/_raw_flow/anchors/singles/c3_01_jin_prince_tiefutu.jpg"
+      ],
+      "status": "pending_user_review"
+    },
+    {
+      "id": "evt_huangtiandang_loop",
+      "stage": "stage_2_wave1",
+      "domain": "event_living_loop",
+      "expectedPath": "assets/events/evt_huangtiandang_loop.webm",
+      "rawExpectedDir": "assets/_raw_flow/wave1",
+      "targetSize": "1280x720",
+      "budgetMaxBytes": 614400,
+      "recommendedRefs": [
+        "evt_huangtiandang (Start Frame == End Frame in Veo 3.1)"
+      ],
+      "status": "pending_manual_flow_veo"
+    }
+  ],
+  "singleCostumeRefs": [
+    {
+      "id": "c1_01_yue_burenjia",
+      "path": "assets/_raw_flow/anchors/singles/c1_01_yue_burenjia.jpg",
+      "width": 702,
+      "height": 1512,
+      "bytes": 336815,
+      "sha256": "94fa85867ac27c577c4e1cc93c1932d33b508cce4e5a5e187d56f99afaaa085d"
+    },
+    {
+      "id": "c1_02_yue_shanwen_scholar",
+      "path": "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg",
+      "width": 662,
+      "height": 1512,
+      "bytes": 322377,
+      "sha256": "9cfe970c2a0aaf04150bdd194dcb0733f9c31d95379275a13ff1338de185c248"
+    },
+    {
+      "id": "c1_03_zhang_bronze_scale",
+      "path": "assets/_raw_flow/anchors/singles/c1_03_zhang_bronze_scale.jpg",
+      "width": 650,
+      "height": 1512,
+      "bytes": 296664,
+      "sha256": "d1d185a8bba754d4f5edb4fd2d5053c3675f5eae92025c884aa1593c6a38688f"
+    },
+    {
+      "id": "c1_04_court_guard_scale",
+      "path": "assets/_raw_flow/anchors/singles/c1_04_court_guard_scale.jpg",
+      "width": 674,
+      "height": 1512,
+      "bytes": 335995,
+      "sha256": "e7d8fca0d93ea0fad22f666f207bbc7465fba95b99d9fa254bde79ff2d54bbd8"
+    },
+    {
+      "id": "c2_01_han_naval_vermilion",
+      "path": "assets/_raw_flow/anchors/singles/c2_01_han_naval_vermilion.jpg",
+      "width": 693,
+      "height": 1512,
+      "bytes": 306965,
+      "sha256": "446fe743eacae3a7703f7e9ffebdf49ab66d30ca0203105a4e60dfc817c1ca73"
+    },
+    {
+      "id": "c2_02_han_marshal_cloak",
+      "path": "assets/_raw_flow/anchors/singles/c2_02_han_marshal_cloak.jpg",
+      "width": 657,
+      "height": 1512,
+      "bytes": 292146,
+      "sha256": "5d92803bf3cda357147b02449c96b5e1448dd98d16303b62dcc5a61265c4499c"
+    },
+    {
+      "id": "c2_03_wu_cold_mountain",
+      "path": "assets/_raw_flow/anchors/singles/c2_03_wu_cold_mountain.jpg",
+      "width": 690,
+      "height": 1512,
+      "bytes": 317480,
+      "sha256": "b285edc35d35ec0b395309092ca83b7ee8bb83825985c4200cd2d611f28ce8da"
+    },
+    {
+      "id": "c2_04_wu_crossbow_green",
+      "path": "assets/_raw_flow/anchors/singles/c2_04_wu_crossbow_green.jpg",
+      "width": 648,
+      "height": 1512,
+      "bytes": 277989,
+      "sha256": "b5e3fd64a7efc541a4e47a01479d66b97657946614e7661f3da27264039b64e0"
+    },
+    {
+      "id": "c3_01_jin_prince_tiefutu",
+      "path": "assets/_raw_flow/anchors/singles/c3_01_jin_prince_tiefutu.jpg",
+      "width": 721,
+      "height": 1512,
+      "bytes": 311166,
+      "sha256": "e0d26833eaef79ce2ae1f6d59596a7bc50d23b3b78e25dbc4f1c43e98c28832a"
+    },
+    {
+      "id": "c3_02_jin_wolf_veteran",
+      "path": "assets/_raw_flow/anchors/singles/c3_02_jin_wolf_veteran.jpg",
+      "width": 637,
+      "height": 1512,
+      "bytes": 280036,
+      "sha256": "a1d5126351920c200513fb8fa9f5cb610f33ab1016b885e93f50df3f7bb3dfd0"
+    },
+    {
+      "id": "c3_03_jin_light_cavalry",
+      "path": "assets/_raw_flow/anchors/singles/c3_03_jin_light_cavalry.jpg",
+      "width": 691,
+      "height": 1512,
+      "bytes": 257816,
+      "sha256": "ddc03f9e0fe732c6ac8ae09c5f5d4218f8fed2861aa1ebc279faa65a87bd6b96"
+    },
+    {
+      "id": "c3_04_weiqi_puppet",
+      "path": "assets/_raw_flow/anchors/singles/c3_04_weiqi_puppet.jpg",
+      "width": 639,
+      "height": 1512,
+      "bytes": 252464,
+      "sha256": "79b6f2c3870f89e82bc210adc7147aa3a6925e112112bb641569f391cf554b13"
+    },
+    {
+      "id": "c4_01_xia_tieyaozi",
+      "path": "assets/_raw_flow/anchors/singles/c4_01_xia_tieyaozi.jpg",
+      "width": 715,
+      "height": 1512,
+      "bytes": 309728,
+      "sha256": "0aac17d408919a91c4ae89eb363dbbc38c97e63e83354dfacd500f6faaab0999"
+    },
+    {
+      "id": "c4_02_xia_tangut_noble",
+      "path": "assets/_raw_flow/anchors/singles/c4_02_xia_tangut_noble.jpg",
+      "width": 657,
+      "height": 1512,
+      "bytes": 218582,
+      "sha256": "2f4e1e853f95aa8e6bd2d1fe1d9a612f69b796217804f4a558ed3ee73f7c4591"
+    },
+    {
+      "id": "c4_03_dali_noble_warrior",
+      "path": "assets/_raw_flow/anchors/singles/c4_03_dali_noble_warrior.jpg",
+      "width": 653,
+      "height": 1512,
+      "bytes": 253169,
+      "sha256": "cd1630acb1a8eb6049fed621572599cdecba84b138bd833a7c1879257d4b506b"
+    },
+    {
+      "id": "c4_04_steppe_nomad",
+      "path": "assets/_raw_flow/anchors/singles/c4_04_steppe_nomad.jpg",
+      "width": 663,
+      "height": 1512,
+      "bytes": 244570,
+      "sha256": "dfb452b2e089c5d176056e61ec86538b62a7195a4276415996002483a527e6b3"
+    },
+    {
+      "id": "c5_01_song_grand_minister",
+      "path": "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg",
+      "width": 733,
+      "height": 1512,
+      "bytes": 235137,
+      "sha256": "a44398943d986eae028b0bf29eecc26016315d5a7901d69626b2a14b5628488b"
+    },
+    {
+      "id": "c5_02_song_censor_green",
+      "path": "assets/_raw_flow/anchors/singles/c5_02_song_censor_green.jpg",
+      "width": 640,
+      "height": 1512,
+      "bytes": 199353,
+      "sha256": "908cd6f33216b5e01f1c7b10a957a79b0960e15045d80a468a5aeb847e7d8f85"
+    },
+    {
+      "id": "c5_03_song_scholar_physician",
+      "path": "assets/_raw_flow/anchors/singles/c5_03_song_scholar_physician.jpg",
+      "width": 652,
+      "height": 1512,
+      "bytes": 194126,
+      "sha256": "d3b249f822cabbfa3c6ccb148d8186058cb3a3e2f3c2d73934f2e3e5fe4450c0"
+    },
+    {
+      "id": "c5_04_song_noblewoman_beizi",
+      "path": "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg",
+      "width": 663,
+      "height": 1512,
+      "bytes": 189430,
+      "sha256": "288af828102b033393fb75688a99206eb2ef81291506b4713f99a4fb0687caa3"
+    },
+    {
+      "id": "c6_01_song_martial_master",
+      "path": "assets/_raw_flow/anchors/singles/c6_01_song_martial_master.jpg",
+      "width": 668,
+      "height": 1512,
+      "bytes": 273924,
+      "sha256": "69cc124611e3d8bfa87d4ea1a74b7e7558915d6eaa474c5cba022d276a552499"
+    },
+    {
+      "id": "c6_02_song_merchant_tycoon",
+      "path": "assets/_raw_flow/anchors/singles/c6_02_song_merchant_tycoon.jpg",
+      "width": 700,
+      "height": 1512,
+      "bytes": 281681,
+      "sha256": "ebf57f0f9535ca41ccb340d2a800169f0b57cd3bd661df9d268af3ea90351964"
+    },
+    {
+      "id": "c6_03_song_greenwood_rebel",
+      "path": "assets/_raw_flow/anchors/singles/c6_03_song_greenwood_rebel.jpg",
+      "width": 620,
+      "height": 1512,
+      "bytes": 285946,
+      "sha256": "523e4bc8db89684cc2c88fbb5847dea53e12d4ac3877148db9f6f6e6f93d70a6"
+    },
+    {
+      "id": "c6_04_song_master_artisan",
+      "path": "assets/_raw_flow/anchors/singles/c6_04_song_master_artisan.jpg",
+      "width": 700,
+      "height": 1512,
+      "bytes": 260782,
+      "sha256": "0bbf04b4f166e4a36dfe46c410ac8e6a56562b622cf1f34ba4ad088c02280cac"
+    }
+  ],
+  "wave1StaticStatus": "complete"
+}

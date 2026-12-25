@@ -1,0 +1,437 @@
+/* ==================== V4.6 三国志一体化满屏 2.5D 斜视无缝镜头 × 千里江山六角涂色兵站系统 ==================== */
+#sandbox-stage {
+  perspective: 1400px;
+}
+
+#sandbox-stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 74px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(22, 42, 52, 0.72) 0%, rgba(168, 204, 206, 0.22) 48%, rgba(168, 204, 206, 0) 100%);
+  z-index: 3;
+}
+
+/* 废除割裂黑底居中弹窗：16×12 六角战场全屏贴合主工作区实现大小地图无缝同屏过渡 */
+#tactical-modal.modal-backdrop {
+  top: 50px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0;
+  background: rgba(12, 20, 26, 0.94);
+  backdrop-filter: none;
+  z-index: 54;
+}
+
+#tactical-modal .modal-window {
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-top: 1.5px solid var(--border-gold);
+  border-radius: 0;
+}
+
+#tactical-modal .modal-content {
+  padding: 8px 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#tactical-modal .tactical-layout {
+  flex: 1;
+  grid-template-columns: 1fr 340px;
+  gap: 12px;
+  min-height: 0;
+}
+
+.tactical-board-wrap {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 12%, #244552 0%, #101c24 58%, #0b1218 100%);
+  border: 1.5px solid var(--border-gold);
+  padding: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.tactical-board-wrap.is-rmb-dragging {
+  cursor: grabbing !important;
+}
+
+/* 北侧天际远山晨雾渐变（消除2.5D斜视顶缘生硬切边） */
+.tactical-board-wrap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 82px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(24, 48, 58, 0.86) 0%, rgba(182, 214, 216, 0.28) 52%, rgba(182, 214, 216, 0) 100%);
+  z-index: 8;
+}
+
+.tac-seamless-cam-hud {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(13, 19, 26, 0.86);
+  border: 1px solid rgba(216, 174, 86, 0.72);
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  color: #f4ead2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.tactical-grid-stage {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+  transform-origin: 50% 56%;
+  transition: transform 0.06s linear;
+  will-change: transform;
+}
+
+.tactical-backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+}
+
+/* 16×12 奇偶错行正六角蜂窝交互网格（与 Canvas 0.00px 严丝合缝对齐） */
+#tactical-grid-16x12 {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 990px;
+  height: 624px;
+  grid-template-columns: repeat(16, 1fr);
+  grid-template-rows: repeat(12, 1fr);
+  padding: 0 calc(990px / 33) 0 0;
+  gap: 0;
+  background: transparent !important;
+  border: none !important;
+  box-sizing: border-box;
+  transform-style: preserve-3d;
+}
+
+.tac-cell.tac-hex-cell {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  transform-style: preserve-3d;
+}
+
+.tac-cell.tac-hex-cell.hex-row-even {
+  transform: translateX(50%);
+}
+
+.tac-hex-frame {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: -16.67%;
+  bottom: -16.67%;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  pointer-events: none;
+  transition: background-color 0.12s, box-shadow 0.12s;
+}
+
+.tac-cell.tac-hex-cell:hover .tac-hex-frame {
+  background: rgba(255, 224, 112, 0.22);
+}
+
+.tac-cell.tac-hex-cell.move-reachable .tac-hex-frame {
+  background: rgba(38, 168, 242, 0.28);
+  box-shadow: inset 0 0 0 2.5px rgba(112, 220, 255, 0.92);
+}
+
+.tac-cell.tac-hex-cell.attack-targetable .tac-hex-frame {
+  background: rgba(232, 46, 36, 0.34);
+  box-shadow: inset 0 0 0 2.5px rgba(255, 118, 92, 0.95);
+}
+
+.tac-cell.tac-hex-cell.selected-unit .tac-hex-frame {
+  background: rgba(255, 214, 72, 0.24);
+  box-shadow: inset 0 0 0 3px #ffe066;
+}
+
+.tac-cell.tac-hex-cell .tac-coord {
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7.5px;
+  color: rgba(255, 246, 220, 0.35);
+  pointer-events: none;
+}
+
+.tac-cell.tac-hex-cell .tac-fort-tag {
+  bottom: -2px;
+  right: 50%;
+  transform: translateX(50%) rotateX(var(--tac-neg-pitch, -32deg));
+  white-space: nowrap;
+  z-index: 9;
+  border: 1px solid rgba(236, 194, 96, 0.65);
+}
+
+/* 《三国志 14》反向俯仰立牌补偿武将肖像阵型横牌 + ●●● 随军行粮珠 */
+.tac-cell.tac-hex-cell .tac-unit-token {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  transform-style: preserve-3d;
+}
+
+.tac-san14-plaque {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%) rotateX(var(--tac-neg-pitch, -32deg)) translateZ(16px);
+  transform-origin: 50% 100%;
+  min-width: 96px;
+  height: 27px;
+  display: flex;
+  align-items: stretch;
+  background: rgba(26, 16, 16, 0.92);
+  border: 1.5px solid #e8bc62;
+  border-radius: 3px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 16;
+}
+
+.tac-unit-token.side-attacker .tac-san14-plaque {
+  background: rgba(16, 28, 42, 0.92);
+  border-color: #7cc8f8;
+}
+
+.tac-unit-token.supply-exhausted .tac-san14-plaque {
+  background: rgba(44, 18, 58, 0.94);
+  border-color: #df8eff;
+}
+
+.tac-plaque-avatar {
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 224, 150, 0.38);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tac-plaque-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1px 4px 2px;
+  min-width: 0;
+}
+
+.tac-plaque-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.tac-plaque-top .tac-unit-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fff6e0;
+}
+
+.tac-formation-tag {
+  font-size: 8px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: #a82e24;
+  color: #ffefc4;
+  line-height: 1.25;
+}
+
+.tac-unit-token.side-attacker .tac-formation-tag {
+  background: #1f5c8b;
+}
+
+.tac-plaque-bot {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tac-ration-pips {
+  display: inline-flex;
+  gap: 1.5px;
+}
+
+.tac-ration-pip {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.tac-ration-pip.full {
+  background: #ffd454;
+  box-shadow: 0 0 3px rgba(255, 212, 84, 0.9);
+}
+
+.tac-ration-pip.empty {
+  background: #3a424e;
+}
+
+.tac-unit-hp-bar {
+  flex: 1;
+  height: 3.5px;
+  background: #141920;
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.tac-unit-hp-bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #dc4c3e, #ff8566);
+}
+
+.tac-unit-token.side-defender .tac-unit-hp-bar > i {
+  background: linear-gradient(90deg, #2ca87a, #64f0b4);
+}
+
+.tac-plaque-bot .tac-unit-troops {
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.tac-cell.tac-hex-cell .tac-facing-badge {
+  top: 2px;
+  right: 2px;
+  font-size: 8px;
+  transform: rotateX(var(--tac-neg-pitch, -32deg));
+  pointer-events: none;
+}
+
+.tac-supply-chip {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotateX(var(--tac-neg-pitch, -32deg));
+  font-size: 8px;
+  padding: 0 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.tac-supply-chip.chip-buffer { background: rgba(136, 88, 16, 0.92); color: #ffe9a8; border: 1px solid #ffd269; }
+.tac-supply-chip.chip-harassed { background: rgba(46, 64, 82, 0.92); color: #d4ecff; border: 1px solid #96c8ec; }
+.tac-supply-chip.chip-exhausted { background: rgba(108, 32, 138, 0.94); color: #f6dcff; border: 1px solid #e19eff; }
+
+/* 《三国志 14》右上角斜切金边宋画立绘战法发动特写条 (Cut-in) */
+.tac-san14-cutin {
+  position: absolute;
+  top: 14px;
+  right: -540px;
+  width: 470px;
+  height: 82px;
+  background: linear-gradient(105deg, rgba(142, 24, 20, 0.96) 0%, rgba(22, 16, 16, 0.96) 44%, rgba(16, 18, 24, 0.96) 100%);
+  border: 2px solid #f2c45a;
+  border-right: none;
+  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 6px 32px;
+  z-index: 42;
+  pointer-events: none;
+  opacity: 0;
+  transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  box-shadow: -8px 10px 28px rgba(0, 0, 0, 0.72);
+}
+
+.tac-san14-cutin.theme-cyan {
+  background: linear-gradient(105deg, rgba(20, 98, 128, 0.96) 0%, rgba(16, 24, 32, 0.96) 48%, rgba(14, 18, 24, 0.96) 100%);
+}
+
+.tac-san14-cutin.theme-gold {
+  background: linear-gradient(105deg, rgba(166, 106, 18, 0.96) 0%, rgba(28, 20, 14, 0.96) 48%, rgba(16, 18, 24, 0.96) 100%);
+}
+
+.tac-san14-cutin.show {
+  right: 0;
+  opacity: 1;
+}
+
+.tac-cutin-portrait {
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid #ffd97d;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #1b1412;
+}
+
+.tac-cutin-texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.tac-cutin-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffe38a;
+  letter-spacing: 1px;
+}
+
+.tac-cutin-sub {
+  font-size: 11.5px;
+  color: #fff6e2;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tac-cutin-seal {
+  width: 40px;
+  height: 44px;
+  border: 1.5px solid #ffd67a;
+  background: #a8201a;
+  color: #fff2cc;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 2px;
+}
