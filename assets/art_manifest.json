@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "project": "岳飞传：千里江山 × 三国志14",
+  "project": "岳飞传：千里江山（2026 宋代立志传）",
   "styleAnchor": "宋画厚涂 · 活绢江山（Neo-Song Ink-Impasto × Living Scroll）",
-  "updatedAt": "2026-12-25T17:39:35+08:00",
+  "updatedAt": "2026-12-26T14:11:33+08:00",
   "stage1Status": "complete",
   "totalFactionCostumeSets": 24,
   "factionsCovered": [
@@ -20,7 +20,8 @@
   "budgets": {
     "portraitWebpMaxBytes": 184320,
     "eventOrSceneWebpMaxBytes": 358400,
-    "livingLoopWebmMaxBytes": 614400
+    "livingLoopWebmMaxBytes": 614400,
+    "uiTextureWebpMaxBytes": 122880
   },
   "anchors": [
     {
@@ -352,29 +353,44 @@
       "id": "hero_wu_lin",
       "stage": "stage_3_wave2_heroes",
       "domain": "portrait_hero",
-      "expectedPath": "assets/portraits/heroes/hero_wu_lin.webp",
-      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
-      "targetSize": "768x1024",
+      "path": "assets/portraits/heroes/hero_wu_lin.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_wu_lin.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 178394,
+      "webpQuality": 90,
       "budgetMaxBytes": 184320,
-      "recommendedRefs": [
+      "withinBudget": true,
+      "sha256": "deb80d7ce32de797c1e11b92df662e348a3ae775b1dd84111ac81095b6891e49",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
         "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
-        "assets/_raw_flow/anchors/singles/c2_04_wu_crossbow_green.jpg"
+        "assets/_raw_flow/anchors/singles/c2_04_wu_crossbow_green.jpg",
+        "assets/_raw_flow/anchors/singles/c2_03_wu_cold_mountain.jpg"
       ],
-      "status": "pending_retry_503"
+      "status": "approved_production"
     },
     {
       "id": "hero_yang_zaixing",
       "stage": "stage_3_wave2_heroes",
       "domain": "portrait_hero",
-      "expectedPath": "assets/portraits/heroes/hero_yang_zaixing.webp",
-      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
-      "targetSize": "768x1024",
+      "path": "assets/portraits/heroes/hero_yang_zaixing.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_yang_zaixing.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 167444,
+      "webpQuality": 90,
       "budgetMaxBytes": 184320,
-      "recommendedRefs": [
+      "withinBudget": true,
+      "sha256": "8956648efeb3ca5d010ce7c4a22247b4e97b548e3916bd3da9d79305b6a552b8",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
         "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
         "assets/_raw_flow/anchors/singles/c1_01_yue_burenjia.jpg"
       ],
-      "status": "pending_retry_503"
+      "status": "approved_production"
     },
     {
       "id": "hero_gao_chong",
@@ -401,15 +417,23 @@
       "id": "hero_zong_ze",
       "stage": "stage_3_wave2_heroes",
       "domain": "portrait_hero",
-      "expectedPath": "assets/portraits/heroes/hero_zong_ze.webp",
-      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
-      "targetSize": "768x1024",
+      "path": "assets/portraits/heroes/hero_zong_ze.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_zong_ze.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 166758,
+      "webpQuality": 92,
       "budgetMaxBytes": 184320,
-      "recommendedRefs": [
+      "withinBudget": true,
+      "sha256": "134421ed184632bc2760bb6c95c629e2c06afbe9c551dfdff62fa3531277854e",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
         "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
-        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg",
+        "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg"
       ],
-      "status": "pending_retry_503"
+      "status": "approved_production"
     },
     {
       "id": "hero_zhang_xian",
@@ -457,29 +481,43 @@
       "id": "hero_wanyan_loushi",
       "stage": "stage_3_wave2_heroes",
       "domain": "portrait_hero",
-      "expectedPath": "assets/portraits/heroes/hero_wanyan_loushi.webp",
-      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
-      "targetSize": "768x1024",
+      "path": "assets/portraits/heroes/hero_wanyan_loushi.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_wanyan_loushi.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 174526,
+      "webpQuality": 88,
       "budgetMaxBytes": 184320,
-      "recommendedRefs": [
+      "withinBudget": true,
+      "sha256": "1c4cea78f50a530211ed6543c30bcabe9404ffe0bef2cdc4d02ab16dce832142",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
         "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
         "assets/_raw_flow/anchors/singles/c3_02_jin_wolf_veteran.jpg"
       ],
-      "status": "pending_retry_503"
+      "status": "approved_production"
     },
     {
       "id": "hero_liu_yu",
       "stage": "stage_3_wave2_heroes",
       "domain": "portrait_hero",
-      "expectedPath": "assets/portraits/heroes/hero_liu_yu.webp",
-      "rawExpectedDir": "assets/_raw_flow/wave2_heroes",
-      "targetSize": "768x1024",
+      "path": "assets/portraits/heroes/hero_liu_yu.webp",
+      "rawPath": "assets/_raw_flow/wave2_heroes/hero_liu_yu.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 165152,
+      "webpQuality": 90,
       "budgetMaxBytes": 184320,
-      "recommendedRefs": [
+      "withinBudget": true,
+      "sha256": "c03b17776553887f8d4ec6c5d94054ee943d944dc3e380c1cb8e94dfc9e54ccf",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
         "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
         "assets/_raw_flow/anchors/singles/c3_04_weiqi_puppet.jpg"
       ],
-      "status": "pending_retry_503"
+      "status": "approved_production"
     },
     {
       "id": "arch_medical_saint",
@@ -526,16 +564,509 @@
     },
     {
       "id": "evt_huangtiandang_loop",
-      "stage": "stage_2_wave1",
+      "stage": "stage_4_p2_living_loop",
       "domain": "event_living_loop",
-      "expectedPath": "assets/events/evt_huangtiandang_loop.webm",
-      "rawExpectedDir": "assets/_raw_flow/wave1",
-      "targetSize": "1280x720",
+      "eventId": "evt_huangtiandang",
+      "path": "assets/events/evt_huangtiandang_loop.webm",
+      "mimeType": "video/webm",
+      "width": 1280,
+      "height": 720,
+      "durationSec": 4,
+      "bytes": 193164,
       "budgetMaxBytes": 614400,
-      "recommendedRefs": [
-        "evt_huangtiandang (Start Frame == End Frame in Veo 3.1)"
+      "withinBudget": true,
+      "sha256": "b24f53ffd45b77df45f5f0ebaee4fc36757ffddffb985765469a7e7a78c54178",
+      "source": "living_scroll_vp9_composited_from_evt_huangtiandang",
+      "refs": [
+        "assets/events/evt_huangtiandang.webp"
       ],
-      "status": "pending_manual_flow_veo"
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_song_wusao",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_song_wusao.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_song_wusao.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 153322,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "4ec2c49cbb380de33cdaafad40a88b0bcab9d5c94813554148dc9eef245fb011",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg",
+        "assets/_raw_flow/anchors/singles/c6_02_song_merchant_tycoon.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_liang_xing",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_liang_xing.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_liang_xing.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 170760,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "eff8ff789be8221e1794ae1d2cdcec0f164de33e37120d7f03c66b1ac843931e",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_03_song_greenwood_rebel.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_qin_hui",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_qin_hui.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_qin_hui.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 140164,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "2bafde23a32585a5ebb27973e7ec785089401dcf1a6b98356ab45ffe6a11f241",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_moqi_xie",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_moqi_xie.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_moqi_xie.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 142736,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "712085da71d0f6dcd85be051421d0599df4d2e9e701cdd1378c789dd6448eb50",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_02_song_censor_green.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_yan_rui",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yan_rui.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_yan_rui.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 123288,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "bde7e708bc876092b744e85f17ed6377392d16283d2556af007c91cb36105537",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_li_shishi",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_li_shishi.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_li_shishi.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 138532,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "de227e7480df7f9ac13267a37f3ef0ca8389999c2b118d739dede772f92b666a",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "scene_fanlou_pavilion",
+      "stage": "stage_3_scenes",
+      "domain": "scene_scroll",
+      "path": "assets/scenes/scene_fanlou_pavilion.webp",
+      "rawPath": "assets/_raw_flow/wave3_scenes/scene_fanlou_pavilion.jpg",
+      "mimeType": "image/webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 278978,
+      "webpQuality": 92,
+      "budgetMaxBytes": 358400,
+      "withinBudget": true,
+      "sha256": "6d4b0818e4fdfb723527c16660ded393a1fb49e6294cc4ea6df54b4e2db57ec9",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "scene_washe_teahouse",
+      "stage": "stage_3_scenes",
+      "domain": "scene_scroll",
+      "path": "assets/scenes/scene_washe_teahouse.webp",
+      "rawPath": "assets/_raw_flow/wave3_scenes/scene_washe_teahouse.jpg",
+      "mimeType": "image/webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 336138,
+      "webpQuality": 92,
+      "budgetMaxBytes": 358400,
+      "withinBudget": true,
+      "sha256": "2ce3764f5d402f676c58f9d23702a0875f8a347f0bd77e12266c0b43021bbce7",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "scene_xuyi_reed_ferry",
+      "stage": "stage_3_scenes",
+      "domain": "scene_scroll",
+      "path": "assets/scenes/scene_xuyi_reed_ferry.webp",
+      "rawPath": "assets/_raw_flow/wave3_scenes/scene_xuyi_reed_ferry.jpg",
+      "mimeType": "image/webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 246736,
+      "webpQuality": 92,
+      "budgetMaxBytes": 358400,
+      "withinBudget": true,
+      "sha256": "781c0b3f72ff85f1172c8a8153d635568d77d08c61b3022d2ccbe22617ff2fdf",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "scene_ezhou_camp",
+      "stage": "stage_3_scenes",
+      "domain": "scene_scroll",
+      "path": "assets/scenes/scene_ezhou_camp.webp",
+      "rawPath": "assets/_raw_flow/wave3_scenes/scene_ezhou_camp.jpg",
+      "mimeType": "image/webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 294738,
+      "webpQuality": 92,
+      "budgetMaxBytes": 358400,
+      "withinBudget": true,
+      "sha256": "df6ee615b305808c0fa996f4779913e761c381e50163f4a15efcf4cc8192cd67",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_A_SILK_LANDSCAPE.jpeg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "hero_yang_miaozhen",
+      "stage": "stage_3_v1_cast",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yang_miaozhen.webp",
+      "rawPath": "assets/_raw_flow/wave3_v1_cast/hero_yang_miaozhen.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 151186,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "93700fc04be2e32e9343cac2d23875313a15f871986ada4548a7ef1eba52f5c4",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_01_han_naval_vermilion.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_frontier_marshal",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_frontier_marshal.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 174458,
+      "webpQuality": 88,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "63fcbafd44be59f44c967054a75ff862e4e3a63f32c47844460fbd5dea5eb09f",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_civil_minister",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_civil_minister.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 145372,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "60419cd706042f8731c854c34736ca023086d1218b5e92a59e9cde610369fa28",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_literary_master",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_literary_master.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c5_03_song_scholar_physician.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 106508,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "c7bbbee17faee6c29795abe46011e563f7858bd8c2792868f250bd9a84ddc416",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_03_song_scholar_physician.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_sovereign",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_sovereign.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c1_04_court_guard_scale.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 177616,
+      "webpQuality": 88,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "97689b5dfb9496d2399bd45226626c211128837028bb5ad751e85a0509ae318b",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_04_court_guard_scale.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_merchant_tycoon",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_merchant_tycoon.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c6_02_song_merchant_tycoon.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 182608,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "54083dcc615db9f879913086701b106cdebe0f61db8dae781f6218bbb75c72a3",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_02_song_merchant_tycoon.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_greenwood_overlord",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_greenwood_overlord.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c6_03_song_greenwood_rebel.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 178130,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "af30d742203b809455a797087c89bea7fb2ab8396a3f8c13dde91f9a578962c0",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_03_song_greenwood_rebel.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_martial_grandmaster",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_martial_grandmaster.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c6_01_song_martial_master.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 162186,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "543295b2383f47a6a8107875ae54e244bfdc31010c33db5f43b0785bacec36d0",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_01_song_martial_master.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_inquisitor_spymaster",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_inquisitor_spymaster.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c5_02_song_censor_green.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 120324,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "a66220520bc237ab944dc652b738a2815749fcaba3d64c507fa6bc4ce5b47203",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_02_song_censor_green.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_master_artisan",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_master_artisan.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c6_04_song_master_artisan.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 173182,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "106498b1f8f42ea44285fa936d906fb494a15e0d5c96be2d8eed5eb3743334db",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_04_song_master_artisan.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "arch_noble_scholar_lady",
+      "stage": "stage_4_p2_archetypes",
+      "domain": "portrait_archetype",
+      "path": "assets/portraits/archetypes/arch_noble_scholar_lady.webp",
+      "rawPath": "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 94950,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "0fdcf514d204e930bd42eaed3d1178cc3ec378d36963ecf68485875349da6562",
+      "source": "anchored_song_costume_plate_crop",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg"
+      ],
+      "status": "approved_production"
+    },
+    {
+      "id": "ui_silk_texture",
+      "stage": "stage_4_p2_ui_textures",
+      "domain": "ui_texture",
+      "path": "assets/ui/ui_silk_texture.webp",
+      "mimeType": "image/webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 4488,
+      "budgetMaxBytes": 122880,
+      "withinBudget": true,
+      "sha256": "8acd2e47943457f2336d43dc51a56c48ba9ebd6db7e20838db4fb72221429129",
+      "source": "anchored_silk_and_lacquer_procedural",
+      "note": "仿古熟绢平铺底纹（取样自 ANCHOR_A 真实熟绢肌理）",
+      "status": "approved_production"
+    },
+    {
+      "id": "ui_lacquer_grain",
+      "stage": "stage_4_p2_ui_textures",
+      "domain": "ui_texture",
+      "path": "assets/ui/ui_lacquer_grain.webp",
+      "mimeType": "image/webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 1632,
+      "budgetMaxBytes": 122880,
+      "withinBudget": true,
+      "sha256": "579ddb5f08c1230346a50920016d81aea8e79d1649852e878de61ecd017cfff2",
+      "source": "anchored_silk_and_lacquer_procedural",
+      "note": "宋代乌木错金漆器细纹与淡金砂底纹",
+      "status": "approved_production"
+    },
+    {
+      "id": "ui_card_parchment",
+      "stage": "stage_4_p2_ui_textures",
+      "domain": "ui_texture",
+      "path": "assets/ui/ui_card_parchment.webp",
+      "mimeType": "image/webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 5280,
+      "budgetMaxBytes": 122880,
+      "withinBudget": true,
+      "sha256": "522c15a1284407aa579413e9fd3a1a73ad8d0f386db132c25d0d7fcc35788656",
+      "source": "anchored_silk_and_lacquer_procedural",
+      "note": "7+2 秘技牌匣熟绢牌面肌理",
+      "status": "approved_production"
     }
   ],
   "singleCostumeRefs": [

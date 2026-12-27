@@ -1,28 +1,40 @@
-# 《岳飞传：千里江山 × 三国志14》Spec 驱动开发规范（AGENTS.md）
+# 《岳飞传：千里江山》2026 宋代立志传 · Spec 驱动开发宪法（AGENTS.md）
 
-本仓库采用严格的 **Spec-Driven Development（SDD，规范驱动开发）** 工程体系推进所有后续迭代。完整方案见 [specs/SDD_ENGINEERING_PLAN.md](./specs/SDD_ENGINEERING_PLAN.md)，规范索引见 [specs/README.md](./specs/README.md)。
+本仓库以 **[specs/MASTER_DESIGN_CHARTER.md](./specs/MASTER_DESIGN_CHARTER.md)（《岳飞传：千里江山》2026 宋代立志传 · 总设计宪章）**、**[ADR-002](./specs/adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md)**、**[ADR-004](./specs/adr/ADR-004-social-gravity-road-stage-and-declarative-chronicle-engine.md)** 与 **[ADR-005](./specs/adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md)** 为最高单一事实来源（Supreme SSOT），采用严格的 **Spec-Driven Development（SDD）** 推进开发。规范注册表见 [specs/README.md](./specs/README.md)。
 
-## 1. 五道强制开发门禁
+## 1. 纯净上下文首要禁令（Zero Legacy Pollution）
+
+- **彻底废止 `v0` 旧壳预设**：严禁沿用 `12be70d` 遗留的《三国志 14》16×12 涂色兵站、旧 `tactical_board_16x12.js` 契约锁、上帝视角隔空点城内政、静态 4 剧本选关按钮、日本战国 `4+4` 僵死职业槽或扁平矢量小人 SVG。
+- **Phase 0 物理净空授权**：新研发主线启动时，优先按 [MASTER_DESIGN_CHARTER.md §7.2](./specs/MASTER_DESIGN_CHARTER.md) 原地清退旧 `SPEC-001..006` 与旧 `v0` 引擎/UI 壳文件（历史由 Git `12be70d` 留底，禁止在工作区建 `legacy/` 垃圾目录），并以 `SPEC-101+` 全新编号立项「两京一江汉」15 节点黄金垂直切片。
+
+## 2. 五道强制开发门禁（5-Gate SDD Pipeline）
 
 1. **Gate 1 — 先写 Spec（Spec First）**
-   - 运行 `node ./scripts/sdd_cli.mjs new <NNN> <slug> "<标题>"` 在 `specs/` 下生成 `SPEC-<NNN>-<slug>.md`（初始 `Draft`），并在 `specs/README.md` 登记。
-   - 明确 Scope、接口与数据契约、硬性不变量、边界场景及唯一编号的 `AC-<NNN>-NN` 验收标准。
+   - 对齐 `specs/MASTER_DESIGN_CHARTER.md`，运行 `node ./scripts/sdd_cli.mjs new <1NN> <slug> "<标题>"` 创建 `SPEC-1NN-<slug>.md`（初始 `Draft`），明确契约、不变量、边界及唯一编号的 `AC-1NN-NN`，并登记于 `specs/README.md`。
 2. **Gate 2 — 评审批准锁（Approval Lock）**
-   - 涉及核心玩法、存档 Schema 或公共接口变更的 `Draft` Spec 必须经用户确认转为 `Approved` 后再进入开发。
-   - `Draft` Spec 严禁修改生产代码或提前勾选 `AC-*`。
-3. **Gate 3 — 先写验收断言（Test First）**
-   - 将状态改为 `In Progress`，将全部 `AC-<NNN>-NN` 写入 `scripts/verify_full_suite.mjs` 并通过 `pass(label, detail, ['AC-<NNN>-NN'])` 绑定运行时追踪。
-4. **Gate 4 — 最小化实现（Implement）**
-   - 改代码前先运行 `node ./scripts/sdd_cli.mjs impact <file...>` 检查受影响的 Spec 与 `AC-*`。
-   - 仅编写满足当前 Spec `Code Targets` 契约所需的最小改动，严禁擅自修改未授权接口或资产。
-5. **Gate 5 — 全量核验并关单（Verify & Close）**
-   - 运行 `node ./scripts/sdd_cli.mjs lint` 与 `node ./scripts/verify_full_suite.mjs`，确保 **100% PASS** 且全部 `Implemented` Spec 的 `AC-*` 运行时覆盖率 **100%**；涉及界面与交互变动时，核验 `127.0.0.1:5179` 浏览器实机无报错、无破图。
-   - 核验通过后将对应 Spec 的 `AC-*` 勾选为 `[x]`、`Status` 更新为 `Implemented`，并同步更新 `specs/README.md`。
+   - 涉及核心玩法、存档 Schema 或跨模块契约的 `Draft` Spec 经确认转为 `Approved` 后再进入开发；`Draft` 状态严禁修改生产代码或提前勾选 `AC-*`。
+3. **Gate 3 — 先写反假接线验收断言（Test First & Anti-Dead-Wiring）**
+   - 状态改为 `In Progress`，将全部 `AC-1NN-NN` 写入 `scripts/verify_full_suite.mjs` 并绑定 `pass(label, detail, ['AC-1NN-NN'])`。断言必须验证**真实状态流与界面实装闭环**，严禁只测静态常量存在性的“假绿测试”。
+4. **Gate 4 — 最小化纯净实现（Implement）**
+   - 改代码前先运行 `node ./scripts/sdd_cli.mjs impact <file...>` 检查影响面；仅修改当前 Spec `Code Targets` 授权文件。
+5. **Gate 5 — 全量核验与实机验收关单（Verify & Close）**
+   - 运行 `node ./scripts/sdd_cli.mjs lint` 与 `node ./scripts/verify_full_suite.mjs` 确保 **100% PASS** 且 `Implemented` AC 覆盖率 **100%**；核验 `http://127.0.0.1:5179` 实机浏览器零报错、零破图、布局零裁切后，勾选 `[x]` 并更新为 `Implemented`。
 
-## 2. 不可破坏的架构不变量（详见 [ADR-001](./specs/adr/ADR-001-zero-dep-esm-and-contract-lock.md)）
+## 3. 不可破坏的新一代架构不变量（详见 [MASTER_DESIGN_CHARTER.md](./specs/MASTER_DESIGN_CHARTER.md) & [ADR-002](./specs/adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md)）
 
-- **战术视图契约锁**：不得破坏 `src/ui/tactical_board_16x12.js` 的既有 `import` 签名、8 类 `dispatchPlayerAction` 载荷及 `#tactical-modal` / `#tactical-grid-16x12` / `#tactical-sidebar` DOM 结构。
-- **地理坐标零误差对齐**：`src/data/world_geography.js` 中 254 座城池必须维持 `2400×2000` 世界坐标系与 `assets/map/san11_shanhe_relief_hd.jpg` 零像素误差对齐。
-- **四重平衡兵站红线**：严禁因断粮对单位写入 `disordered` 或 `immobilizedTurns` 强制罚站；保留玩家 100% 走位、转向与攻击控制权。
-- **零外部依赖静态服务**：`scripts/serve_web_sandbox.mjs`、`scripts/sdd_cli.mjs` 与前端原生 ESM 代码保持零 npm 运行时依赖，直接可在浏览器与 Node.js 下运行。
-- **历史规范留痕**：根目录 `EMPTY_DIR_BOOTSTRAP_SPEC.md` 与 `ANTIGRAVITY_HANDOFF_SPEC.md` 作为冷启动原始基线归档保留，日常迭代以 `specs/SPEC-*.md` 为单一事实来源（Single Source of Truth）。
+- **个体入世与无职业墙铁律**：严禁跨城上帝视角操作非辖区/敌国聚落；坚持「社会位置差遣 × 无界修为光谱」、男女角色 100% 制度平权零性别锁、以及大宋无宵禁「朝·昼·暮·夜」真实风月与权力生态。
+- **五大风土聚落减负与动态三态**：单聚落同屏建筑硬上限封顶 **6 栋**（3 通用底座 + 2~3 地域独占槽），随「焦土废墟 ↔ 军管屯垦 ↔ 太平繁华」动态演替，NPC 按昼夜跨建筑流动。
+- **双层快节奏战斗与真六角数学**：1v1 采用「7+2 限额牌匣 + 天时词条 + 把柄被动威慑/引爆核销」卡牌博弈（武斗与舌战同构）；军团战采用真·正六角立方距离（Cube Distance）的 `12×8` 紧凑山水快战棋（5–8 分钟、阶梯兵权、军令抢功、孤骑冲阵 1v1 斩帅旗翻盘）。
+- **公私分账、邸报迷雾与茶肆众创**：私囊与公库分账互通（贪墨必生实证把柄）；关闭敌境/深宫上帝透视，实行《朝廷邸报》滞后视野与情报迷雾；瓦舍茶肆支持离线粉壁题墨、可选 AI 说书人演化及零依赖“宋刻话本种子码”互通。
+- **宋画长卷书匣美学与零外部依赖**：主视野保持 85% 干净宋画长卷舞台 + 收纳式乌木漆器书匣 UI；大地图采用 `2400×2000`「两京一江汉—淮海江南」走廊专幅《千里江山》青绿绢本舆图、北宋院体手绘等距城塞旌旗精灵、宋画熟绢题签与随山势河脉蜿蜒的赭石古驿道/石青水脉（严禁全域微缩塑料地形局部放大、程序低多边形色块、几何均分虚线与 Web 左竖条亮黄框提醒签）；缺图一律以「仿古熟绢 + 宋刻题跋 + 朱砂篆印」高雅占位（禁用廉价矢量几何小人 SVG）；全栈保持零 npm 运行时依赖。
+- **世界内叙事与地道宋语铁律（Diegetic-Only & Pure Historical Idiom）**：面向玩家的任何界面严禁泄露内部 PRD/Spec 术语、工程版本号、竞品说教、架构分层、裸英文枚举、AI 生造缝合词（如 `坊署`、`步入坊署`、`城中坊署`）、地图括号百科消歧名（如 `汴京（开封府）`）或现代圆形 `✕` 网页关闭钮；大地图题签统一采用 2–3 字无括号历史专名（行政建制入详笺副题），入驻指令与底栏页签随据点形制自然对应（`入城/城内`、`入寨/寨内`、`入关/关内`、`登津/津内`、`入市/津市`）；城池兴衰、据点形制、迷雾、昼夜闭户、架势克制与势力归属须优先通过手绘城塞样貌、插立旌旗、色彩与光影直觉传达；研发自检快捷功能必须物理隔离于 `?dev=1` 轨道，严禁污染默认玩家主循环。
+- **真实人类视觉通道分离铁律（Human Pre-Attentive Visual Channels）**：一切界面设计必须以**真实人类的前注意视觉（0.2 秒扫屏直觉）**为准绳，严禁 AI 式的“单槽位文本堆砌”与“暗色换皮 Web 列表”——**旁白（居中悬浮于全幅宋画中景，撤空底栏）、内心独白（紧贴主角立绘身侧的轻盈浮语）、角色开口对话（底部定向剧场对话卷，按左右发言人色边与指向明确呼应）、互动抉择（绝对水平 `0°` 的羽化水墨横卷对白条，严禁倾斜方块卡与重复彩色胶囊标签）与城坊/村巷探索（网页版三国志式 2.5D 透明实体建筑全景，按由北向南画家算法层序排布）**必须占据**彼此分离的空间坐标与截然不同的器物形态**，让玩家无需先读字即可一眼辨识信息性质；电影片头须全自动明亮流播，绝不强迫点击或黑幕压死画面。
+- **固定可复用子游戏与反补丁铁律（Fixed Sub-Games & Zero Skin-Swap Patching）**：核心玩法必须沉淀为全游戏唯一的可复用子游戏模块（如唯一「1v1 宋刻秘技札对决」与唯一「北宋实体建筑城坊全景」），严禁为序章或教学单独写一次性分叉小游戏；严禁通过“白底换黑底”等浅层 CSS 换皮敷衍形态错误；若旧 Spec 与玩家沉浸或 UX 统一性冲突，直接整段重写覆盖 Spec，绝不盲从旧条款叠加补丁。
+- **四拍状态驱动、双向打击、差异化特技切镜与胜局二分流铁律（4-Beat VFX, Skill Cut-In & Two-Branch Resolution）**：1v1 对决严禁做成“点击按钮→单向播一次特效→刷文字”的 Web 表单模型，必须由引擎状态驱动完整四拍（`起势蓄力 Telegraph` → `观札择招` → `双向交锋 Clash` → `余韵定格`）——普通招式按武斗流派与朝堂文战分轨演出且配备差异化北宋牌画（绝不 21 牌撞 3 图），施放压箱特技、拍案亮证、故交援护或沙场活机关时须触发**暗场顿帧 + 专属宋画奥义横卷切镜（Cut-in）+ 差异化多段动效**；战局决胜后彻底废除空壳「胜局收匣」按钮，严守二分流——**剧情战直连战后实景剧情承接，非剧情战与沙场战棋必展宋刻战果与收获展卷（真实入账修为/功勋/钱粮/特技顿悟，以 `旧值 ➔ 新值` 呈现）**。
+- **《太阁立志传 3》式四卷大河剧铁律（双模式物理分家、分卷锁图、底层熬炼至首次列席大帐与常驻活人班底，详见 [ADR-005](./specs/adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md)）**：
+  1. **本传与自由模式物理分家**：默认主线「岳飞传 · 本传」走强章节收束的四卷编年大河剧（卷一《靖康雪 · 初入辕门》终章定格于**首次列席留守司大帐评定**，卷二《河朔锋芒》承接大帐月度评定、风陵渡与宗泽三呼过河）；40 人多主角与自创 15 城全开放玩法独立归入「群雄自由行」。
+  2. **分卷锁图与活历史压迫时钟**：本传卷一物理收束活跃舞台为北岸前线 4 核心据点（相州、汴京、太行寨、风陵渡），南方 11 城云雾封卷待后卷启封；实时追踪「金军逼近压力」「前军点卯期限」与「城外吉倩三百八十义勇存粮安危」，杜绝原地休眠而天下静止的死世界。
+  3. **底层熬炼与贯穿全卷的办公室政治（拒绝急于求成速通）**：白身入京必经杜充门官冷眼、城西校场 1v1 实枪点验入末等小校、城南粮仓霉米案（舌战/樊楼暗探/结识张宪多解）与酸枣门雪夜擒金探两桩底层苦差，方触发滑州死令两难、辕门宗泽甩血书怒斥杜充识将材、古阵图考校与「首次列席留守司大帐」终章大戏。
+  4. **零一次性工具人与常驻亲随营帐**：轻骑随行的**吉倩**（三百八十弟兄暂屯城外待粮籍）、千里寻兄投军的**牛皋**与校场相惜的**张宪**全部作为常驻活人入驻营帐/交游圈，支持随卷章更新的日常对谈、切磋、差遣分工协办，并真实出任 1v1 人情援护与后卷战棋副将。
+  5. **全游活人对话与驿路舞台统一**：全游戏所有实景剧场严格遵守 `SPEC-114` 零 NPC 霸麦、零单选项伪抉择、零光速投诚、零口语 `【】` 标签与呼吸感打字机；驿路连续 `rAF` 策马行进与无框羽化立绘贯穿始终；人物正史弧纯声明式解耦，严禁在 `src/ui/**` 硬编码 `playerId === 'yue_fei'`。
+- **实机强制刷新与逐屏目视验收铁律（Hard-Reload & Per-Screen Visual QA）**：凡涉及界面、布局、特效或动效修改，验收前必须强制刷新浏览器加载最新模块（严禁沿用旧标签页内存缓存），必须逐一抵达并截屏目视复核**每一处**改动画面（严禁只验部分页面即宣称全部通过）。

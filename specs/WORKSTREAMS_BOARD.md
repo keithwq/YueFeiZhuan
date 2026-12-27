@@ -1,31 +1,24 @@
 # 多进程并行轨道看板（specs/WORKSTREAMS_BOARD.md）
 
-> 由 **光荣游戏总监（Director）** 独占维护。任何并行 Worker 会话启动前必须确认自己所属轨道处于 `Approved` 且无文件锁冲突（运行 `node ./scripts/sdd_cli.mjs tracks`）。
+> 由 **首席游戏架构师与总制作人（Director）** 维护。启动任何并行会话前必须运行 `node ./scripts/sdd_cli.mjs tracks` 确认轨道 `Code Targets` 100% 零交集。
 
-## 中央总线文件锁（仅 Director 可改）
+## 1. 已关单基线（Closed & Verified Baselines）
 
-- **Owner**: `Director Session`
-- **Locked Paths**: `AGENTS.md`, `specs/README.md`, `specs/WORKSTREAMS_BOARD.md`, `specs/DIRECTOR_*.md`, `index.html`, `src/ui/app_main.js`, `src/ui/styles.css`, `src/ui/sandbox_map_canvas.js`, `src/ui/tactical_board_16x12.js`, `scripts/verify_full_suite.mjs`, `scripts/sdd_cli.mjs`
+- **全量已关单规范（共 29 份 `Implemented` 规范，`131/131` AC 100% 通过）**：
+  - 世界、人物、公案、牌匣与 `12×8` 真六角快战棋（含四大活机关切镜与沙场战果收获展卷）：`SPEC-101..108`、`SPEC-110`
+  - 汤阴多日慢热开篇与「战后收获 → 个人/特技升级 → 改造村庄」闭环、全游戏活人对话与呼吸感打字机门禁（`SPEC-114`）、差异化技能/特技北宋牌画及奥义切镜动效、胜局严格二分流与汴京辕门投效主线：`SPEC-111..114`、`SPEC-119..120`、`SPEC-126`、`SPEC-130..133`、`SPEC-135`
+  - 靖康真实战局、贯文同尺经济、唯一共享乌木暗金 UI 原件库、一屏一事反过载与走廊专幅《千里江山》舆图：`SPEC-136..139`
+  - Wave 30《太阁立志传 3》式四卷锁图大河剧与卷一《靖康雪 · 初入辕门》全闭环重构（双模式物理分家、卷一北岸 4 城锁图、活历史压迫时钟、底层双案苦熬、常驻活人亲随班底、杜充政敌线与首次列席大帐结卷启封卷二）：`SPEC-140`
+  - Wave 31 随身锦囊宝物、40 人环状相性五阶关系、《群英宝鉴》逐级点亮收藏卡（满阶亲爱金印启封新主角）与全战斗三件套收获升级闭环：`SPEC-141`
+  - Wave 32 八方玉盘八艺星盘（新增第 8 维谍略机变 + 纯 Canvas 2D 八边形对称星盘）、28 枚独立宋代实物器物图标库与乌木书匣四页签全盘器物图标化重铸：`SPEC-142`
+  - Wave 33 太阁 3 式门前挡驾弹出机制、1126 宋控东京京师实景建制与剧情人物防剧透隔离：`SPEC-143`
 
-## 并行开发轨道状态板
+## 2. 当前活跃 / 待执行并行轨道（100% 互斥文件锁）
 
-| 轨道 | Spec | 责任会话 | 锁状态 | 专属 `Code Targets` | 独立测试脚本 | Gate 进度 |
+| 波次 | 轨道 | Spec | 当前状态 | 独占 `Code Targets`（两轨交集为空） | 验收项 | 当前动作 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Track A | [SPEC-004](./SPEC-004-grand-strategy-domestic-and-save.md) | Worker A + Director | `Closed (Implemented)` | `src/engine/grand_strategy.js`, `src/data/historical_events.js`, `src/engine/save_store.js` | `scripts/tests/spec_004.test.mjs` | G1 ✅ / G2 ✅ / G3 ✅ / G4 ✅ / G5 ✅ |
-| Track B | [SPEC-005](./SPEC-005-koei-visual-layout-and-vfx.md) | Worker B + Director | `Closed (Implemented)` | `src/ui/map_label_layout.js`, `src/ui/tactical_vfx_renderer.js` | `scripts/tests/spec_005.test.mjs` | G1 ✅ / G2 ✅ / G3 ✅ / G4 ✅ / G5 ✅ |
-| Track C | [SPEC-006](./SPEC-006-officer-bonds-and-song-audio.md) | Worker C + Director | `Closed (Implemented)` | `src/data/officer_bonds_and_tactics.js`, `src/ui/song_audio_synth.js` | `scripts/tests/spec_006.test.mjs` | G1 ✅ / G2 ✅ / G3 ✅ / G4 ✅ / G5 ✅ |
+| Wave 6 | Track 109（独立具名立绘补产） | [SPEC-109](./SPEC-109-wave4-11-hero-portraits.md) | `In Progress`（独立美术轨道锁） | `assets/art_manifest.json`, `src/ui/asset_resolver.js`, `scripts/tests/spec_109.test.mjs` | `AC-109-01`..`AC-109-03` | 独立补齐赵构、辛弃疾、牛皋、徐妙云等 11 位人物专属 WebP 立绘并登记清单 |
 
-## 已合入基线（Implemented）
+## 3. 历史基线归档说明
 
-- `SPEC-001`（2.5D 斜视大沙盘与无缝大小地图镜头）— 4/4 AC 100% 通过
-- `SPEC-002`（16×12 奇偶错行正六角涂色与四重平衡兵站引擎）— 7/7 AC 100% 通过
-- `SPEC-003`（史实数据层、八大兵种与宋画工笔 SVG 立绘）— 2/2 AC 100% 通过
-- `SPEC-004`（大战略回合演进、内政百业、历史事件与 `<500 KB` 存档协议）— 5/5 AC 100% 通过
-- `SPEC-005`（光荣级大地图浮标避让、LOD 排版与战术特效增强）— 3/3 AC 100% 通过
-- `SPEC-006`（宋金名将羁绊、战法演义与雅乐战鼓合成音效）— 4/4 AC 100% 通过
-
-## 独立美术资产生产轨道（Art Production Track）
-
-| 轨道 | 规范文档 | 责任会话 | 锁状态 | 独占资产路径 | 生产工具 | 当前阶段 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Art Track | [ART_BIBLE_AND_ASSET_PIPELINE.md](./ART_BIBLE_AND_ASSET_PIPELINE.md) | 独立美术会话（待启动） | `Isolated (Assets Only)` | `assets/_raw_flow/**`, `assets/portraits/**`, `assets/events/**`, `assets/scenes/**`, `assets/cards/**`, `assets/ui/**`, `assets/art_manifest.json` | 优先消耗 `https://flow.google.com`（Ultra 20x 免费额度） | Stage 1 & Wave 1 待启动（严禁修改 `src/` / `index.html` / `scripts/`） |
+- `v0` 旧壳（`SPEC-001..006`、`16×12` 涂色棋盘、矢量几何小人 SVG）已按 [ADR-002](./adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md) 物理净空；早期线性播片序章碎片规范（`SPEC-115..118`、`SPEC-125`、`SPEC-127..129`）已按 [ADR-003](./adr/ADR-003-rpg-character-immersion-story-architecture.md) 正面归并入核心规范。

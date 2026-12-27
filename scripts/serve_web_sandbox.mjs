@@ -1,5 +1,5 @@
 /**
- * 《岳飞传：千里江山 × 三国志14》零外部依赖静态服务器
+ * 《岳飞传：千里江山》2026 宋代立志传 · 零外部依赖静态服务器
  * 默认监听 127.0.0.1:5179（可通过环境变量 PORT 覆盖）
  */
 import http from 'node:http';
@@ -20,6 +20,8 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.webm': 'video/webm',
   '.svg': 'image/svg+xml; charset=utf-8',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2'

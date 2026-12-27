@@ -1,0 +1,1064 @@
+/**
+ * SPEC-111 / SPEC-114 / SPEC-119 / SPEC-131:
+ * 相州汤阴 RPG 新手村舞台、呼吸感节拍变速对话、姿态器物特写与四步亲手落针刺字仪式
+ */
+import {
+  TANGYIN_SELF_UPGRADES,
+  TANGYIN_VILLAGE_LEVELS,
+  TANGYIN_VILLAGE_PROJECTS,
+  getTangyinVillageSpots
+} from '../engine/prologue_and_progression.js';
+import {
+  INTRO_REEL_BEATS,
+  PACE_PROFILES,
+  TATTOO_RITUAL_STEPS,
+  createTimelineCursor,
+  getCurrentBeat,
+  isAutoAdvanceableBeat
+} from '../engine/cutscene_timeline.js';
+import {
+  attachSilkFallbackHandlers,
+  escapeHtml,
+  renderPortraitHtml,
+  resolveEventScrollAsset
+} from './asset_resolver.js';
+import { renderSongFudaDuelStage } from './song_fuda_duel_view.js';
+import { renderSongChoiceRibbonGroupHtml, renderSongModalShellHtml } from './song_ui_kit.js';
+
+const PROLOGUE_BACKDROPS = Object.freeze({
+  cottage_dawn: { src: './assets/prologue/bg_yue_cottage_dawn.jpg', mode: 'night_candle', grade: 'grade-cottage-dawn' },
+  cottage_deliver_salt: { src: './assets/prologue/bg_yue_cottage_dawn.jpg', mode: 'night_candle', grade: 'grade-cottage-dawn' },
+  cottage_visit: { src: './assets/prologue/bg_yue_cottage_dawn.jpg', mode: 'night_candle', grade: 'grade-cottage-dawn' },
+  tangyin_hub: { src: './assets/prologue/bg_tangyin_frost_lane.jpg', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  tangyin_village: { src: './assets/prologue/bg_tangyin_frost_lane.jpg', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  village_day1_chat: { src: './assets/prologue/bg_tangyin_frost_lane.jpg', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  village_refugees: { src: './assets/prologue/bg_tangyin_frost_lane.jpg', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  village_gate_revisit: { src: './assets/prologue/bg_tangyin_frost_lane.jpg', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  zhoutong_intro: { src: './assets/prologue/bg_zhoutong_yard_snow.jpg', mode: 'snow_frost', grade: 'grade-frost-arena' },
+  zhoutong_sparring: { src: './assets/prologue/bg_zhoutong_yard_snow.jpg', mode: 'snow_frost', grade: 'grade-frost-arena' },
+  zhoutong_outro: { src: './assets/prologue/bg_zhoutong_yard_snow.jpg', mode: 'snow_frost', grade: 'grade-frost-arena' },
+  zhoutong_spear_entrust: { src: './assets/prologue/bg_zhoutong_yard_snow.jpg', mode: 'snow_frost', grade: 'grade-frost-arena' },
+  zhoutong_revisit: { src: './assets/prologue/bg_zhoutong_yard_snow.jpg', mode: 'snow_frost', grade: 'grade-frost-arena' },
+  market_early: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  tangyin_market: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'day_warm', grade: 'grade-market-noon' },
+  market_reason_inspect: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'day_warm', grade: 'grade-market-noon' },
+  market_duel_aftermath_win: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'day_warm', grade: 'grade-market-noon' },
+  market_duel_aftermath_loss: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'day_warm', grade: 'grade-market-noon' },
+  market_revisit: { src: './assets/scenes/scene_washe_teahouse.webp', mode: 'day_warm', grade: 'grade-market-noon' },
+  city_gate_early: { src: './assets/scenes/scene_ezhou_camp.webp', mode: 'snow_frost', grade: 'grade-frost-morning' },
+  edict_dusk: { src: './assets/scenes/scene_ezhou_camp.webp', mode: 'dusk_embers', grade: 'grade-dusk-wall' },
+  city_gate_after_edict: { src: './assets/scenes/scene_ezhou_camp.webp', mode: 'dusk_embers', grade: 'grade-dusk-wall' },
+  tattoo_night: { src: './assets/prologue/bg_yue_cottage_dawn.jpg', mode: 'night_candle', grade: 'grade-tattoo-night' }
+});
+
+const LOCATION_PLATES = Object.freeze({
+  cottage_dawn: { seal: '靖康', sub: '靖康元年冬 · 永和乡', title: '岳家茅舍' },
+  cottage_deliver_salt: { seal: '归家', sub: '相州汤阴 · 暮色炊烟', title: '岳家茅舍' },
+  cottage_visit: { seal: '家常', sub: '相州汤阴 · 永和乡', title: '岳家茅舍' },
+  tangyin_hub: { seal: '汤阴', sub: '靖康元年冬 · 晨曦霜降', title: '相州汤阴' },
+  tangyin_village: { seal: '霜晨', sub: '相州汤阴 · 村口枯树', title: '霜晨村巷' },
+  village_day1_chat: { seal: '故交', sub: '相州汤阴 · 村口枯树', title: '霜晨叙旧' },
+  village_refugees: { seal: '风声', sub: '相州汤阴 · 村口枯树', title: '河北流民南逃' },
+  village_gate_revisit: { seal: '村口', sub: '相州汤阴 · 永和乡口', title: '村口枯树' },
+  zhoutong_intro: { seal: '草堂', sub: '相州汤阴 · 寒梅雪院', title: '周同草堂' },
+  zhoutong_sparring: { seal: '草堂', sub: '相州汤阴 · 寒梅雪院', title: '周同草堂' },
+  zhoutong_outro: { seal: '草堂', sub: '相州汤阴 · 寒梅雪院', title: '周同草堂' },
+  zhoutong_spear_entrust: { seal: '授枪', sub: '相州汤阴 · 寒梅雪院', title: '恩师托付' },
+  zhoutong_revisit: { seal: '草堂', sub: '相州汤阴 · 寒梅雪院', title: '周同草堂' },
+  market_early: { seal: '早市', sub: '相州汤阴 · 晨雾未散', title: '汤阴集市' },
+  tangyin_market: { seal: '午市', sub: '相州汤阴 · 粮行茶棚外', title: '汤阴集市' },
+  market_reason_inspect: { seal: '验秤', sub: '相州汤阴 · 粮行茶棚外', title: '当街验斗秤' },
+  market_duel_aftermath_win: { seal: '立威', sub: '相州汤阴 · 粮行茶棚外', title: '街坊拜谢' },
+  market_duel_aftermath_loss: { seal: '护邻', sub: '相州汤阴 · 粮行茶棚外', title: '牛皋解围' },
+  market_revisit: { seal: '午市', sub: '相州汤阴 · 粮行茶棚外', title: '汤阴集市' },
+  city_gate_early: { seal: '城门', sub: '相州汤阴 · 残雪官道', title: '相州土城门' },
+  edict_dusk: { seal: '暮色', sub: '靖康元年冬 · 残阳烽烟', title: '相州土城门' },
+  city_gate_after_edict: { seal: '暮色', sub: '相州汤阴 · 募敢战士榜', title: '相州土城门' },
+  tattoo_night: { seal: '子夜', sub: '岳家茅舍 · 豆灯孤影', title: '慈母刺字' }
+});
+
+const YOUTH_YUE_FEI_PORTRAIT_SRC = './assets/prologue/portrait_yue_fei_youth.jpg';
+const YOUTH_NIU_GAO_PORTRAIT_SRC = './assets/prologue/portrait_niu_gao_youth.jpg';
+const MOTHER_YAO_PORTRAIT_SRC = './assets/portraits/heroes/hero_song_wusao.webp';
+const BAILIFF_PORTRAIT_SRC = './assets/portraits/archetypes/arch_inquisitor_spymaster.webp';
+const REFUGEE_PORTRAIT_SRC = './assets/portraits/archetypes/arch_master_artisan.webp';
+
+const PROLOGUE_PORTRAIT_VARIANTS = Object.freeze({
+  yue_fei: {
+    unarmed: './assets/prologue/portrait_yue_fei_youth_unarmed.jpg',
+    spear: YOUTH_YUE_FEI_PORTRAIT_SRC,
+    fierce: './assets/prologue/portrait_yue_fei_youth_fierce.jpg'
+  },
+  mother_yao: {
+    calm: MOTHER_YAO_PORTRAIT_SRC,
+    solemn: './assets/prologue/portrait_mother_yao_solemn.jpg'
+  },
+  niu_gao: {
+    cheerful: YOUTH_NIU_GAO_PORTRAIT_SRC,
+    angry: './assets/prologue/portrait_niu_gao_youth_angry.jpg'
+  },
+  bailiff: {
+    default: BAILIFF_PORTRAIT_SRC
+  },
+  refugee: {
+    default: REFUGEE_PORTRAIT_SRC
+  }
+});
+
+const PROLOGUE_PROP_CUTINS = Object.freeze({
+  white_wax_spear: {
+    src: './assets/prologue/prop_white_wax_spear.jpg',
+    seal: '器',
+    title: '白蜡木枪',
+    caption: '夜夜摩挲生泽的练武木杆'
+  },
+  copper_coin_pouch: {
+    src: './assets/prologue/prop_copper_coin_pouch.jpg',
+    seal: '囊',
+    title: '三百文粗布钱袋',
+    caption: '麻绳穿好的北宋青铜方孔钱'
+  }
+});
+
+function resolvePrologueActorImg(roleKey, stateKey) {
+  const map = PROLOGUE_PORTRAIT_VARIANTS[roleKey];
+  if (!map) return null;
+  return map[stateKey] || Object.values(map)[0];
+}
+
+function renderPropCutInHtml(propKey, positionClass = '') {
+  const prop = PROLOGUE_PROP_CUTINS[propKey];
+  if (!prop) return '';
+  return `
+    <figure class="prop-cutin-frame ${escapeHtml(positionClass)}">
+      <div class="prop-cutin-img-wrap">
+        <img class="prop-cutin-img" src="${escapeHtml(prop.src)}" alt="${escapeHtml(prop.title)}" />
+      </div>
+      <figcaption class="prop-cutin-caption">
+        <span class="prop-cutin-seal">${escapeHtml(prop.seal)}</span>
+        <span class="prop-cutin-title">${escapeHtml(prop.title)}</span>
+        <span class="prop-cutin-sub">${escapeHtml(prop.caption)}</span>
+      </figcaption>
+    </figure>
+  `;
+}
+
+let activeTypewriterTimer = null;
+let activeTypewriterHoldTimer = null;
+let activeTypewriterFinish = null;
+let introAutoTimer = null;
+
+export function clearIntroAutoTimer() {
+  if (introAutoTimer) {
+    clearTimeout(introAutoTimer);
+    introAutoTimer = null;
+  }
+}
+
+export function clearBeatTypewriter() {
+  if (activeTypewriterTimer) {
+    clearInterval(activeTypewriterTimer);
+    activeTypewriterTimer = null;
+  }
+  if (activeTypewriterHoldTimer) {
+    clearTimeout(activeTypewriterHoldTimer);
+    activeTypewriterHoldTimer = null;
+  }
+  activeTypewriterFinish = null;
+}
+
+export function finishActiveTypewriter() {
+  if (typeof activeTypewriterFinish === 'function') {
+    const fn = activeTypewriterFinish;
+    clearBeatTypewriter();
+    fn();
+    return true;
+  }
+  return false;
+}
+
+/**
+ * SPEC-114: 呼吸感动态节拍变速吐字（brisk / natural / solemn / impact + 留白呼吸停顿）
+ */
+export function startBeatTypewriter(textEl, fullText, onDone = null, paceProfile = 'natural') {
+  clearBeatTypewriter();
+  if (!textEl || !fullText) {
+    onDone?.();
+    return;
+  }
+  const profile = typeof paceProfile === 'number'
+    ? { charMs: paceProfile, postDelayMs: 120 }
+    : (PACE_PROFILES[paceProfile] || PACE_PROFILES.natural);
+
+  const prefersReducedMotion = Boolean(
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  if (prefersReducedMotion || typeof setInterval !== 'function') {
+    textEl.textContent = fullText;
+    onDone?.();
+    return;
+  }
+
+  const chars = Array.from(fullText);
+  let idx = 0;
+  textEl.textContent = '';
+  textEl.classList.add('is-typing');
+
+  const completeNow = () => {
+    textEl.textContent = fullText;
+    textEl.classList.remove('is-typing');
+    onDone?.();
+  };
+
+  activeTypewriterFinish = completeNow;
+  activeTypewriterTimer = setInterval(() => {
+    idx += 1;
+    textEl.textContent = chars.slice(0, idx).join('');
+    if (idx >= chars.length) {
+      clearInterval(activeTypewriterTimer);
+      activeTypewriterTimer = null;
+      textEl.classList.remove('is-typing');
+      if (profile.postDelayMs > 0) {
+        activeTypewriterHoldTimer = setTimeout(() => {
+          activeTypewriterHoldTimer = null;
+          activeTypewriterFinish = null;
+          onDone?.();
+        }, profile.postDelayMs);
+      } else {
+        activeTypewriterFinish = null;
+        onDone?.();
+      }
+    }
+  }, profile.charMs);
+}
+
+function renderLocationPlateHtml(sceneKey) {
+  const meta = LOCATION_PLATES[sceneKey];
+  if (!meta) return '';
+  return `
+    <div class="scene-location-plate">
+      <span class="location-era-seal">${escapeHtml(meta.seal)}</span>
+      <div class="location-plate-text">
+        <div class="location-era-sub">${escapeHtml(meta.sub)}</div>
+        <div class="location-place-title">${escapeHtml(meta.title)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderActorPortraitHtml(charObj, manifestIndex, customImgSrc = null) {
+  if (customImgSrc) {
+    return `<img class="actor-portrait-img" src="${escapeHtml(customImgSrc)}" alt="${escapeHtml(charObj?.name || '宋画立绘')}" loading="lazy" />`;
+  }
+  return renderPortraitHtml(charObj, manifestIndex, 'actor-portrait-img');
+}
+
+function resolveActorFocusClass(side, focusSide) {
+  if (focusSide === side) return 'actor-speaking';
+  if (focusSide === 'left' || focusSide === 'right') return 'actor-dimmed';
+  return 'actor-ambient';
+}
+
+export function renderIntroReel(container, manifestIndex, actions, beatIndex = 0) {
+  clearBeatTypewriter();
+  clearIntroAutoTimer();
+  const safeIdx = Math.max(0, Math.min(INTRO_REEL_BEATS.length - 1, Number(beatIndex) || 0));
+  const beat = INTRO_REEL_BEATS[safeIdx];
+  const backdropSrc = beat.backdropSrc || './assets/map/qianli_jiangshan_corridor_hd.jpg';
+  const panClass = beat.panClass || 'intro-pan-right';
+
+  container.innerHTML = `
+    <div class="intro-reel-stage intro-film-fade" data-intro-index="${safeIdx}">
+      <img class="intro-film-backdrop ${escapeHtml(panClass)}" src="${escapeHtml(backdropSrc)}" alt="大宋山河长卷片头" />
+      <div class="intro-film-letterbox"></div>
+      <div class="prologue-skip-bar">
+        <button class="ink-skip-link" id="btn-skip-intro">跳过片头</button>
+      </div>
+      <div class="intro-film-subtitle-dock">
+        <span class="intro-film-seal">${escapeHtml(beat.seal)}</span>
+        <p class="intro-reel-line" id="intro-type-line">${escapeHtml(beat.text)}</p>
+        <div class="intro-progress-dots">
+          ${INTRO_REEL_BEATS.map((_, i) => `<span class="intro-dot ${i === safeIdx ? 'active' : i < safeIdx ? 'done' : ''}"></span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.querySelector('#btn-skip-intro')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearIntroAutoTimer();
+    actions.skipIntro();
+  });
+
+  // 支持轻触画卷切至下一镜，同时自动按舒缓读速推进
+  container.querySelector('.intro-reel-stage')?.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    clearIntroAutoTimer();
+    actions.advanceIntro();
+  });
+
+  const delayMs = Math.max(3400, Number(beat.durationMs) || 3600);
+  introAutoTimer = setTimeout(() => {
+    introAutoTimer = null;
+    actions.advanceIntro();
+  }, delayMs);
+}
+
+export function renderTitleScroll(container, manifestIndex, actions) {
+  clearBeatTypewriter();
+  const evtBanner = resolveEventScrollAsset('evt_huangtiandang', manifestIndex);
+  const prefersReducedMotion = Boolean(
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  const bgMediaHtml = evtBanner.kind === 'webp' && evtBanner.videoSrc && !prefersReducedMotion
+    ? `<video class="title-scroll-bg-media" autoplay loop muted playsinline poster="./assets/map/qianli_jiangshan_corridor_hd.jpg"><source src="${escapeHtml(evtBanner.videoSrc)}" type="video/webm" /></video>`
+    : `<img class="title-scroll-bg-media title-kenburns" src="./assets/map/qianli_jiangshan_corridor_hd.jpg" alt="千里江山青绿长卷" />`;
+
+  container.innerHTML = `
+    <div class="title-scroll-stage stage-ink-fade-in">
+      ${bgMediaHtml}
+      <div class="title-scroll-vignette"></div>
+      <div class="title-scroll-content">
+        <div class="title-vertical-plaque">
+          <span class="title-carved-seal">大宋</span>
+          <h1 class="title-calligraphy">岳飞传：千里江山</h1>
+          <p class="title-epigraph">三十功名尘与土，八千里路云和月</p>
+        </div>
+        <nav class="title-ink-menu" aria-label="画卷启程">
+          <button class="title-ink-item primary" id="btn-title-new">
+            <span class="ink-item-seal">传</span>
+            <span class="ink-item-label">岳飞传 · 本传</span>
+          </button>
+          <button class="title-ink-item" id="btn-title-era">
+            <span class="ink-item-dot"></span>
+            <span class="ink-item-label">群雄自由行</span>
+          </button>
+          <button class="title-ink-item" id="btn-title-continue">
+            <span class="ink-item-dot"></span>
+            <span class="ink-item-label">续旧卷宗</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  `;
+
+  container.querySelector('#btn-title-new')?.addEventListener('click', () => actions.startStoryPrologue?.());
+  container.querySelector('#btn-title-continue')?.addEventListener('click', () => actions.openSaveLoadModal?.());
+  container.querySelector('#btn-title-era')?.addEventListener('click', () => actions.openEraSelectModal?.());
+}
+
+export function renderChronicleStartChoiceModalHtml() {
+  const choicesHtml = renderSongChoiceRibbonGroupHtml(
+    [
+      {
+        id: 'prologue',
+        priority: 'primary',
+        seal: '乡',
+        intentTitle: '自汤阴寒晨启卷',
+        subNote: '靖康元年冬永和乡 · 晨课试枪、乡里营造与慈母刺字完整开篇'
+      },
+      {
+        id: 'vol1_direct',
+        seal: '行',
+        intentTitle: '越序章直赴磁相道',
+        subNote: '携白蜡木枪自相州拔足南下 · 直入卷一《靖康雪 · 初入辕门》'
+      }
+    ],
+    {
+      ariaLabel: '本传起手择章',
+      groupClass: 'stage-choice-constellation chronicle-entry-choice-group',
+      itemClass: 'dialogue-ink-ribbon',
+      buttonAttrsFn: (ch) => `data-chronicle-entry="${escapeHtml(ch.id)}"`
+    }
+  );
+  return renderSongModalShellHtml({
+    seal: '传',
+    title: '岳飞传 · 本传启卷',
+    subtitle: '靖康元年冬 · 择定入卷起手',
+    actionsHtml: '<button type="button" class="song-btn song-btn-sm" data-close-chronicle-entry="1">合卷</button>',
+    bodyHtml: `
+      <div class="chronicle-entry-modal-body">
+        <p class="node-dossier-poetic">初展长卷宜自永和乡寒晨慢品家国底色；熟谙枪谱者亦可越过汤阴日常，径自提枪踏上赴京风雪路。</p>
+        ${choicesHtml}
+      </div>
+    `
+  });
+}
+
+function renderOutcomeRibbonHtml(outcomes) {
+  if (!Array.isArray(outcomes) || outcomes.length === 0) return '';
+  return `
+    <div class="stage-outcome-ribbon" aria-live="polite">
+      ${outcomes.map((o) => `
+        <span class="outcome-seal-chip tone-${escapeHtml(o.tone || 'gold')}">
+          <span class="outcome-chip-dot"></span>
+          <span>${escapeHtml(o.label)}</span>
+        </span>
+      `).join('')}
+    </div>
+  `;
+}
+
+/**
+ * SPEC-111: 相州汤阴四时辰渐进漏斗实景村巷（单主焦点清晰突出，顺路活人低调暖金，已完成场所静默退隐）
+ */
+export function renderTangyinHubStage(container, gameState, manifestIndex, actions) {
+  clearBeatTypewriter();
+  const p = gameState.prologue;
+  const f = p.flags || {};
+  const spots = getTangyinVillageSpots(p, gameState);
+  const phase = gameState.world?.phase || 'dawn';
+  const gradeClass = phase === 'night'
+    ? 'grade-tattoo-night'
+    : (phase === 'dusk' ? 'grade-dusk-wall' : (phase === 'day' ? 'grade-market-noon' : 'grade-frost-morning'));
+  const atmoMode = phase === 'night'
+    ? 'snow_frost'
+    : (phase === 'dusk' ? 'dusk_embers' : (phase === 'day' ? 'day_warm' : 'snow_frost'));
+
+  const dayNum = Number(gameState.world?.day) || 1;
+  const dayLabel = dayNum >= 4 ? '十一月初四' : '十一月初一';
+  const phasePlateMeta = {
+    dawn: { seal: '晨曦', sub: `靖康元年 ${dayLabel} · 晨曦`, title: '相州汤阴' },
+    day: { seal: '午时', sub: `靖康元年 ${dayLabel} · 午时`, title: '相州汤阴' },
+    dusk: { seal: '暮色', sub: `靖康元年 ${dayLabel} · 暮色`, title: '相州汤阴' },
+    night: { seal: '子夜', sub: `靖康元年 ${dayLabel} · 子夜`, title: '相州汤阴' }
+  }[phase] || LOCATION_PLATES.tangyin_hub;
+
+  const selfHint = f.spearEntrusted && f.edictRead
+    ? '雪夜风紧，背枪看过募兵榜——茅舍豆灯未熄，该回去亲口禀明慈母了。'
+    : f.spearEntrusted
+      ? '周老先生已将随身白蜡木枪郑重托付于我。残阳压城，相州土城门外似有驿卒贴榜。'
+      : f.deliveredSalt && f.talkedRefugees
+        ? '真定失守的惨讯就在村口哭喊，想起三日前周老先生说「另有话与我说」，须速再去草堂一趟。'
+        : f.deliveredSalt
+          ? '转眼三日过去，今晨北风格外刺骨，村口老枯树下忽然聚起许多衣衫褴褛的外乡人。'
+          : f.zhouTongCleared && f.marketResolved
+            ? '炊烟渐起，粗盐老姜都换足了——天色不早，先提回岳家茅舍交与娘亲罢。'
+            : f.zhouTongCleared
+              ? '周老先生嘱我细细温习三势，日头正高，先去汤阴集市替娘挑米换些盐姜。'
+              : '腰间系着母亲给的三百文铜钱，先赴周老先生草堂练枪罢，路过村口顺道看看牛皋。';
+
+  const villageLevel = p.villageLevel || 1;
+  const levelMeta = TANGYIN_VILLAGE_LEVELS[villageLevel] || TANGYIN_VILLAGE_LEVELS[1];
+  const renown = p.villageRenown || 0;
+  const doneUpgrades = new Set(p.claimedSelfUpgrades || []);
+  const doneProjects = new Set(p.villageUpgrades || []);
+  const hasActionableWorkshop = Boolean(
+    f.zhouTongCleared && (
+      TANGYIN_SELF_UPGRADES.some((u) => !doneUpgrades.has(u.id) && u.unlockCheck(p) && renown >= u.costRenown) ||
+      TANGYIN_VILLAGE_PROJECTS.some((pr) => !doneProjects.has(pr.id) && pr.unlockCheck(p) && renown >= pr.costRenown && (gameState.ledger?.personalPurse || 0) >= pr.costCopper)
+    )
+  );
+  const growthScroll = p.pendingGrowthScroll || null;
+  const showWorkshopDrawer = Boolean(p.workshopOpen);
+
+  const workshopDrawerHtml = showWorkshopDrawer ? `
+    <div class="tangyin-workshop-backdrop" id="tangyin-workshop-backdrop">
+      <div class="tangyin-workshop-panel">
+        <div class="tangyin-workshop-head">
+          <div class="workshop-head-left">
+            <span class="cinnabar-seal workshop-seal">营</span>
+            <div>
+              <strong class="workshop-title">汤阴乡里营造 · 淬艺修身</strong>
+              <div class="workshop-sub">当前村貌：<strong>${escapeHtml(levelMeta.title)}（第 ${villageLevel} 阶）</strong> ｜ 乡望 <strong>${renown}</strong> ｜ ${escapeHtml(levelMeta.note)}</div>
+            </div>
+          </div>
+          <button type="button" class="tangyin-ghost-btn" id="btn-close-tangyin-workshop">合卷回巷</button>
+        </div>
+
+        <div class="tangyin-workshop-grid">
+          <section class="workshop-column">
+            <h4 class="workshop-col-title">淬艺修身 · 个人与奥义升级</h4>
+            ${TANGYIN_SELF_UPGRADES.map((u) => {
+              const claimed = doneUpgrades.has(u.id);
+              const unlocked = u.unlockCheck(p);
+              const canAfford = unlocked && !claimed && renown >= u.costRenown;
+              return `
+                <div class="workshop-item ${claimed ? 'is-done' : (canAfford ? 'is-ready' : 'is-locked')}">
+                  <div class="workshop-item-top">
+                    <strong>${escapeHtml(u.title)}</strong>
+                    <span class="workshop-cost">${claimed ? '已修成' : `乡望 ${u.costRenown}`}</span>
+                  </div>
+                  <div class="workshop-compare">
+                    <span>${escapeHtml(u.beforeLabel)}</span>
+                    <span class="spoils-arrow">➔</span>
+                    <strong>${escapeHtml(u.afterLabel)}</strong>
+                  </div>
+                  <div class="workshop-item-foot">
+                    <span class="workshop-hint">${escapeHtml(claimed ? '已融汇贯通，实战即刻生效' : (unlocked ? '点选即刻淬炼精进' : u.unlockHint))}</span>
+                    ${claimed
+                      ? '<span class="workshop-done-seal">已成</span>'
+                      : `<button type="button" class="tangyin-upgrade-btn" data-self-upgrade="${escapeHtml(u.id)}" ${canAfford ? '' : 'disabled'}>亲手淬炼</button>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+
+          <section class="workshop-column">
+            <h4 class="workshop-col-title">改造汤阴 · 实体村貌蜕变（延续至相州）</h4>
+            ${TANGYIN_VILLAGE_PROJECTS.map((pr) => {
+              const built = doneProjects.has(pr.id);
+              const unlocked = pr.unlockCheck(p);
+              const copperText = pr.costCopper > 0 ? ` · 铜钱 ${Math.round(pr.costCopper * 1000)}文` : '';
+              const canAfford = unlocked && !built && renown >= pr.costRenown && (gameState.ledger?.personalPurse || 0) >= pr.costCopper;
+              return `
+                <div class="workshop-item ${built ? 'is-done' : (canAfford ? 'is-ready' : 'is-locked')}">
+                  <div class="workshop-item-top">
+                    <strong>${escapeHtml(pr.title)}</strong>
+                    <span class="workshop-cost">${built ? '已落成' : `乡望 ${pr.costRenown}${copperText}`}</span>
+                  </div>
+                  <div class="workshop-compare">
+                    <span>${escapeHtml(pr.beforeState)}</span>
+                    <span class="spoils-arrow">➔</span>
+                    <strong>${escapeHtml(pr.afterState)}</strong>
+                  </div>
+                  <div class="workshop-item-foot">
+                    <span class="workshop-hint">${escapeHtml(built ? pr.rewardSummary : (unlocked ? pr.rewardSummary : pr.unlockHint))}</span>
+                    ${built
+                      ? '<span class="workshop-done-seal">已改</span>'
+                      : `<button type="button" class="tangyin-build-btn" data-village-project="${escapeHtml(pr.id)}" ${canAfford ? '' : 'disabled'}>动工改造</button>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+        </div>
+      </div>
+    </div>
+  ` : '';
+
+  const growthBannerHtml = growthScroll && !showWorkshopDrawer ? `
+    <div class="tangyin-growth-banner" id="tangyin-growth-banner">
+      <div class="spoils-head-row">
+        <span class="duel-aftermath-seal is-win">收获入卷</span>
+        <div class="spoils-title-group">
+          <strong class="spoils-verdict-title">${escapeHtml(growthScroll.title)}</strong>
+          <span class="spoils-summary-line">${escapeHtml(growthScroll.subtitle)}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="tangyin-upgrade-btn" id="btn-growth-open-workshop">升级绝技 · 改造村庄</button>
+          <button type="button" class="tangyin-ghost-btn" id="btn-growth-dismiss">暂先回巷</button>
+        </div>
+      </div>
+      <div class="spoils-transitions-row">
+        ${(growthScroll.transitions || []).map((tr) => `
+          <div class="spoils-transition-chip tone-${escapeHtml(tr.tone || 'gold')}">
+            <span class="spoils-chip-label">${escapeHtml(tr.label)}</span>
+            <span class="spoils-chip-values">
+              <em>${escapeHtml(tr.before)}</em>
+              <span class="spoils-arrow">➔</span>
+              <strong>${escapeHtml(tr.after)}</strong>
+            </span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  const wasAlreadyHub = Boolean(container.querySelector('[data-tangyin-hub="1"]'));
+  const hubStageAnimClass = (wasAlreadyHub || showWorkshopDrawer) ? '' : 'stage-ink-fade-in';
+
+  container.innerHTML = `
+    <div class="theatrical-stage ${hubStageAnimClass} ${gradeClass} village-lv-${villageLevel}" data-atmosphere="${atmoMode}" data-tangyin-hub="1" data-hub-phase="${escapeHtml(phase)}" data-village-level="${villageLevel}">
+      <img class="theatrical-backdrop-img" src="./assets/prologue/bg_tangyin_frost_lane.jpg" alt="相州汤阴村巷" />
+      <div class="theatrical-vignette"></div>
+      <canvas id="vfx-clash-canvas" class="vfx-clash-canvas"></canvas>
+      <div class="prologue-skip-bar">
+        ${f.zhouTongCleared ? `
+          <button type="button" class="tangyin-workshop-btn ${hasActionableWorkshop ? 'has-ready' : ''}" id="btn-open-tangyin-workshop">
+            <span>乡里营造 · 淬艺</span>
+            <em class="workshop-renown-pill">乡望 ${renown}</em>
+          </button>
+        ` : ''}
+        <button class="ink-skip-link" id="btn-skip-prologue">略过序章</button>
+      </div>
+      ${renderOutcomeRibbonHtml(p.activeOutcomes)}
+      <div class="scene-location-plate">
+        <span class="location-era-seal">${escapeHtml(phasePlateMeta.seal)}</span>
+        <div class="location-plate-text">
+          <div class="location-era-sub">${escapeHtml(phasePlateMeta.sub)} · 村貌：${escapeHtml(levelMeta.title)}</div>
+          <div class="location-place-title">${escapeHtml(phasePlateMeta.title)}</div>
+        </div>
+      </div>
+
+      <div class="tangyin-rpg-hub-layer" aria-label="相州汤阴实景地标">
+        ${spots.map((sp) => {
+          const role = sp.role || (sp.highlight ? 'primary' : 'quiet');
+          const pinRoleClass = role === 'primary'
+            ? 'is-primary-focus is-urgent active'
+            : (role === 'optional' ? 'is-optional-spot active' : 'is-quiet-spot active');
+          const upgradedClass = sp.upgraded ? 'is-upgraded' : '';
+          const eaveRoleClass = role === 'primary'
+            ? 'eave-highlight'
+            : (role === 'optional' ? 'eave-optional' : 'eave-quiet');
+          const badgeRoleClass = role === 'primary'
+            ? 'is-primary-badge'
+            : (role === 'optional' ? 'is-optional-badge' : 'is-quiet-badge');
+          return `
+            <button
+              type="button"
+              class="scene-hotspot-pin village-entity-pin tangyin-spot-pin ${escapeHtml(sp.posClass)} ${pinRoleClass} ${upgradedClass}"
+              data-tangyin-spot="${escapeHtml(sp.id)}"
+              data-spot-role="${escapeHtml(role)}"
+              data-spot-upgraded="${sp.upgraded ? '1' : '0'}"
+              title="${escapeHtml(sp.note)}"
+            >
+              <span class="city-eave-plaque village-eave ${eaveRoleClass}">
+                <span class="city-eave-seal">${escapeHtml(sp.seal)}</span>
+                <span class="city-eave-name">${escapeHtml(sp.name)}</span>
+                ${role === 'quiet' && !sp.upgraded ? '' : `<span class="tangyin-spot-badge ${badgeRoleClass}">${escapeHtml(sp.badge)}</span>`}
+              </span>
+              <img class="village-entity-sprite" src="${escapeHtml(sp.spriteSrc)}" alt="${escapeHtml(sp.name)}" />
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      ${growthBannerHtml}
+      ${workshopDrawerHtml}
+
+      <div class="theatrical-subtitle-bar dialogue-scroll-panel tangyin-hub-whisper">
+        <div class="dialogue-scroll-box from-left">
+          <p class="subtitle-text spoken-dialogue-text">${escapeHtml(selfHint)}</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  attachSilkFallbackHandlers(container);
+  container.querySelector('#btn-skip-prologue')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.skipPrologue();
+  });
+  container.querySelector('#btn-open-tangyin-workshop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.toggleTangyinWorkshop?.(true);
+  });
+  container.querySelector('#btn-close-tangyin-workshop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.toggleTangyinWorkshop?.(false);
+  });
+  container.querySelector('#btn-growth-open-workshop')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.dismissGrowthScroll?.();
+    actions.toggleTangyinWorkshop?.(true);
+  });
+  container.querySelector('#btn-growth-dismiss')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.dismissGrowthScroll?.();
+  });
+  container.querySelectorAll('[data-self-upgrade]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.applyPrologueUpgrade?.(btn.dataset.selfUpgrade);
+    });
+  });
+  container.querySelectorAll('[data-village-project]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.buildVillageProject?.(btn.dataset.villageProject);
+    });
+  });
+  container.querySelectorAll('[data-tangyin-spot]').forEach((btn) => {
+    btn.addEventListener('click', () => actions.enterTangyinSpot?.(btn.dataset.tangyinSpot));
+  });
+  const vfxCanvas = container.querySelector('#vfx-clash-canvas');
+  if (vfxCanvas && actions.mountStageVfx) {
+    actions.mountStageVfx(vfxCanvas, atmoMode);
+  }
+}
+
+/**
+ * SPEC-114: 「慈母刺字」四步亲手落针交互式仪式舞台（尽 -> 忠 -> 报 -> 国）
+ */
+export function renderTattooRitualStage(container, gameState, manifestIndex, actions) {
+  clearBeatTypewriter();
+  const p = gameState.prologue;
+  const doneCount = Math.max(0, Math.min(4, Number(p.tattooRitualIndex) || 0));
+  const finished = doneCount >= 4;
+  const curStep = !finished ? TATTOO_RITUAL_STEPS[doneCount] : TATTOO_RITUAL_STEPS[3];
+
+  container.innerHTML = `
+    <div class="theatrical-stage stage-ink-fade-in grade-tattoo-night" data-atmosphere="night_candle" data-tattoo-step="${doneCount}">
+      <img class="theatrical-backdrop-img" src="./assets/prologue/bg_yue_cottage_dawn.jpg" alt="子夜慈母刺字" />
+      <div class="theatrical-vignette"></div>
+      <canvas id="vfx-clash-canvas" class="vfx-clash-canvas"></canvas>
+      <div class="prologue-skip-bar">
+        <button class="ink-skip-link" id="btn-skip-prologue">略过序章</button>
+      </div>
+      ${renderLocationPlateHtml('tattoo_night')}
+
+      <div class="tattoo-ceremony-center tattoo-ritual-interactive">
+        <div class="tattoo-oil-glow"></div>
+        <div class="tattoo-calligraphy-monument" aria-label="尽忠报国刺字">
+          ${TATTOO_RITUAL_STEPS.map((st, idx) => `
+            <span class="tattoo-brush-char ritual-char ${idx < doneCount ? 'is-inscribed' : (idx === doneCount && !finished ? 'is-pending' : 'is-unwritten')}">
+              ${escapeHtml(st.char)}
+            </span>
+          `).join('')}
+        </div>
+        ${!finished ? `<p class="tattoo-ritual-whisper" id="tattoo-mother-line"></p>` : ''}
+      </div>
+
+      <div class="tattoo-ceremony-footer">
+        <p class="tattoo-ceremony-caption" id="beat-type-target"></p>
+        ${!finished ? `
+          <button type="button" class="ink-choice-slip ceremonial tattoo-inscribe-btn" id="btn-tattoo-step" data-tattoo-inscribe="${doneCount}">
+            <span class="ink-item-seal">${escapeHtml(curStep.char)}</span>
+            <span class="ink-choice-text">${escapeHtml(curStep.buttonLabel)}</span>
+          </button>
+        ` : `
+          <button type="button" class="ink-choice-slip ceremonial tattoo-depart-slip" data-p-act="depart-tangyin">
+            <span class="ink-item-seal">行</span>
+            <span class="ink-choice-text">拜别慈母，携枪出乡赴汴京</span>
+          </button>
+        `}
+      </div>
+    </div>
+  `;
+
+  attachSilkFallbackHandlers(container);
+  const motherEl = container.querySelector('#tattoo-mother-line');
+  const captionEl = container.querySelector('#beat-type-target');
+  if (!finished && motherEl) {
+    startBeatTypewriter(motherEl, curStep.motherLine, () => {
+      if (captionEl) captionEl.textContent = curStep.innerVow;
+    }, 'solemn');
+  } else if (captionEl) {
+    startBeatTypewriter(captionEl, '墨针落背，四字入骨，山河重担自此一肩挑起。', null, 'solemn');
+  }
+
+  container.querySelector('#btn-skip-prologue')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.skipPrologue();
+  });
+  container.querySelector('#btn-tattoo-step')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.inscribeTattooStep?.();
+  });
+  container.querySelector('[data-p-act="depart-tangyin"]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.departTangyin();
+  });
+
+  const vfxCanvas = container.querySelector('#vfx-clash-canvas');
+  if (vfxCanvas && actions.mountStageVfx) {
+    actions.mountStageVfx(vfxCanvas, 'night_candle');
+  }
+}
+
+export function renderPrologueStage(container, gameState, manifestIndex, actions, timelineCursor = null) {
+  clearBeatTypewriter();
+  const p = gameState.prologue;
+  const act = p.act;
+
+  // 汤阴 RPG 自由新手村
+  if (act === 'tangyin_hub') {
+    renderTangyinHubStage(container, gameState, manifestIndex, actions);
+    return;
+  }
+
+  // 四步亲手落针刺字仪式
+  if (act === 'tattoo_ritual') {
+    renderTattooRitualStage(container, gameState, manifestIndex, actions);
+    return;
+  }
+
+  // 周同试枪 / 汤阴集市执枪慑恶差：统一委托全游唯一 1v1 宋刻秘技札舞台
+  if ((act === 'zhoutong_sparring' && p.sparPhase !== 'intro' && p.sparPhase !== 'outro') || act === 'market_duel') {
+    renderSongFudaDuelStage(container, {
+      gameState,
+      session: gameState.activeDuel,
+      manifestIndex,
+      actions: {
+        mountStageVfx: actions.mountStageVfx,
+        triggerStanceTelegraph: actions.triggerStanceTelegraph,
+        skipPrologue: actions.skipPrologue,
+        playDuelMove: actions.playSparMove,
+        continueMentorExchange: actions.continueSparExchange,
+        finishDuel: actions.finishMarketDuel,
+        exitDuel: actions.exitPrologueDuel
+      },
+      isPrologueContext: true,
+      leftPortraitOverrideSrc: YOUTH_YUE_FEI_PORTRAIT_SRC,
+      leftFiercePortraitSrc: resolvePrologueActorImg('yue_fei', 'fierce')
+    });
+    return;
+  }
+
+  const yueChar = gameState.roster.characters.yue_fei || { id: 'yue_fei', name: '岳飞', courtesy: '鹏举' };
+  const zhouChar = gameState.roster.characters.zhou_tong || { id: 'zhou_tong', name: '周同', courtesy: '铁臂' };
+  const niuChar = gameState.roster.characters.niu_gao || { id: 'niu_gao', name: '牛皋', courtesy: '伯远' };
+  const yaoMother = { id: 'yao_shi', name: '母亲', courtesy: '姚氏', faction: 'song_court' };
+  const bailiffChar = { id: 'county_bailiff', name: '县衙恶差', faction: 'song_court' };
+  const refugeeChar = { id: 'hebei_refugee', name: '河北流民', faction: 'song_court' };
+
+  const sceneKey = p.activeSceneKey
+    || (act === 'zhoutong_sparring' && p.sparPhase === 'intro' ? 'zhoutong_intro'
+      : act === 'zhoutong_sparring' && p.sparPhase === 'outro' ? 'zhoutong_outro'
+        : 'cottage_dawn');
+
+  const cursor = timelineCursor && timelineCursor.sceneKey === sceneKey
+    ? timelineCursor
+    : createTimelineCursor(sceneKey);
+  const beat = getCurrentBeat(cursor);
+  const effectiveBackdropKey = beat.backdropOverride && PROLOGUE_BACKDROPS[beat.backdropOverride]
+    ? beat.backdropOverride
+    : (PROLOGUE_BACKDROPS[sceneKey] ? sceneKey : 'cottage_dawn');
+  const bgCfg = PROLOGUE_BACKDROPS[effectiveBackdropKey] || PROLOGUE_BACKDROPS.cottage_dawn;
+  const canClickAdvance = isAutoAdvanceableBeat(beat);
+
+  const hasSpear = Boolean(p.flags?.zhouTongCleared);
+  const defaultLeftPose = hasSpear ? 'spear' : 'unarmed';
+  const leftYueImg = resolvePrologueActorImg('yue_fei', beat.leftPose || defaultLeftPose);
+  const rightMotherImg = resolvePrologueActorImg('mother_yao', beat.rightExpr || (sceneKey === 'tattoo_night' ? 'solemn' : 'calm'));
+  const rightNiuImg = resolvePrologueActorImg('niu_gao', beat.rightExpr || 'cheerful');
+
+  let seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: niuChar, rightImg: rightNiuImg };
+  if (beat.rightActorRole === 'bailiff') {
+    seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: bailiffChar, rightImg: BAILIFF_PORTRAIT_SRC };
+  } else if (beat.rightActorRole === 'refugee') {
+    seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: refugeeChar, rightImg: REFUGEE_PORTRAIT_SRC };
+  } else if (beat.rightActorRole === 'niu_gao') {
+    seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: niuChar, rightImg: rightNiuImg };
+  } else if (sceneKey.startsWith('zhoutong_')) {
+    seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: zhouChar, rightImg: null };
+  } else if (sceneKey === 'cottage_dawn' || sceneKey === 'cottage_deliver_salt' || sceneKey === 'cottage_visit' || sceneKey === 'tattoo_night') {
+    seatConfig = { leftChar: yueChar, leftImg: leftYueImg, rightChar: yaoMother, rightImg: rightMotherImg };
+  }
+
+  const leftFocusClass = resolveActorFocusClass('left', beat.focusSide);
+  const rightFocusClass = resolveActorFocusClass('right', beat.focusSide);
+  const leftEquipClass = beat.poseEquipCue ? 'actor-equip-sheen' : '';
+  const leftActorHtml = beat.leftVisible && seatConfig.leftChar
+    ? `<div class="theatrical-actor actor-left ${leftFocusClass} ${leftEquipClass}">
+         ${renderActorPortraitHtml(seatConfig.leftChar, manifestIndex, seatConfig.leftImg)}
+       </div>`
+    : '<div class="actor-slot-spacer"></div>';
+
+  const edictCenterHtml = beat.showEdictBanner
+    ? `
+      <div class="imperial-edict-banner edict-center-scroll">
+        <div class="edict-seal-top">大宋募敢战士榜</div>
+        <p>金骑南侵，黄河告急！凡河北忠义男儿、善射能枪者，皆可揭榜投效相州大营、驰援东京留守司！</p>
+      </div>
+    `
+    : '';
+
+  const rightActorHtml = beat.rightVisible && seatConfig.rightChar
+    ? `<div class="theatrical-actor actor-right ${rightFocusClass}">
+         ${renderActorPortraitHtml(seatConfig.rightChar, manifestIndex, seatConfig.rightImg)}
+       </div>`
+    : '<div class="actor-slot-spacer"></div>';
+
+  let midStageChoiceHtml = '';
+  if (beat.kind === 'choice') {
+    const actAttr = `data-p-act="${escapeHtml(beat.actionType || 'cottage')}"`;
+    midStageChoiceHtml = renderSongChoiceRibbonGroupHtml(beat.choices || [], {
+      ariaLabel: '起心动念',
+      groupClass: 'stage-choice-constellation',
+      itemClass: 'dialogue-ink-ribbon',
+      buttonAttrsFn: (ch) => `${actAttr} data-choice="${escapeHtml(ch.id)}" data-path="${escapeHtml(ch.id)}"`
+    });
+  }
+
+  const hideSpeaker = Boolean(beat.hideSpeakerLabel || beat.isSelf || !beat.speaker);
+  const hasAnyActor = Boolean(beat.leftVisible || beat.rightVisible);
+  const isNarrationChannel = beat.kind === 'narration';
+  const isThoughtChannel = beat.kind === 'dialogue' && Boolean(beat.isInnerThought);
+  const isSpokenChannel = beat.kind === 'dialogue' && !beat.isInnerThought;
+
+  let floatingNarrationHtml = '';
+  let midStageThoughtHtml = '';
+  let bottomBarHtml = '';
+  let stageBodyHtml = '';
+  let typeTargetSelector = null;
+  let typeFullText = '';
+
+  const hasPropCutIn = Boolean(beat.propCutIn && PROLOGUE_PROP_CUTINS[beat.propCutIn]);
+  const propCenterHtml = hasPropCutIn && !isThoughtChannel
+    ? renderPropCutInHtml(beat.propCutIn, 'prop-in-center')
+    : '';
+
+  if (beat.kind === 'curtain') {
+    stageBodyHtml = `
+      <div class="curtain-opening-stage" data-beat-advance="1">
+        <div class="curtain-inner">
+          <span class="curtain-seal">${escapeHtml(beat.curtainSeal || '靖康')}</span>
+          <h2 class="curtain-title">${escapeHtml(beat.curtainTitle || '')}</h2>
+          <div class="curtain-divider"></div>
+          <p class="curtain-sub" id="beat-type-target"></p>
+          <div class="beat-advance-cue" id="beat-cue-el" style="opacity:0;">
+            <span class="beat-cue-diamond"></span>
+            <span>轻触画卷入画</span>
+          </div>
+        </div>
+      </div>
+    `;
+    typeTargetSelector = '#beat-type-target';
+    typeFullText = beat.curtainSub || '';
+  } else {
+    if (isNarrationChannel) {
+      floatingNarrationHtml = `
+        <div class="narration-floating-stage ${hasAnyActor ? 'above-actors' : 'center-frame'}">
+          <div class="narration-floating-ribbon">
+            <div class="subtitle-narration-aside floating-caption-text" id="beat-type-target"></div>
+            <div class="beat-advance-cue narration-cue" id="beat-cue-el" style="opacity:0;">
+              <span class="beat-cue-diamond"></span>
+            </div>
+          </div>
+        </div>
+      `;
+      typeTargetSelector = '#beat-type-target';
+      typeFullText = beat.text || '';
+    } else if (isThoughtChannel) {
+      midStageThoughtHtml = `
+        <div class="thought-channel-stack">
+          ${hasPropCutIn ? renderPropCutInHtml(beat.propCutIn, 'prop-beside-thought') : ''}
+          <div class="thought-whisper-panel">
+            <p class="thought-whisper-text self-monologue-text" id="beat-type-target"></p>
+            <div class="beat-advance-cue thought-cue" id="beat-cue-el" style="opacity:0;">
+              <span class="beat-cue-diamond"></span>
+              <span>续念</span>
+            </div>
+          </div>
+        </div>
+      `;
+      typeTargetSelector = '#beat-type-target';
+      typeFullText = beat.text || '';
+    } else if (isSpokenChannel) {
+      const dirClass = beat.focusSide === 'right' ? 'from-right' : 'from-left';
+      const sideHintClass = beat.focusSide === 'right' ? 'speaker-align-right' : 'speaker-align-left';
+      bottomBarHtml = `
+        <div class="theatrical-subtitle-bar dialogue-scroll-panel">
+          <div class="dialogue-scroll-box ${dirClass}">
+            ${hideSpeaker ? '' : `
+              <div class="subtitle-speaker-row ${sideHintClass}">
+                <span class="subtitle-speaker">${escapeHtml(beat.speaker)}</span>
+                <span class="subtitle-speaker-rule"></span>
+              </div>
+            `}
+            <p class="subtitle-text spoken-dialogue-text" id="beat-type-target"></p>
+            ${canClickAdvance ? `
+              <div class="beat-advance-cue align-right" id="beat-cue-el" style="opacity:0;">
+                <span class="beat-cue-diamond"></span>
+                <span>继续</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+      typeTargetSelector = '#beat-type-target';
+      typeFullText = beat.text || '';
+    } else if (beat.kind === 'choice') {
+      bottomBarHtml = `
+        <div class="theatrical-subtitle-bar choice-minimal-bar">
+          <div class="subtitle-inner-frame">
+            <div class="choice-whisper-floor">择一心念应答</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const layoutClass = beat.showEdictBanner
+      ? 'edict-layout'
+      : beat.kind === 'choice'
+        ? 'choice-theater-layout'
+        : isThoughtChannel
+          ? 'thought-stage-layout'
+          : '';
+    const showPlate = beat.kind === 'narration';
+
+    const plateKey = LOCATION_PLATES[sceneKey] ? sceneKey : effectiveBackdropKey;
+    stageBodyHtml = `
+      ${showPlate ? renderLocationPlateHtml(plateKey) : ''}
+      ${floatingNarrationHtml}
+      <div class="theatrical-actors-layer ${layoutClass}">
+        ${leftActorHtml}
+        ${edictCenterHtml}
+        ${midStageChoiceHtml}
+        ${midStageThoughtHtml}
+        ${propCenterHtml}
+        ${rightActorHtml}
+      </div>
+      ${bottomBarHtml}
+    `;
+  }
+
+  const transitionClass = cursor.beatIndex === 0 || beat.id === 'buildup_cottage_lamp' ? 'stage-ink-fade-in' : '';
+  const clickableClass = canClickAdvance ? 'stage-click-advance' : '';
+  const paceProfile = beat.paceProfile || 'natural';
+
+  container.innerHTML = `
+    <div class="theatrical-stage ${transitionClass} ${clickableClass} ${escapeHtml(bgCfg.grade)}" data-atmosphere="${escapeHtml(beat.kind === 'curtain' ? 'snow_frost' : bgCfg.mode)}" data-beat-id="${escapeHtml(beat.id)}" data-beat-kind="${escapeHtml(beat.kind)}" data-stage-phase="${escapeHtml(beat.stagePhase || '')}" data-pace-profile="${escapeHtml(paceProfile)}" data-focus-side="${escapeHtml(beat.focusSide)}">
+      ${beat.kind === 'curtain' ? '' : `<img class="theatrical-backdrop-img backdrop-crossfade" src="${escapeHtml(bgCfg.src)}" alt="宋画舞台" />`}
+      <div class="theatrical-vignette"></div>
+      <canvas id="vfx-clash-canvas" class="vfx-clash-canvas"></canvas>
+      <div class="prologue-skip-bar">
+        ${p.flags?.receivedCoins && sceneKey !== 'tattoo_night' && sceneKey !== 'cottage_dawn' ? `<button class="ink-skip-link" id="btn-back-tangyin-hub">回汤阴村巷</button>` : ''}
+        <button class="ink-skip-link" id="btn-skip-prologue">略过序章</button>
+      </div>
+      ${renderOutcomeRibbonHtml(p.activeOutcomes)}
+      ${stageBodyHtml}
+    </div>
+  `;
+
+  attachSilkFallbackHandlers(container);
+
+  if (typeTargetSelector && typeFullText) {
+    const targetEl = container.querySelector(typeTargetSelector);
+    const cueEl = container.querySelector('#beat-cue-el');
+    startBeatTypewriter(targetEl, typeFullText, () => {
+      if (cueEl) cueEl.style.opacity = '';
+    }, paceProfile);
+  }
+
+  container.querySelector('#btn-skip-prologue')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearBeatTypewriter();
+    actions.skipPrologue();
+  });
+  container.querySelector('#btn-back-tangyin-hub')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearBeatTypewriter();
+    actions.returnToTangyinHub?.();
+  });
+
+  if (canClickAdvance) {
+    container.querySelector('.theatrical-stage')?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      if (finishActiveTypewriter()) return;
+      actions.advanceBeat?.();
+    });
+  }
+
+  container.querySelectorAll('[data-p-act]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearBeatTypewriter();
+      const a = btn.dataset.pAct;
+      const cid = btn.dataset.choice || btn.dataset.path;
+      if (a === 'cottage') actions.chooseCottage?.(cid);
+      if (a === 'cottage-visit') actions.chooseCottageVisit?.(cid);
+      if (a === 'cottage-salt-sleep') actions.chooseSaltSleep?.(cid);
+      if (a === 'village-day1') actions.chooseVillageDay1?.(cid);
+      if (a === 'spear-entrust') actions.chooseSpearEntrust?.(cid);
+      if (a === 'refugee') actions.chooseRefugee?.(cid);
+      if (a === 'market') actions.chooseMarket?.(cid);
+      if (a === 'market-proof') actions.chooseMarketProof?.(cid);
+      if (a === 'edict-resolve') actions.chooseEdictResolve?.(cid);
+      if (a === 'depart-tangyin') actions.departTangyin?.();
+    });
+  });
+
+  const vfxCanvas = container.querySelector('#vfx-clash-canvas');
+  if (vfxCanvas && actions.mountStageVfx) {
+    actions.mountStageVfx(vfxCanvas, bgCfg.mode);
+  }
+}

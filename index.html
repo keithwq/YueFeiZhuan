@@ -1,102 +1,101 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>《岳飞传：千里江山 × 三国志14》2.5D 大沙盘与 16×12 涂色兵站合战</title>
-  <link rel="stylesheet" href="./src/ui/styles.css" />
+  <title>岳飞传：千里江山</title>
+  <link rel="stylesheet" href="./src/ui/song_scroll_theme.css" />
+  <link rel="stylesheet" href="./src/ui/taikou_loop_theme.css" />
 </head>
-<body>
-  <header id="top-bar" class="top-bar">
-    <div class="brand-group">
-      <div class="brand-seal">岳</div>
-      <div class="brand-text">
-        <h1 class="brand-title">岳飞传 · 千里江山</h1>
-        <span class="brand-sub" id="era-clock">绍兴四年 · 1134年春 · 三国志14 2.5D 涂色兵站</span>
+<body data-phase="dawn">
+  <div id="app-shell" class="app-shell">
+    <!-- 顶部极简单行水墨题跋栏（零胶囊方框、双尺寸永不折行溢出） -->
+    <header id="top-plaque" class="top-plaque hidden">
+      <div class="plaque-left">
+        <span id="hud-era-seal" class="seal-badge">靖</span>
+        <strong id="hud-date-phase" class="hud-emphasis">靖康元年 · 晨曦</strong>
+        <span class="hud-ink-dot" aria-hidden="true">·</span>
+        <span id="hud-location" class="hud-ink-meta">相州</span>
+        <button id="btn-advance-phase" class="song-btn song-btn-sm hud-link-btn" title="流转至下一时辰">移时</button>
       </div>
+      <div class="plaque-right">
+        <span id="hud-ledger" class="hud-ink-meta">300文</span>
+        <span class="hud-ink-dot" aria-hidden="true">·</span>
+        <span id="hud-stamina" class="hud-ink-meta">气力 100</span>
+        <button id="btn-pouch-toggle" class="song-btn song-btn-sm hud-seal-trigger hidden" title="检视随身锦囊">锦囊<span id="pouch-unseen-dot" class="pouch-unseen-dot hidden" aria-hidden="true"></span></button>
+        <button id="btn-audio-toggle" class="song-btn song-btn-sm hud-seal-trigger" title="切换宋调雅乐">乐</button>
+        <button id="btn-cabinet-toggle" class="song-btn song-btn-gold song-btn-sm hud-seal-trigger hidden">书匣</button>
+      </div>
+    </header>
+
+    <!-- 宋画长卷主舞台 -->
+    <main id="song-stage-viewport" class="song-stage-viewport">
+      <!-- 0. 静默宋画标题画卷 -->
+      <section id="stage-title" class="stage-pane active"></section>
+
+      <!-- 0.2 太阁式立志入世长卷与入世剧场舞台 -->
+      <section id="stage-induction" class="stage-pane"></section>
+
+      <!-- 0.5 相州汤阴「故事即引导」六幕序章舞台 -->
+      <section id="stage-prologue" class="stage-pane"></section>
+
+      <!-- 1. 千里江山行脚画卷 -->
+      <section id="stage-world" class="stage-pane">
+        <canvas id="world-scroll-canvas" class="world-scroll-canvas"></canvas>
+        <div id="world-node-float" class="world-node-float hidden"></div>
+        <div id="world-map-controls" class="world-map-controls" role="toolbar" aria-label="画卷缩放与归辕">
+          <button id="btn-zoom-in" class="world-lens-btn" title="展近画卷">展近</button>
+          <span class="world-lens-sep" aria-hidden="true"></span>
+          <button id="btn-zoom-out" class="world-lens-btn" title="敛远山河">敛远</button>
+          <span class="world-lens-sep" aria-hidden="true"></span>
+          <button id="btn-center-player" class="world-lens-btn" title="寻迹归辕">归辕</button>
+        </div>
+      </section>
+
+      <!-- 2. 城内昼夜风物街卷 -->
+      <section id="stage-settlement" class="stage-pane"></section>
+
+      <!-- 3. 阵前对决舞台 -->
+      <section id="stage-duel" class="stage-pane"></section>
+
+      <!-- 4. 沙场兵阵舞台 -->
+      <section id="stage-battle" class="stage-pane"></section>
+
+      <!-- 底部紧凑舞台切换签条（迈出汤阴后悄然显现） -->
+      <nav id="stage-dock" class="stage-dock hidden" aria-label="主舞台切换">
+        <button class="dock-tab active" data-stage="world">山河行脚</button>
+        <button class="dock-tab" data-stage="settlement" id="dock-tab-settlement">城内</button>
+        <button class="dock-tab hidden" data-stage="duel">阵前对决</button>
+        <button class="dock-tab hidden" data-stage="battle">沙场兵阵</button>
+      </nav>
+
+      <!-- 轻量化纪事宣纸浮签 -->
+      <div id="chronicle-toast" class="chronicle-toast hidden"></div>
+    </main>
+
+    <!-- 右侧收纳式乌木错金漆器书匣（默认收拢） -->
+    <aside id="lacquer-cabinet" class="lacquer-cabinet collapsed" aria-label="乌木漆器书匣">
+      <div class="cabinet-header">
+        <span class="cabinet-title">乌木错金书匣</span>
+        <button id="btn-cabinet-close" class="song-btn song-btn-sm">收拢</button>
+      </div>
+      <div class="cabinet-tabs">
+        <button class="cab-tab active" data-tab="character">人物生平</button>
+        <button class="cab-tab" data-tab="pouch">随身锦囊</button>
+        <button class="cab-tab" data-tab="ledger">公私军需</button>
+        <button class="cab-tab" data-tab="court">朝堂邸报</button>
+        <button class="cab-tab" data-tab="yijian">瓦舍茶坊</button>
+        <button class="cab-tab" data-tab="save">行囊卷宗</button>
+      </div>
+      <div id="cabinet-body" class="cabinet-body"></div>
+    </aside>
+
+    <!-- 卷轴弹窗 -->
+    <div id="scroll-modal-backdrop" class="scroll-modal-backdrop hidden">
+      <div id="scroll-modal-card" class="scroll-modal-card"></div>
     </div>
+  </div>
 
-    <nav class="scenario-bar" aria-label="快捷战局切换">
-      <button type="button" class="btn-top scenario-btn" data-scenario="xianrenguan_pass">仙人关山隘战</button>
-      <button type="button" class="btn-top scenario-btn" data-scenario="huangtiandang_river">黄天荡江河渡战</button>
-      <button type="button" class="btn-top scenario-btn" data-scenario="huanghe_frozen">冬腊黄河冰河战</button>
-      <button type="button" class="btn-top scenario-btn" data-scenario="kaifeng_siege">开封府州城攻坚战</button>
-      <button type="button" class="btn-top btn-gold hidden" id="btn-restore-battle">★ 重返合战</button>
-    </nav>
-
-    <div class="supply-hud" id="top-supply-hud">
-      <span class="hud-pill" id="hud-cities">城池 254</span>
-      <span class="hud-pill hud-gold" id="hud-supply">粮道直通</span>
-    </div>
-  </header>
-
-  <main id="workspace" class="workspace">
-    <section id="sandbox-stage" class="sandbox-stage" aria-label="千里江山2.5D战略沙盘">
-      <canvas id="sandbox-map-canvas"></canvas>
-
-      <div class="sandbox-cam-hud" id="sandbox-cam-hud">
-        <span id="sandbox-cam-readout">2.5D斜视 26° · 缩放 1.08x（右键拖视角 / Shift+右键调俯仰 / 滚轮放大交战热点≥2.65x切入合战）</span>
-        <button type="button" class="btn-sm btn-gold" id="btn-sandbox-reset">复位沙盘</button>
-      </div>
-
-      <div class="sandbox-strategy-bar" id="sandbox-strategy-bar" aria-label="大战略与雅乐控制条">
-        <span class="hud-pill hud-gold" id="hud-player-rank">从七品 · 秉义郎 · 功勋 0</span>
-        <button type="button" class="btn-sm btn-primary" id="btn-advance-turn">推进一旬</button>
-        <button type="button" class="btn-sm" id="btn-save-game">存档</button>
-        <button type="button" class="btn-sm" id="btn-load-game">读档</button>
-        <button type="button" class="btn-sm btn-celadon" id="btn-toggle-audio">音效: 开</button>
-        <button type="button" class="btn-sm" id="btn-toggle-bgm">雅乐: 关</button>
-      </div>
-
-      <aside class="city-inspector" id="city-inspector" aria-live="polite">
-        <div class="inspector-title">
-          <span id="insp-name">临安府</span>
-          <span class="badge badge-gold" id="insp-faction">南宋朝廷</span>
-        </div>
-        <div class="inspector-body" id="insp-body">
-          点击任意宋城/关塞查看城防与粮储；双击金红交战信标或滚轮放大 ≥2.65x 直接俯冲进入 16×12 六角战场。
-        </div>
-        <div class="inspector-actions" id="insp-actions"></div>
-      </aside>
-
-      <div id="historical-event-modal" class="historical-event-modal hidden" role="dialog" aria-modal="true" aria-labelledby="hist-evt-title">
-        <div class="historical-event-card">
-          <div class="hist-evt-header">
-            <span class="badge badge-red">宋金演义</span>
-            <h3 id="hist-evt-title" class="hist-evt-title">历史事件</h3>
-          </div>
-          <p id="hist-evt-chronicle" class="hist-evt-chronicle"></p>
-          <div id="hist-evt-choices" class="hist-evt-choices"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 全屏无弹窗停靠 16×12 六角涂色战术舞台（与 #workspace 同屏叠合） -->
-    <div id="tactical-modal" class="modal-backdrop" role="dialog" aria-modal="false" aria-labelledby="tactical-modal-title">
-      <div class="modal-window">
-        <div class="modal-header">
-          <h2 id="tactical-modal-title" class="modal-title">16×12 六角涂色兵站合战</h2>
-          <div class="modal-header-actions">
-            <button type="button" class="btn-sm btn-gold" id="btn-modal-pullout">缩回大沙盘</button>
-          </div>
-        </div>
-        <div class="modal-content">
-          <div class="tactical-layout">
-            <div class="tactical-board-wrap">
-              <div class="tactical-grid-stage">
-                <div id="tactical-grid-16x12"></div>
-                <div id="tactical-vfx-layer" class="tactical-vfx-layer"></div>
-              </div>
-            </div>
-            <aside id="tactical-sidebar" class="tactical-sidebar"></aside>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
-
-  <script type="module" src="./src/ui/app_main.js"></script>
+  <script type="module" src="./src/ui/lacquer_cabinet_app.js"></script>
 </body>
 </html>

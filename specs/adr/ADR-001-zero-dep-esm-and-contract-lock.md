@@ -1,6 +1,6 @@
 # ADR-001: 零外部依赖原生 ESM 架构、战术视图契约锁与四重平衡兵站红线
 
-- **Status**: `Accepted`
+- **Status**: `Superseded by ADR-002`
 - **Date**: 2026-12-25
 - **Related Specs**: `SPEC-001`, `SPEC-002`, `SPEC-003`
 
