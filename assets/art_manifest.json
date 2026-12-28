@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "岳飞传：千里江山（2026 宋代立志传）",
   "styleAnchor": "宋画厚涂 · 活绢江山（Neo-Song Ink-Impasto × Living Scroll）",
-  "updatedAt": "2026-12-26T14:11:33+08:00",
+  "updatedAt": "2026-12-28T13:10:00+08:00",
   "stage1Status": "complete",
   "totalFactionCostumeSets": 24,
   "factionsCovered": [
@@ -1067,6 +1067,241 @@
       "source": "anchored_silk_and_lacquer_procedural",
       "note": "7+2 秘技牌匣熟绢牌面肌理",
       "status": "approved_production"
+    },
+    {
+      "id": "hero_zhao_gou",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_zhao_gou.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_zhao_gou.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 163104,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "8ef354280365649809d10592f9ce3b584c1a3f07dc24c05e033e3abd975b6520",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_xin_qiji",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_xin_qiji.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_xin_qiji.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 149204,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "c4a423775660f30d92b2fd94e764f5db9285102377dbe96fcfd8a40d59a3df62",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_02_yue_shanwen_scholar.jpg",
+        "assets/_raw_flow/anchors/singles/c6_01_song_martial_master.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_niu_gao",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_niu_gao.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_niu_gao.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 171938,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "ee1d89458856e944804bbd80feb08f8725839188e32dbf7f29e3dd9b70359a4d",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_01_yue_burenjia.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_xu_miaoyun",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_xu_miaoyun.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_xu_miaoyun.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 124400,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "471e5db3d74ec521a61ebe7481244524b3cae01ee01f077679ab0d9758d5aa69",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg",
+        "assets/_raw_flow/anchors/singles/c5_03_song_scholar_physician.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_xiao_tabuyan",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_xiao_tabuyan.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_xiao_tabuyan.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 181284,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "a14a26f31da81f59ca6ddcc622e7a01473e2ecc86d38bbc6077d4be3c4295f8d",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c3_01_jin_prince_tiefutu.jpg",
+        "assets/_raw_flow/anchors/singles/c4_02_xia_tangut_noble.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_yue_yinping",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yue_yinping.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_yue_yinping.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 156936,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "1db7a0f331c3a40e3c16d01d8054cb44cc36f499bc955096e6a148e6d7e091f4",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c2_01_han_naval_vermilion.jpg",
+        "assets/_raw_flow/anchors/singles/c5_04_song_noblewoman_beizi.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_zhou_tong",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_zhou_tong.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_zhou_tong.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 160022,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "12c3df003ffac479d503137982f6b3efe9687da641cdb9cdf10d635a3cf499f3",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_01_song_martial_master.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_li_gang",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_li_gang.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_li_gang.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 139358,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "563e279c7d88ddfa151696e32c8e350a4e65ca927199789891ea9941106c556c",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_zhao_ding",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_zhao_ding.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_zhao_ding.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 141278,
+      "webpQuality": 92,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "ce4316a21f1c043308d9a3a3deceedabacffb33c15901693be01a4011b61b902",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c5_01_song_grand_minister.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_zhang_jun",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_zhang_jun.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_zhang_jun.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 169186,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "a6d259c663d81058cc779ebfb69da467b4cc0f2c7b6c98704246015a3a0789b4",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c1_03_zhang_bronze_scale.jpg"
+      ],
+      "status": "approved_spec_109"
+    },
+    {
+      "id": "hero_yang_yao",
+      "stage": "stage_5_wave4_heroes",
+      "domain": "portrait_hero",
+      "path": "assets/portraits/heroes/hero_yang_yao.webp",
+      "rawPath": "assets/_raw_flow/wave4_heroes/hero_yang_yao.jpg",
+      "mimeType": "image/webp",
+      "width": 768,
+      "height": 1024,
+      "bytes": 154554,
+      "webpQuality": 90,
+      "budgetMaxBytes": 184320,
+      "withinBudget": true,
+      "sha256": "20cb7a010989e192b5f6868cd7fa0cca902647197d57ff4e96988601bac54404",
+      "source": "image_generator_nano_banana_3",
+      "refs": [
+        "assets/_raw_flow/anchors/ANCHOR_B_SONG_PORTRAIT.jpeg",
+        "assets/_raw_flow/anchors/singles/c6_03_song_greenwood_rebel.jpg"
+      ],
+      "status": "approved_spec_109"
     }
   ],
   "singleCostumeRefs": [
@@ -1263,5 +1498,6 @@
       "sha256": "0bbf04b4f166e4a36dfe46c410ac8e6a56562b622cf1f34ba4ad088c02280cac"
     }
   ],
-  "wave1StaticStatus": "complete"
+  "wave1StaticStatus": "complete",
+  "wave4HeroesStatus": "complete"
 }

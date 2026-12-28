@@ -1,8 +1,8 @@
 # SPEC-109: Wave 4 补齐 11 位核心人物专属宋画 WebP 立绘与具名优先解析
 
 - **Spec ID**: `SPEC-109`
-- **Status**: `In Progress`
-- **Owner / Updated**: `2026-12-26`
+- **Status**: `Implemented`
+- **Owner / Updated**: `2026-12-28`
 - **Depends On**: `SPEC-108`
 - **Code Targets**: `assets/art_manifest.json`, `src/ui/asset_resolver.js`, `scripts/tests/spec_109.test.mjs`
 
@@ -45,6 +45,6 @@
 
 ## 5. 可执行验收标准（验收）
 
-- [ ] `AC-109-01`: 新增 11 张核心人物专属 WebP 立绘全部落地于 `assets/portraits/heroes/`（`768×1024`，单张 `< 180 KB`）并登记于 `assets/art_manifest.json`，清单内总具名英雄立绘 ≥ 32 席。
-- [ ] `AC-109-02`: `AssetResolver` 优先解析具名 `hero_<id>.webp`，11 位核心人物（含 `xu_miaoyun`、`zhao_gou`、`xin_qiji`、`niu_gao`、`xiao_tabuyan`、`yue_yinping` 等）100% 命中专属 `/heroes/` WebP 而非 `/archetypes/`。
-- [ ] `AC-109-03`: 本地静态服务 HTTP 实测全部 11 张新增 WebP 均返回 `200 OK` 与 `image/webp` MIME，且 `sdd_cli.mjs lint`、`verify_full_suite.mjs` 与 `http://127.0.0.1:5179` 实机浏览器验收 100% 通过。
+- [x] `AC-109-01`: 新增 11 张核心人物专属 WebP 立绘全部落地于 `assets/portraits/heroes/`（`768×1024`，单张 `< 180 KB`）并登记于 `assets/art_manifest.json`，清单内总具名英雄立绘 ≥ 32 席。
+- [x] `AC-109-02`: `AssetResolver` 优先解析具名 `hero_<id>.webp`，11 位核心人物（含 `xu_miaoyun`、`zhao_gou`、`xin_qiji`、`niu_gao`、`xiao_tabuyan`、`yue_yinping` 等）100% 命中专属 `/heroes/` WebP 而非 `/archetypes/`。
+- [x] `AC-109-03`: 本地静态服务 HTTP 实测全部 11 张新增 WebP 均返回 `200 OK` 与 `image/webp` MIME，且 `sdd_cli.mjs lint`、`verify_full_suite.mjs` 与 `http://127.0.0.1:5179` 实机浏览器验收 100% 通过。

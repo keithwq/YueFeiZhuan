@@ -41,10 +41,10 @@ export async function runTests({ pass }) {
   const liPortrait = resolvePortraitAsset({ id: 'li_qingzhao', name: '李清照', courtesy: '易安居士', portraitId: 'hero_li_qingzhao' }, idx);
   assert.equal(liPortrait.kind, 'webp');
 
-  const fallbackPortrait = resolvePortraitAsset({ id: 'niu_gao', name: '牛皋', courtesy: '伯远', portraitId: null, faction: 'song_yue' }, idx);
+  const fallbackPortrait = resolvePortraitAsset({ id: 'unlisted_guest_hero', name: '江湖义士', courtesy: '无名', portraitId: null, faction: 'song_yue' }, idx);
   assert.equal(fallbackPortrait.kind, 'silk_plaque', '未产出立绘必须降级为仿古熟绢题跋篆印占位');
   const plaqueHtml = renderSilkPlaqueMarkup(fallbackPortrait);
-  assert.ok(plaqueHtml.includes('silk-plaque') && plaqueHtml.includes('cinnabar-seal') && plaqueHtml.includes('牛皋'));
+  assert.ok(plaqueHtml.includes('silk-plaque') && plaqueHtml.includes('cinnabar-seal') && plaqueHtml.includes('江湖义士'));
   assert.equal(plaqueHtml.includes('<svg'), false, '熟绢占位严禁包含廉价矢量几何小人 SVG');
 
   const evtScroll = resolveEventScrollAsset('evt_huangtiandang', idx);

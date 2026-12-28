@@ -9082,3 +9082,36 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   color: #a6f5d8;
   background: rgba(26, 68, 56, 0.58);
 }
+
+.mid-stage-decision-overlay.tangyin-interior-choices {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  z-index: 14;
+  width: min(500px, calc(100% - 460px));
+  min-width: 320px;
+  max-height: calc(100% - 250px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 4px;
+  pointer-events: auto;
+}
+
+.mid-stage-decision-overlay.tangyin-interior-choices .stage-choice-constellation {
+  width: 100%;
+  max-width: 100%;
+  padding: 4px 0;
+}
+
+@media (max-width: 960px) {
+  .mid-stage-decision-overlay.tangyin-interior-choices {
+    width: min(460px, calc(100% - 36px));
+    min-width: 0;
+    top: 50%;
+  }
+}

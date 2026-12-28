@@ -844,7 +844,10 @@ function renderTangyinSandboxInteriorStage(container, gameState, manifestIndex, 
       </div>
       <div class="mid-stage-decision-overlay tangyin-interior-choices">
         ${readinessHtml}
-        ${renderSongChoiceRibbonGroupHtml(interior.allowedActions, { promptText: '' })}
+        ${renderSongChoiceRibbonGroupHtml(interior.allowedActions, {
+          ariaLabel: '起心动念',
+          buttonAttrsFn: (ch) => ch.attrs || ''
+        })}
       </div>
       <div class="theatrical-subtitle-bar dialogue-scroll-panel">
         <div class="dialogue-scroll-box from-right">
