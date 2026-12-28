@@ -8844,3 +8844,241 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
     font-size: 13.5px;
   }
 }
+
+/* ============================================================================
+ * SPEC-147: 试枪失利居中绝技亮牌特写、屏幕正中央极简收获展卷与汤阴沙盒货架
+ * ============================================================================ */
+.mentor-trump-bestowal-showcase {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 26px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, rgba(30, 20, 13, 0.96) 0%, rgba(16, 11, 8, 0.98) 100%);
+  border: 1.5px solid rgba(238, 192, 102, 0.84);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.84), 0 0 28px rgba(226, 168, 72, 0.28);
+  max-width: 580px;
+  z-index: 22;
+}
+
+.bestowal-card-mount .song-fuda-card {
+  width: 112px;
+  pointer-events: none;
+  filter: none !important;
+  border-color: #f4c86a;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.78), 0 0 20px rgba(240, 186, 82, 0.48);
+}
+
+.bestowal-meta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bestowal-skill-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 3px;
+  color: #ffe7a8;
+}
+
+.bestowal-skill-effect {
+  margin: 0;
+  font-family: var(--font-kai);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #f6ead0;
+}
+
+.bestowal-equip-hint {
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #a8f4d8;
+  background: rgba(34, 88, 72, 0.42);
+  border: 1px solid rgba(108, 212, 176, 0.55);
+}
+
+.duel-spoils-center-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 16px;
+  z-index: 24;
+}
+
+.tangyin-harvest-center-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 38;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at center, rgba(14, 10, 7, 0.62) 0%, rgba(10, 7, 5, 0.82) 100%);
+}
+
+.duel-spoils-showcase.is-centered,
+.tangyin-harvest-center-modal {
+  position: relative !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
+  transform: none !important;
+  margin: 0 auto !important;
+  width: min(92%, 560px);
+  padding: 20px 24px !important;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(30, 21, 14, 0.97) 0%, rgba(17, 12, 9, 0.99) 100%);
+  border: 1.5px solid rgba(228, 184, 102, 0.78);
+  box-shadow: 0 24px 58px rgba(0, 0, 0, 0.85), 0 0 24px rgba(218, 168, 78, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.spoils-center-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(214, 172, 98, 0.28);
+}
+
+.spoils-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 12px;
+}
+
+.spoils-focus-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: rgba(24, 17, 12, 0.92);
+  border: 1px solid rgba(212, 172, 98, 0.48);
+}
+
+.spoils-focus-card.is-stat {
+  flex-direction: column;
+  gap: 5px;
+}
+
+.spoils-focus-card em {
+  font-style: normal;
+  color: #b7a483;
+}
+
+.spoils-focus-label {
+  font-size: 12px;
+  color: #d6c29d;
+  letter-spacing: 1px;
+}
+
+.spoils-focus-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spoils-focus-text strong {
+  font-size: 14px;
+  color: #ffe9b6;
+}
+
+.spoils-focus-text span {
+  font-size: 11.5px;
+  color: #b8e8d4;
+}
+
+.spoils-focus-seal {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #fff6e6;
+  background: #a82c20;
+  border: 1px solid rgba(246, 210, 148, 0.65);
+}
+
+.spoils-center-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tangyin-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tangyin-shelf-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 4px;
+  background: rgba(22, 16, 11, 0.92);
+  border: 1px solid rgba(208, 168, 96, 0.42);
+}
+
+.tangyin-shelf-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 3px;
+  object-fit: cover;
+  border: 1px solid rgba(218, 178, 102, 0.5);
+}
+
+.tangyin-shelf-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tangyin-shelf-meta strong {
+  font-size: 12.5px;
+  color: #fde8be;
+}
+
+.tangyin-shelf-meta span {
+  font-size: 11px;
+  color: #c9b58f;
+  line-height: 1.35;
+}
+
+.tangyin-readiness-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.readiness-pill {
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  background: rgba(20, 15, 11, 0.88);
+  border: 1px solid rgba(196, 156, 90, 0.42);
+  color: #cfbda0;
+}
+
+.readiness-pill.is-ok {
+  border-color: rgba(104, 212, 176, 0.72);
+  color: #a6f5d8;
+  background: rgba(26, 68, 56, 0.58);
+}

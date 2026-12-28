@@ -2,11 +2,16 @@
  * SPEC-111 / SPEC-114 / SPEC-119 / SPEC-131:
  * 相州汤阴 RPG 新手村舞台、呼吸感节拍变速对话、姿态器物特写与四步亲手落针刺字仪式
  */
+import { TREASURE_BY_ID } from '../data/song_treasures_and_affinity.js';
+import { formatSongCurrency } from '../engine/character_career_and_ledger.js';
 import {
+  TANGYIN_MARKET_GOODS,
   TANGYIN_SELF_UPGRADES,
   TANGYIN_VILLAGE_LEVELS,
   TANGYIN_VILLAGE_PROJECTS,
-  getTangyinVillageSpots
+  evaluateTangyinDepartureReadiness,
+  getTangyinVillageSpots,
+  resolveTangyinSandboxInterior
 } from '../engine/prologue_and_progression.js';
 import {
   INTRO_REEL_BEATS,
@@ -533,33 +538,9 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
     </div>
   ` : '';
 
-  const growthBannerHtml = growthScroll && !showWorkshopDrawer ? `
-    <div class="tangyin-growth-banner" id="tangyin-growth-banner">
-      <div class="spoils-head-row">
-        <span class="duel-aftermath-seal is-win">收获入卷</span>
-        <div class="spoils-title-group">
-          <strong class="spoils-verdict-title">${escapeHtml(growthScroll.title)}</strong>
-          <span class="spoils-summary-line">${escapeHtml(growthScroll.subtitle)}</span>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="tangyin-upgrade-btn" id="btn-growth-open-workshop">升级绝技 · 改造村庄</button>
-          <button type="button" class="tangyin-ghost-btn" id="btn-growth-dismiss">暂先回巷</button>
-        </div>
-      </div>
-      <div class="spoils-transitions-row">
-        ${(growthScroll.transitions || []).map((tr) => `
-          <div class="spoils-transition-chip tone-${escapeHtml(tr.tone || 'gold')}">
-            <span class="spoils-chip-label">${escapeHtml(tr.label)}</span>
-            <span class="spoils-chip-values">
-              <em>${escapeHtml(tr.before)}</em>
-              <span class="spoils-arrow">➔</span>
-              <strong>${escapeHtml(tr.after)}</strong>
-            </span>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  ` : '';
+  const growthBannerHtml = growthScroll && !showWorkshopDrawer
+    ? renderCenteredTangyinHarvestHtml(growthScroll, Boolean(f.zhouTongCleared && !p.taikouSandbox))
+    : '';
 
   const wasAlreadyHub = Boolean(container.querySelector('[data-tangyin-hub="1"]'));
   const hubStageAnimClass = (wasAlreadyHub || showWorkshopDrawer) ? '' : 'stage-ink-fade-in';
@@ -753,6 +734,146 @@ export function renderTattooRitualStage(container, gameState, manifestIndex, act
   }
 }
 
+function renderCenteredTangyinHarvestHtml(growthScroll, showWorkshopBtn = false) {
+  if (!growthScroll) return '';
+  const cappedItems = (growthScroll.transitions || []).slice(0, 3);
+  return `
+    <div class="tangyin-harvest-center-backdrop" id="tangyin-harvest-backdrop">
+      <div class="tangyin-harvest-center-modal tangyin-growth-banner duel-spoils-showcase is-centered" id="tangyin-growth-banner" role="dialog" aria-label="收获入囊">
+        <div class="spoils-center-header">
+          <span class="duel-aftermath-seal is-win">收获入囊</span>
+          <strong class="spoils-verdict-title">${escapeHtml(growthScroll.title)}</strong>
+        </div>
+        <div class="spoils-focus-grid">
+          ${cappedItems.map((tr) => tr.artSrc ? `
+            <div class="spoils-focus-card is-loot tone-${escapeHtml(tr.tone || 'gold')}">
+              <span class="spoils-loot-thumb"><img src="${escapeHtml(tr.artSrc)}" alt="${escapeHtml(tr.after)}" /></span>
+              <div class="spoils-focus-text">
+                <strong>${escapeHtml(tr.after)}</strong>
+                <span>${escapeHtml(tr.label)}</span>
+              </div>
+            </div>
+          ` : `
+            <div class="spoils-focus-card is-stat tone-${escapeHtml(tr.tone || 'gold')}">
+              <span class="spoils-focus-label">${escapeHtml(tr.label)}</span>
+              <span class="spoils-chip-values">
+                <em>${escapeHtml(tr.before)}</em>
+                <span class="spoils-arrow">➔</span>
+                <strong>${escapeHtml(tr.after)}</strong>
+              </span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="spoils-center-actions">
+          ${showWorkshopBtn ? '<button type="button" class="tangyin-upgrade-btn" id="btn-growth-open-workshop">升级绝技 · 改造村庄</button>' : ''}
+          <button type="button" class="tangyin-upgrade-btn" id="btn-growth-dismiss">收入行囊</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTangyinShelfModalHtml(gameState, p) {
+  if ((p.currentLocation || '') !== 'market' || !p.openMarketShelf) return '';
+  const purseStr = formatSongCurrency(gameState.ledger?.personalPurse || 0);
+  return `
+    <div class="tangyin-harvest-center-backdrop" id="tangyin-market-shelf-backdrop">
+      <div class="tangyin-harvest-center-modal duel-spoils-showcase is-centered" role="dialog" aria-label="汤阴乡市货摊">
+        <div class="spoils-center-header">
+          <span class="duel-aftermath-seal is-win">乡市名物</span>
+          <strong class="spoils-verdict-title">汤阴粮行百货 · 盘缠 ${escapeHtml(purseStr)}</strong>
+        </div>
+        <div class="tangyin-shelf-grid">
+          ${TANGYIN_MARKET_GOODS.map((g) => {
+            const def = TREASURE_BY_ID[g.itemId];
+            const ok = (gameState.ledger?.personalPurse || 0) >= g.villagePriceGuan;
+            return `
+              <div class="tangyin-shelf-card">
+                <img class="tangyin-shelf-icon" src="${escapeHtml(def?.artSrc || '')}" alt="${escapeHtml(def?.name || '')}" />
+                <div class="tangyin-shelf-meta">
+                  <strong>${escapeHtml(def?.name || g.itemId)} · ${escapeHtml(formatSongCurrency(g.villagePriceGuan))}</strong>
+                  <span>${escapeHtml(g.pitch)}</span>
+                </div>
+                <button type="button" class="tangyin-upgrade-btn" data-buy-tangyin-good="${escapeHtml(g.itemId)}" ${ok ? '' : 'disabled'}>购置</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="spoils-center-actions">
+          <button type="button" class="song-btn song-btn-sm" data-sandbox-act="close-tangyin-shelf">收起货架</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTangyinSandboxInteriorStage(container, gameState, manifestIndex, actions) {
+  const p = gameState.prologue;
+  const locId = p.currentLocation || 'zhoutong_yard';
+  const interior = resolveTangyinSandboxInterior(p, gameState, locId);
+  const playerChar = gameState.roster.characters[gameState.playerId] || { name: '少年' };
+  const leftImg = resolvePrologueActorImg('yue_fei', p.flags?.zhouTongCleared ? 'spear' : 'unarmed');
+  const readiness = locId === 'city_gate' ? evaluateTangyinDepartureReadiness(p, gameState) : null;
+  const readinessHtml = readiness ? `
+    <div class="tangyin-readiness-strip" aria-label="从军四大根基">
+      <span class="readiness-pill ${readiness.checks.socialReady ? 'is-ok' : ''}">师友熟稔 ${readiness.checks.socialReady ? '✓' : '待修'}</span>
+      <span class="readiness-pill ${readiness.checks.trumpReady ? 'is-ok' : ''}">师门绝技 ${readiness.checks.trumpReady ? '✓' : '待传'}</span>
+      <span class="readiness-pill ${readiness.checks.purseAndMarketReady ? 'is-ok' : ''}">五百文与除恶 ${readiness.checks.purseAndMarketReady ? '✓' : '待备'}</span>
+      <span class="readiness-pill ${readiness.checks.artsReady ? 'is-ok' : ''}">武78兵65辩59 ${readiness.checks.artsReady ? '✓' : '待炼'}</span>
+    </div>
+  ` : '';
+
+  container.innerHTML = `
+    <div class="theatrical-stage stage-ink-fade-in grade-frost-arena" data-atmosphere="snow_frost" data-tangyin-interior="${escapeHtml(locId)}">
+      <img class="theatrical-backdrop-img" src="${escapeHtml(interior.backdropSrc)}" alt="${escapeHtml(interior.title)}" />
+      <div class="theatrical-vignette"></div>
+      <div class="prologue-skip-bar">
+        <button type="button" class="song-btn song-btn-sm" data-sandbox-act="leave-tangyin-bldg">迈步回村巷</button>
+        <button class="ink-skip-link" id="btn-skip-prologue">略过序章</button>
+      </div>
+      <div class="scene-location-plate">
+        <span class="location-era-seal">${escapeHtml(interior.seal)}</span>
+        <div class="location-plate-text">
+          <div class="location-era-sub">${escapeHtml(interior.badgeText)}</div>
+          <div class="location-place-title">${escapeHtml(interior.title)}</div>
+        </div>
+      </div>
+      <div class="theatrical-actors-layer">
+        <div class="theatrical-actor actor-left actor-dimmed">${renderActorPortraitHtml(playerChar, manifestIndex, leftImg)}</div>
+        <div class="theatrical-actor actor-right actor-speaking">${renderActorPortraitHtml(interior.hostActor, manifestIndex, interior.customHostImg || null)}</div>
+      </div>
+      <div class="mid-stage-decision-overlay tangyin-interior-choices">
+        ${readinessHtml}
+        ${renderSongChoiceRibbonGroupHtml(interior.allowedActions, { promptText: '' })}
+      </div>
+      <div class="theatrical-subtitle-bar dialogue-scroll-panel">
+        <div class="dialogue-scroll-box from-right">
+          <div class="subtitle-speaker-row speaker-align-right">
+            <span class="subtitle-speaker">${escapeHtml(interior.hostActor?.name || '乡人')}</span>
+            <span class="subtitle-speaker-rule"></span>
+          </div>
+          <p class="subtitle-text spoken-dialogue-text">${escapeHtml(interior.greetingText)}</p>
+        </div>
+      </div>
+      ${renderTangyinShelfModalHtml(gameState, p)}
+      ${renderCenteredTangyinHarvestHtml(p.pendingGrowthScroll, false)}
+    </div>
+  `;
+
+  attachSilkFallbackHandlers(container);
+  container.querySelector('#btn-skip-prologue')?.addEventListener('click', (e) => { e.stopPropagation(); actions.skipPrologue?.(); });
+  container.querySelector('#btn-growth-dismiss')?.addEventListener('click', (e) => { e.stopPropagation(); actions.dismissGrowthScroll?.(); });
+  container.querySelectorAll('[data-buy-tangyin-good]').forEach((btn) => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); actions.buyTangyinGood?.(btn.dataset.buyTangyinGood); });
+  });
+  container.querySelectorAll('[data-sandbox-act]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.handleTangyinSandboxAct?.(btn.dataset.sandboxAct, { targetId: btn.dataset.target, charId: btn.dataset.cid });
+    });
+  });
+}
+
 export function renderPrologueStage(container, gameState, manifestIndex, actions, timelineCursor = null) {
   clearBeatTypewriter();
   const p = gameState.prologue;
@@ -761,6 +882,11 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
   // 汤阴 RPG 自由新手村
   if (act === 'tangyin_hub') {
     renderTangyinHubStage(container, gameState, manifestIndex, actions);
+    return;
+  }
+
+  if (act === 'tangyin_interior') {
+    renderTangyinSandboxInteriorStage(container, gameState, manifestIndex, actions);
     return;
   }
 

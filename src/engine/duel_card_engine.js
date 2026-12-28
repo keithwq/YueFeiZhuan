@@ -202,10 +202,11 @@ export function createDuelSession({
  */
 export function createZhouTongMentorDuel(
   player = { id: 'yue_fei', name: '岳飞', stat: 72 },
-  mentor = { id: 'zhou_tong', name: '周同', stat: 94 }
+  mentor = { id: 'zhou_tong', name: '周同', stat: 94 },
+  { teachSignatureTrump = false } = {}
 ) {
   const starterDeck = { regular: ['wood_thrust', 'wood_guard', 'wood_feint'], trump: [] };
-  return createDuelSession({
+  const session = createDuelSession({
     mode: 'martial',
     fieldId: 'zhoutong_snow_yard',
     title: '周同草堂 · 寒霜试枪',
@@ -247,13 +248,19 @@ export function createZhouTongMentorDuel(
         unlockedCardIds: ['wood_thrust', 'wood_guard', 'wood_feint'],
         opponentCardId: 'wood_guard',
         opponentMoveName: '铁壁固守',
-        telegraphText: '「老夫铁壁固守、门户森严——莫看口诀，自己破开这一枪！」',
-        praise: '「好小子！一枪震开门户，三招枪意已通，今日留课好生温习！」',
-        coachOnMiss: '「门户既死守，稳守与虚招皆难入内——再试刚猛穿透之势！」',
+        telegraphText: teachSignatureTrump
+          ? '「老夫铁壁固守、门户森严——试以方才亲传的师门绝技贯破此关！」'
+          : '「老夫铁壁固守、门户森严——莫看口诀，自己破开这一枪！」',
+        praise: teachSignatureTrump
+          ? '「好一记沥泉龙吟！盘龙抖杆直破重防，老夫这路压箱枪诀总算后继有人！」'
+          : '「好小子！一枪震开门户，三招枪意已通，今日留课好生温习！」',
+        coachOnMiss: '「门户既死守，稳守与虚招皆难入内——再试刚猛破甲之绝技！」',
         hideCounterCrib: true
       }
     ]
   });
+  session.teachSignatureTrump = Boolean(teachSignatureTrump);
+  return session;
 }
 
 /**
@@ -338,7 +345,13 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     const unlockedIds = session.getUnlockedCardIds();
     const pCard = CARD_BY_ID[playerMove?.cardId];
     if (!pCard) throw new Error(`未知秘技札: ${playerMove?.cardId}`);
-    if (!unlockedIds.includes(pCard.id)) {
+    const isAllowedMentorTrump = Boolean(
+      session.teachSignatureTrump &&
+      Array.isArray(session.player.deck.trump) &&
+      session.player.deck.trump.includes(pCard.id) &&
+      !session.player.usedTrumps.has(pCard.id)
+    );
+    if (!unlockedIds.includes(pCard.id) && !isAllowedMentorTrump) {
       throw new Error(`此秘技札「${pCard.name}」尚未习得，暂不可打出`);
     }
 
@@ -346,29 +359,42 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     const pStance = UNIFIED_STANCES[pCard.stanceTag];
     const oStance = UNIFIED_STANCES[oCard.stanceTag];
     const isSetbackLesson = step.phase === 'lesson_setback';
-    const countered = !isSetbackLesson && STANCE_COUNTER[pCard.stanceTag] === oCard.stanceTag;
+    const isTrumpStrike = isAllowedMentorTrump && pCard.tier === 'trump';
+    const countered = !isSetbackLesson && (isTrumpStrike || STANCE_COUNTER[pCard.stanceTag] === oCard.stanceTag);
 
     session.round += 1;
     const outcomes = [];
     let damageToOpponent = 0;
     let damageToPlayer = 0;
     let retryRequired = false;
+    let signatureTaughtCardId = null;
 
     if (isSetbackLesson) {
       damageToPlayer = 14;
       session.player.posture = Math.max(20, session.player.posture - 26);
       session.player.resolve = Math.max(40, session.player.resolve - 14);
       outcomes.push({ label: '直刺落空 · 己方架势 -26', tone: 'cinnabar' });
-      outcomes.push({ label: '习得「立定」「虚晃」', tone: 'gold' });
+      if (session.teachSignatureTrump) {
+        signatureTaughtCardId = 'liquan_dragon_break';
+        if (!session.player.deck.trump.includes('liquan_dragon_break')) {
+          session.player.deck.trump.push('liquan_dragon_break');
+        }
+        outcomes.push({ label: '亲传绝技《沥泉龙吟斩旗》', tone: 'gold' });
+      } else {
+        outcomes.push({ label: '习得「立定」「虚晃」', tone: 'gold' });
+      }
       session.mentorStepIndex += 1;
       session.mentorMissCountOnStep = 0;
     } else if (countered) {
-      damageToOpponent = step.stepNumber >= 3 ? 38 : 34;
-      session.opponent.posture = Math.max(18, session.opponent.posture - 34);
-      session.opponent.resolve = Math.max(60, session.opponent.resolve - damageToOpponent);
+      if (isTrumpStrike) {
+        session.player.usedTrumps.add(pCard.id);
+      }
+      damageToOpponent = isTrumpStrike ? 46 : (step.stepNumber >= 3 ? 38 : 34);
+      session.opponent.posture = Math.max(16, session.opponent.posture - (isTrumpStrike ? 44 : 34));
+      session.opponent.resolve = Math.max(58, session.opponent.resolve - damageToOpponent);
       session.player.posture = Math.min(100, session.player.posture + 18);
       outcomes.push({ label: `震退师父 · 气势 -${damageToOpponent}`, tone: 'gold' });
-      outcomes.push({ label: '武艺 +3', tone: 'jade' });
+      outcomes.push({ label: isTrumpStrike ? '绝技贯通 · 武艺 +4' : '武艺 +3', tone: 'jade' });
       session.mentorStepIndex += 1;
       session.mentorMissCountOnStep = 0;
       if (session.mentorStepIndex >= session.mentorSteps.length) {
@@ -390,7 +416,9 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     session.opponent.lastStance = oCard.stanceTag;
 
     const coachLine = isSetbackLesson
-      ? step.praise
+      ? (signatureTaughtCardId
+        ? '「见了罢？寻常平刺难破百战重防！今日为师亲传压箱绝技『沥泉龙吟斩旗』，并点透『立定』『虚晃』两式——拜领入匣，再拆为师两枪！」'
+        : step.praise)
       : countered
         ? step.praise
         : (session.mentorMissCountOnStep >= 2
@@ -402,6 +430,7 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       round: session.round,
       stepNumber: step.stepNumber,
       lessonSetback: isSetbackLesson,
+      signatureTaughtCardId,
       playerCard: pCard.name,
       playerStanceLabel: pStance.label,
       opponentCardId: oCard.id,
@@ -424,11 +453,13 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
         stanceTag: activeCard.stanceTag,
         vfxProfile: activeCard.vfxProfile || 'spear_pierce',
         artSrc: activeCard.artSrc,
-        cutInArtSrc: null,
-        isSignature: false,
+        cutInArtSrc: (countered && isTrumpStrike) ? pCard.artSrc : null,
+        cutInSeal: (countered && isTrumpStrike) ? '师门绝技' : null,
+        cutInTagline: (countered && isTrumpStrike) ? '铁臂亲传 · 盘龙一击贯重甲' : null,
+        isSignature: Boolean(countered && isTrumpStrike),
         moveName: countered ? pCard.name : (step.opponentMoveName || oCard.name),
-        heavyImpact: Boolean(session.status === 'finished' || !countered),
-        impactText: isSetbackLesson ? '被荡开！' : (countered ? '破招！' : '被破势！')
+        heavyImpact: Boolean(session.status === 'finished' || !countered || isTrumpStrike),
+        impactText: isSetbackLesson ? '被荡开！' : (isTrumpStrike && countered ? '绝技破防！' : (countered ? '破招！' : '被破势！'))
       },
       summary: isSetbackLesson
         ? `${pCard.name}（${pStance.label}）被周同「${step.opponentMoveName}（${oStance.label}）」借力荡开`

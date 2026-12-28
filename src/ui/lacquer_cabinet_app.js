@@ -153,6 +153,7 @@ import {
   advanceTattooRitualStep,
   applyPrologueSelfUpgrade,
   buildTangyinVillageProject,
+  buyTangyinMarketGoods,
   CAREER_TIERS,
   completeSaltDeliveryAndSleep,
   completeSpearEntrustment,
@@ -167,6 +168,7 @@ import {
   resolveRefugeeTalk,
   resolveTangyinMarketChoice,
   resolveVillageDay1Chat,
+  runTangyinSandboxAction,
   skipPrologueToWorld
 } from '../engine/prologue_and_progression.js';
 import {
@@ -532,11 +534,11 @@ function createInitialGameState(
         ? createLedger(1800, 0)
         : createLedger(1200, scenarioId === '1134_shaoxing' ? 10000 : 1200);
 
-  const prologue = createPrologueState();
+  const prologue = createPrologueState({ taikouSandbox: Boolean(startInPrologue) });
   prologue.act = startInPrologue ? 'cottage_dawn' : 'completed';
   prologue.completed = !startInPrologue;
   prologue.moneyReceived = !startInPrologue;
-  prologue.cabinetUnlocked = !startInPrologue;
+  prologue.cabinetUnlocked = true;
 
   const supplies = (isCommonerStart || isMerchantStart)
     ? createSupplyLedger({ grain: 0, warhorses: 0, heavyGear: 0 })
@@ -2136,21 +2138,123 @@ function renderCurrentStage() {
         pendingActCommit = null;
         const entered = enterTangyinLocation(gameState.prologue, gameState, spotId);
         if (!entered?.ok) return;
+        if (entered.mode === 'tangyin_interior') {
+          playCue('bamboo_slip_tick');
+          updateTopPlaque();
+          renderCurrentStage();
+          return;
+        }
         if (entered.mode === 'zhoutong_intro') {
-          const yue = gameState.roster.characters.yue_fei || { id: 'yue_fei', name: '岳飞', skills: { martial: 72 } };
+          const yue = gameState.roster.characters[gameState.playerId] || { id: 'yue_fei', name: '岳飞', skills: { martial: 72 } };
           const zhou = gameState.roster.characters.zhou_tong || { id: 'zhou_tong', name: '周同', skills: { martial: 94 } };
           syncPrologueTimeline('zhoutong_intro', true);
           pendingActCommit = () => {
             gameState.prologue.sparPhase = 'combat';
             gameState.activeDuel = createZhouTongMentorDuel(
               { id: yue.id, name: yue.name, stat: yue.skills?.martial || 72 },
-              { id: zhou.id, name: zhou.name, stat: zhou.skills?.martial || 94 }
+              { id: zhou.id, name: zhou.name, stat: zhou.skills?.martial || 94 },
+              { teachSignatureTrump: true }
             );
           };
         } else {
           syncPrologueTimeline(entered.sceneKey, true);
         }
         playCue('bamboo_slip_tick');
+        renderCurrentStage();
+      },
+      buyTangyinGood: (itemId) => {
+        const res = buyTangyinMarketGoods(gameState.prologue, gameState, itemId);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
+        if (!res.ok) showToast(res.reason, 'warn');
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      handleTangyinSandboxAct: (actId, meta = {}) => {
+        const p = gameState.prologue;
+        if (actId === 'leave-tangyin-bldg') {
+          p.openMarketShelf = false;
+          p.act = 'tangyin_hub';
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'toggle-tangyin-shelf') {
+          p.openMarketShelf = !p.openMarketShelf;
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'close-tangyin-shelf') {
+          p.openMarketShelf = false;
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'open-tangyin-gift' && meta.charId) {
+          openGiftPouchModal(meta.charId);
+          return;
+        }
+        if (actId === 'start-zhoutong-trial') {
+          const hero = gameState.roster.characters[gameState.playerId] || { id: 'yue_fei', name: '岳飞', skills: { martial: 76 } };
+          const zhou = gameState.roster.characters.zhou_tong || { id: 'zhou_tong', name: '周同', skills: { martial: 94 } };
+          p.act = 'zhoutong_sparring';
+          p.sparPhase = 'intro';
+          p.activeSceneKey = 'zhoutong_intro';
+          syncPrologueTimeline('zhoutong_intro', true);
+          pendingActCommit = () => {
+            p.sparPhase = 'combat';
+            gameState.activeDuel = createZhouTongMentorDuel(
+              { id: hero.id, name: hero.name, stat: hero.skills?.martial || 76 },
+              { id: zhou.id, name: zhou.name, stat: zhou.skills?.martial || 94 },
+              { teachSignatureTrump: true }
+            );
+          };
+          playCue('war_drum_muster');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'entrust-white-wax-spear') {
+          p.act = 'scene_active';
+          p.activeSceneKey = 'zhoutong_spear_entrust';
+          syncPrologueTimeline('zhoutong_spear_entrust', true);
+          playCue('bronze_zheng_gong');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'start-market-incident') {
+          p.openMarketShelf = false;
+          p.act = 'scene_active';
+          p.activeSceneKey = 'tangyin_market';
+          syncPrologueTimeline('tangyin_market', true);
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'sandbox-read-edict') {
+          p.act = 'scene_active';
+          p.activeSceneKey = 'edict_dusk';
+          syncPrologueTimeline('edict_dusk', true);
+          playCue('bronze_zheng_gong');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'sandbox-start-tattoo') {
+          p.act = 'scene_active';
+          p.activeSceneKey = 'tattoo_night';
+          p.tattooStep = 'tattoo';
+          if (gameState.world) {
+            gameState.world.phaseIndex = 3;
+            gameState.world.phase = 'night';
+          }
+          syncPrologueTimeline('tattoo_night', true);
+          playCue('bronze_zheng_gong');
+          renderCurrentStage();
+          return;
+        }
+        const res = runTangyinSandboxAction(p, gameState, actId, meta);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
+        if (!res.ok) showToast(res.reason, 'warn');
+        updateTopPlaque();
         renderCurrentStage();
       },
       chooseCottage: (choiceId) => {
@@ -2336,30 +2440,41 @@ function renderCurrentStage() {
         const duel = gameState.activeDuel;
         const ex = duel?.pendingExchange;
         if (!duel || !ex) return;
+        const playerChar = gameState.roster.characters[gameState.playerId];
+        if (ex.signatureTaughtCardId) {
+          if (gameState.unlockedCards instanceof Set) gameState.unlockedCards.add(ex.signatureTaughtCardId);
+          else if (Array.isArray(gameState.unlockedCards) && !gameState.unlockedCards.includes(ex.signatureTaughtCardId)) {
+            gameState.unlockedCards.push(ex.signatureTaughtCardId);
+          }
+          if (playerChar) {
+            if (playerChar.unlockedDuelCards instanceof Set) playerChar.unlockedDuelCards.add(ex.signatureTaughtCardId);
+            else playerChar.unlockedDuelCards = new Set([...(playerChar.unlockedDuelCards || []), ex.signatureTaughtCardId]);
+          }
+        }
         duel.pendingExchange = null;
         if (ex.completed) {
+          const taughtTrump = Boolean(duel.teachSignatureTrump);
           gameState.activeDuel = null;
           gameState.prologue.cabinetUnlocked = true;
           gameState.prologue.flags = gameState.prologue.flags || {};
           gameState.prologue.flags.zhouTongCleared = true;
           const oldRenown = gameState.prologue.villageRenown || 0;
           gameState.prologue.villageRenown = oldRenown + 25;
-          const playerChar = gameState.roster.characters[gameState.playerId];
           const curMartial = playerChar?.skills?.martial || 78;
           gameState.prologue.pendingGrowthScroll = {
-            title: '草堂试枪既毕 · 收获入卷',
-            subtitle: '对局所得化为实打实的武艺与乡望，现可亲手淬炼解封压箱奥义，或动工修缮汤阴村舍。',
+            title: taughtTrump ? '宗师亲传绝技 · 试枪破关' : '草堂试枪既毕 · 收获入卷',
+            subtitle: '',
             transitions: [
+              { label: '师门绝技', before: '白蜡初式', after: taughtTrump ? '《沥泉龙吟斩旗》' : '三势贯通', tone: 'cinnabar' },
               { label: '武艺修为', before: `${Math.max(66, curMartial - 6)}`, after: `${curMartial}`, tone: 'gold' },
-              { label: '汤阴乡望', before: `${oldRenown}`, after: `${gameState.prologue.villageRenown}`, tone: 'jade' },
-              { label: '枪势秘技', before: '仅会直刺', after: '三势贯通', tone: 'cinnabar' }
+              { label: '汤阴乡望', before: `${oldRenown}`, after: `${gameState.prologue.villageRenown}`, tone: 'jade' }
             ]
           };
           gameState.prologue.act = 'zhoutong_sparring';
           gameState.prologue.sparPhase = 'outro';
           gameState.prologue.activeSceneKey = 'zhoutong_outro';
           gameState.prologue.activeOutcomes = [
-            { label: '悟得三招枪意', tone: 'gold' },
+            { label: taughtTrump ? '习得绝技《沥泉龙吟斩旗》' : '悟得三招枪意', tone: 'gold' },
             { label: '乡望 +25 · 书匣已启', tone: 'jade' }
           ];
           syncPrologueTimeline('zhoutong_outro', true);
@@ -2368,7 +2483,7 @@ function renderCurrentStage() {
             gameState.prologue.act = 'tangyin_hub';
             gameState.prologue.activeSceneKey = null;
             gameState.prologue.activeOutcomes = [];
-            if (gameState.world && (gameState.world.phaseIndex || 0) < 1) {
+            if (!gameState.prologue.taikouSandbox && gameState.world && (gameState.world.phaseIndex || 0) < 1) {
               gameState.world.phaseIndex = 1;
               gameState.world.phase = 'day';
             }
@@ -2431,6 +2546,9 @@ function renderCurrentStage() {
         const beat = getCurrentBeat(prologueTimeline);
         const picked = (beat?.choices || []).find((c) => c.id === proofId);
         const res = resolveTangyinMarketChoice(gameState.prologue, gameState, 'reason', { proofId, advanceToDusk: false });
+        if (gameState.prologue.taikouSandbox && gameState.ledger) {
+          gameState.ledger.personalPurse = Math.round(((gameState.ledger.personalPurse || 0) + 0.25) * 1000) / 1000;
+        }
         gameState.prologue.activeOutcomes = res.outcomes || [];
         const chosen = selectTimelineChoice(prologueTimeline, proofId, picked?.reply || '', res.summary);
         prologueTimeline = chosen.cursor;
@@ -2438,16 +2556,22 @@ function renderCurrentStage() {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
           gameState.prologue.activeOutcomes = [];
-          gameState.world.phaseIndex = 2;
-          gameState.world.phase = 'dusk';
+          if (!gameState.prologue.taikouSandbox && gameState.world) {
+            gameState.world.phaseIndex = 2;
+            gameState.world.phase = 'dusk';
+          }
         };
         playCue('bronze_zheng_gong');
+        updateTopPlaque();
         renderCurrentStage();
       },
       finishMarketDuel: () => {
         const won = gameState.activeDuel?.winner === 'player';
         gameState.activeDuel = null;
         const res = resolveTangyinMarketChoice(gameState.prologue, gameState, 'spear', { duelWon: won, advanceToDusk: false });
+        if (gameState.prologue.taikouSandbox && won && gameState.ledger) {
+          gameState.ledger.personalPurse = Math.round(((gameState.ledger.personalPurse || 0) + 0.25) * 1000) / 1000;
+        }
         const aftermathKey = won ? 'market_duel_aftermath_win' : 'market_duel_aftermath_loss';
         gameState.prologue.act = 'scene_active';
         gameState.prologue.activeSceneKey = aftermathKey;
@@ -2457,12 +2581,13 @@ function renderCurrentStage() {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
           gameState.prologue.activeOutcomes = [];
-          if (gameState.world) {
+          if (!gameState.prologue.taikouSandbox && gameState.world) {
             gameState.world.phaseIndex = 2;
             gameState.world.phase = 'dusk';
           }
         };
         playCue('bronze_zheng_gong');
+        updateTopPlaque();
         renderCurrentStage();
       },
       toggleTangyinWorkshop: (open) => {

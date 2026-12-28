@@ -222,21 +222,38 @@ export function renderSongFudaDuelStage(container, {
 
   if (isMentorMode) {
     if (exchange) {
-      const verdictText = exchange.lessonSetback ? '受挫悟势' : (exchange.countered ? '破招' : '失势');
-      const verbText = exchange.lessonSetback ? '被荡于' : (exchange.countered ? '破' : '落入');
-      centerZoneHtml = `
-        <div class="spar-exchange-plaque ink-clash-stamp ${exchange.countered ? 'is-counter' : 'is-miss'}">
-          <div class="ink-clash-verdict-seal ${exchange.countered ? 'win' : 'miss'}">${verdictText}</div>
-          <div class="spar-exchange-matchup">
-            <span>${escapeHtml(exchange.playerCard)}</span>
-            <span class="spar-exchange-verb ${exchange.countered ? 'win' : 'miss'}">${verbText}</span>
-            <span>${escapeHtml(exchange.opponentCard)}</span>
+      const taughtCard = exchange.signatureTaughtCardId ? CARD_BY_ID[exchange.signatureTaughtCardId] : null;
+      if (taughtCard) {
+        centerZoneHtml = `
+          <div class="mentor-trump-bestowal-showcase stage-ink-fade-in" aria-label="师门亲传绝技">
+            <div class="bestowal-card-mount">
+              ${renderSingleFudaCardHtml(taughtCard, 0, { isTrump: true, disabledAll: true })}
+            </div>
+            <div class="bestowal-meta-col">
+              <span class="ink-clash-verdict-seal win">师门绝技亲传</span>
+              <strong class="bestowal-skill-title">《${escapeHtml(taughtCard.name)}》</strong>
+              <p class="bestowal-skill-effect">猛攻破甲绝技 · 威 ${taughtCard.basePower} · 盘龙抖杆直破铁壁重防</p>
+              <span class="bestowal-equip-hint">已装入压箱牌匣，可于实战直接施放</span>
+            </div>
           </div>
-          ${exchange.lessonSetback
-            ? `<div class="ink-clash-gain">悟得「立定」「虚晃」</div>`
-            : (exchange.countered ? `<div class="ink-clash-gain">武艺 +3</div>` : '')}
-        </div>
-      `;
+        `;
+      } else {
+        const verdictText = exchange.lessonSetback ? '受挫悟势' : (exchange.countered ? '破招' : '失势');
+        const verbText = exchange.lessonSetback ? '被荡于' : (exchange.countered ? '破' : '落入');
+        centerZoneHtml = `
+          <div class="spar-exchange-plaque ink-clash-stamp ${exchange.countered ? 'is-counter' : 'is-miss'}">
+            <div class="ink-clash-verdict-seal ${exchange.countered ? 'win' : 'miss'}">${verdictText}</div>
+            <div class="spar-exchange-matchup">
+              <span>${escapeHtml(exchange.playerCard)}</span>
+              <span class="spar-exchange-verb ${exchange.countered ? 'win' : 'miss'}">${verbText}</span>
+              <span>${escapeHtml(exchange.opponentCard)}</span>
+            </div>
+            ${exchange.lessonSetback
+              ? `<div class="ink-clash-gain">悟得「立定」「虚晃」</div>`
+              : (exchange.countered ? `<div class="ink-clash-gain">武艺 +3</div>` : '')}
+          </div>
+        `;
+      }
     } else if (currentStep) {
       const oCard = CARD_BY_ID[currentStep.opponentCardId];
       const oStance = UNIFIED_STANCES[oCard?.stanceTag] || UNIFIED_STANCES.feint;
@@ -252,12 +269,63 @@ export function renderSongFudaDuelStage(container, {
       `;
     }
   } else if (session.status === 'finished') {
-    const won = session.winner === 'player';
-    const inscription = latestFormalLog?.finishingInscription || latestFormalLog?.summary || '';
+    const spoils = settleDuelSpoils(gameState, session);
+    const isStoryMode = session.resolutionMode === 'story';
+    const focusCards = [];
+    if (spoils?.lootItems?.length) {
+      const it = spoils.lootItems[0];
+      focusCards.push(`
+        <div class="spoils-focus-card is-loot rarity-${escapeHtml(it.rarity || 'fine')}">
+          <span class="spoils-loot-thumb">
+            <img src="${escapeHtml(it.artSrc)}" alt="${escapeHtml(it.name)}" />
+            <span class="spoils-loot-seal">${escapeHtml(it.sealChar || '宝')}</span>
+          </span>
+          <div class="spoils-focus-text">
+            <strong>${escapeHtml(it.name)}</strong>
+            <span>已入随身锦囊</span>
+          </div>
+        </div>
+      `);
+    }
+    if (spoils?.unlockNotes?.length && focusCards.length < 3) {
+      focusCards.push(`
+        <div class="spoils-focus-card is-unlock tone-cinnabar">
+          <span class="spoils-focus-seal">绝</span>
+          <div class="spoils-focus-text">
+            <strong>${escapeHtml(spoils.unlockNotes[0])}</strong>
+            <span>实战顿悟新招</span>
+          </div>
+        </div>
+      `);
+    }
+    for (const tr of (spoils?.transitions || [])) {
+      if (focusCards.length >= 3) break;
+      focusCards.push(`
+        <div class="spoils-focus-card is-stat tone-${escapeHtml(tr.tone || 'gold')}">
+          <span class="spoils-focus-label">${escapeHtml(tr.label)}</span>
+          <span class="spoils-chip-values">
+            <em>${escapeHtml(tr.before)}</em>
+            <span class="spoils-arrow">➔</span>
+            <strong>${escapeHtml(tr.after)}</strong>
+          </span>
+        </div>
+      `);
+    }
+
     centerZoneHtml = `
-      <div class="spar-exchange-plaque ink-clash-stamp duel-finish-verdict ${won ? 'is-counter' : 'is-miss'}">
-        <div class="ink-clash-verdict-seal ${won ? 'win' : 'miss'}">${won ? '胜局已定' : '力战暂退'}</div>
-        ${inscription ? `<div class="spar-exchange-matchup duel-finish-inscription">${escapeHtml(inscription)}</div>` : ''}
+      <div class="duel-spoils-center-stage stage-ink-fade-in">
+        <div class="duel-spoils-showcase is-centered ${isStoryMode ? 'duel-story-aftermath-bar is-story-spoils' : ''}">
+          <div class="spoils-center-header">
+            <span class="duel-aftermath-seal ${spoils.won ? 'is-win' : 'is-loss'}">${escapeHtml(spoils.verdictSeal)}</span>
+            <strong class="spoils-verdict-title">${escapeHtml(spoils.verdictTitle)}</strong>
+          </div>
+          <div class="spoils-focus-grid">
+            ${focusCards.join('')}
+          </div>
+          <div class="spoils-center-actions">
+            <button type="button" class="song-btn song-btn-gold" data-duel-finish="1">${escapeHtml(spoils.exitLabel)}</button>
+          </div>
+        </div>
       </div>
     `;
   } else {
@@ -277,15 +345,18 @@ export function renderSongFudaDuelStage(container, {
   const hideCribNow = Boolean(isMentorMode && currentStep?.hideCounterCrib);
   const defaultInspectHtml = isMentorMode
     ? (hideCribNow
-      ? `<span class="fuda-inspect-idle">悬停秘技札体察招意，凭前两合所学亲手破开师父门户</span>`
+      ? `<span class="fuda-inspect-idle">悬停秘技札体察招意，可施放新学师门绝技一举破关</span>`
       : `<span class="fuda-inspect-idle">猛攻破稳守 · 稳守破虚招 · 虚招破猛攻 — 悬停任意秘技札细观招效</span>`)
     : `<span class="fuda-inspect-idle">猛攻破稳守 · 稳守破虚招 · 虚招破猛攻 — 悬停秘技札观招效，点击出札迎敌</span>`;
 
   let bottomDeckHtml = '';
   if (isMentorMode && exchange) {
-    const continueLabel = exchange.lessonSetback
-      ? '领悟三势 · 续试第二合'
-      : (exchange.retryRequired ? '沉腰再拆这一合' : (exchange.completed ? '收枪拜谢恩师' : '继续下一合'));
+    const taughtCard = exchange.signatureTaughtCardId ? CARD_BY_ID[exchange.signatureTaughtCardId] : null;
+    const continueLabel = taughtCard
+      ? `拜领绝技《${taughtCard.name}》入匣`
+      : exchange.lessonSetback
+        ? '领悟三势 · 续试第二合'
+        : (exchange.retryRequired ? '沉腰再拆这一合' : (exchange.completed ? '收枪拜谢恩师' : '继续下一合'));
     bottomDeckHtml = `
       <div class="theatrical-subtitle-bar dialogue-scroll-panel spar-verdict-bar">
         <div class="dialogue-scroll-box from-right">
@@ -303,6 +374,7 @@ export function renderSongFudaDuelStage(container, {
     `;
   } else if (isMentorMode) {
     const cards = session.player.deck.regular.map((cid) => CARD_BY_ID[cid]).filter(Boolean);
+    const mentorTrumps = (session.player.deck.trump || []).map((cid) => CARD_BY_ID[cid]).filter(Boolean);
     bottomDeckHtml = `
       <div class="spar-deck-footer fuda-deck-footer">
         <div class="fuda-inspect-bar" id="fuda-inspect-bar" aria-live="polite">${defaultInspectHtml}</div>
@@ -313,64 +385,18 @@ export function renderSongFudaDuelStage(container, {
             compact: false,
             disabledAll: session.status !== 'active'
           })).join('')}
+          ${mentorTrumps.map((card, idx) => renderSingleFudaCardHtml(card, cards.length + idx, {
+            isTrump: true,
+            isUsed: session.player.usedTrumps.has(card.id),
+            hideCounterCrib: hideCribNow,
+            compact: false,
+            disabledAll: session.status !== 'active'
+          })).join('')}
         </div>
       </div>
     `;
   } else if (session.status === 'finished') {
-    // SPEC-141: 全战斗（含 story 剧情战与自由战）统一展开宋刻三件套收获展卷，剧情战主按钮无缝承接战后实景剧情
-    const spoils = settleDuelSpoils(gameState, session);
-    const isStoryMode = session.resolutionMode === 'story';
-    const lootHtml = spoils?.lootItems?.length
-      ? `
-        <div class="spoils-loot-strip" aria-label="入囊战利宝物">
-          ${spoils.lootItems.map((it) => `
-            <div class="spoils-loot-plaque rarity-${escapeHtml(it.rarity || 'fine')}">
-              <span class="spoils-loot-thumb">
-                <img src="${escapeHtml(it.artSrc)}" alt="${escapeHtml(it.name)}" />
-                <span class="spoils-loot-seal">${escapeHtml(it.sealChar || '宝')}</span>
-              </span>
-              <span class="spoils-loot-info">
-                <strong>${escapeHtml(it.name)}</strong>
-                <span>${escapeHtml(it.categoryLabel)} · 已入锦囊</span>
-              </span>
-            </div>
-          `).join('')}
-        </div>
-      `
-      : '';
-
-    bottomDeckHtml = `
-      <div class="duel-spoils-showcase ${isStoryMode ? 'duel-story-aftermath-bar is-story-spoils' : ''}">
-        <div class="spoils-head-row">
-          <span class="duel-aftermath-seal ${spoils.won ? 'is-win' : 'is-loss'}">${escapeHtml(spoils.verdictSeal)}</span>
-          <div class="spoils-title-group">
-            <strong class="spoils-verdict-title">${escapeHtml(spoils.verdictTitle)}</strong>
-            <span class="spoils-summary-line">${escapeHtml(spoils.summaryLine)}</span>
-          </div>
-          <button type="button" class="song-btn song-btn-gold" data-duel-finish="1">${escapeHtml(spoils.exitLabel)}</button>
-        </div>
-        <div class="spoils-body-row">
-          ${lootHtml}
-          <div class="spoils-transitions-row">
-            ${(spoils.transitions || []).map((tr) => `
-              <div class="spoils-transition-chip tone-${escapeHtml(tr.tone || 'gold')}">
-                <span class="spoils-chip-label">${escapeHtml(tr.label)}</span>
-                <span class="spoils-chip-values">
-                  <em>${escapeHtml(tr.before)}</em>
-                  <span class="spoils-arrow">➔</span>
-                  <strong>${escapeHtml(tr.after)}</strong>
-                </span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        ${spoils.unlockNotes?.length ? `
-          <div class="spoils-unlock-strip">
-            ${spoils.unlockNotes.map((u) => `<span class="spoils-unlock-note">✦ ${escapeHtml(u)}</span>`).join('')}
-          </div>
-        ` : ''}
-      </div>
-    `;
+    bottomDeckHtml = '';
   } else {
     const regCards = session.player.deck.regular.map((cid) => CARD_BY_ID[cid] || DUEL_CARDS[0]);
     const trpCards = (session.player.deck.trump || []).map((cid) => CARD_BY_ID[cid]).filter(Boolean);
