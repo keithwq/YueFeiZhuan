@@ -3,8 +3,8 @@
 - **Spec ID**: `SPEC-139`
 - **Status**: `Implemented`
 - **Owner / Updated**: `2026-12-27`
-- **Depends On**: `SPEC-101`, `SPEC-106`, `SPEC-107`, `SPEC-108`, `SPEC-110`, `SPEC-114`, `SPEC-120`, `SPEC-135`, `SPEC-136`, `SPEC-137`, `SPEC-138`
-- **Code Targets**: `assets/map/qianli_jiangshan_corridor_hd.jpg`, `assets/map/song_corridor_sprites_hd.png`, `assets/map/song_corridor_sprites_hd.json`, `index.html`, `src/data/corridor_15_nodes.js`, `src/engine/cutscene_timeline.js`, `src/engine/induction_cutscenes.js`, `src/engine/settlement_life_engine.js`, `src/ui/prologue_story_view.js`, `src/ui/song_ui_kit.js`, `src/ui/world_scroll_canvas.js`, `src/ui/settlement_and_duel_views.js`, `src/ui/taikou_induction_and_dossier_view.js`, `src/ui/lacquer_cabinet_app.js`, `src/ui/song_scroll_theme.css`, `src/ui/taikou_loop_theme.css`, `scripts/verify_full_suite.mjs`, `scripts/tests/spec_106.test.mjs`, `scripts/tests/spec_107.test.mjs`, `scripts/tests/spec_110.test.mjs`, `scripts/tests/spec_120.test.mjs`, `scripts/tests/spec_136.test.mjs`, `scripts/tests/spec_137.test.mjs`, `scripts/tests/spec_138.test.mjs`, `scripts/tests/spec_139.test.mjs`
+- **Depends On**: `SPEC-101`, `SPEC-106`, `SPEC-107`, `SPEC-108`, `SPEC-110`, `SPEC-114`, `SPEC-120`, `SPEC-135`, `SPEC-136`, `SPEC-138`
+- **Code Targets**: `assets/map/qianli_jiangshan_corridor_hd.jpg`, `assets/map/song_corridor_sprites_hd.png`, `assets/map/song_corridor_sprites_hd.json`, `index.html`, `src/data/corridor_15_nodes.js`, `src/engine/cutscene_timeline.js`, `src/engine/induction_cutscenes.js`, `src/engine/settlement_life_engine.js`, `src/ui/prologue_story_view.js`, `src/ui/song_ui_kit.js`, `src/ui/world_scroll_canvas.js`, `src/ui/settlement_and_duel_views.js`, `src/ui/taikou_induction_and_dossier_view.js`, `src/ui/lacquer_cabinet_app.js`, `src/ui/song_scroll_theme.css`, `src/ui/taikou_loop_theme.css`, `scripts/verify_full_suite.mjs`, `scripts/tests/spec_106.test.mjs`, `scripts/tests/spec_107.test.mjs`, `scripts/tests/spec_110.test.mjs`, `scripts/tests/spec_120.test.mjs`, `scripts/tests/spec_136.test.mjs`, `scripts/tests/spec_138.test.mjs`, `scripts/tests/spec_139.test.mjs`
 
 ## 1. 范围与目标（Scope）
 
@@ -18,7 +18,7 @@
 
 2. **宋画熟绢题签与手绘宋金五方牙旗（清退 Web 左红条提醒框与方块字贴片）**：
    - `src/ui/world_scroll_canvas.js` 全面移除 `fillRect` 黑底矩形 + 左侧 `4.5px` 红竖条（Web Alert Toast `border-left` 模式）+ 亮黄线框 `strokeRect` + 屋顶 `辕 / 戍` 红金汉字方块贴片；
-   - 城池题签重绘为**宋画熟绢题跋签**（温润墨玉熟绢渐隐底衬 + 上下极细泥金暗纹托线 + 微敛八角折角 + 宋刻玉白楷字，零左侧彩色竖条、零刺眼亮黄线框）；
+   - 城池题签重绘为**宋画仿古熟绢题跋签**（暖宣熟绢渐隐底衬 + 上下极细淡赭金暗纹托线 + 微敛八角折角 + 松烟墨宋刻楷字，零左侧彩色竖条、零刺眼亮黄线框）；
    - 势力归属与主角行辕由插立于城垣侧畔的**手绘宋金旌旗精灵**直观传达（大宋朱红牙旗、岳家军玄赤背嵬帅旗、大金皂雕狼牙旗、伪齐枯黄旗、忠义赤旗，以及主角所在地的鎏金行辕大纛与骏马精灵）。
 
 3. **`2400×2000` 走廊专幅《千里江山》青绿绢本舆图、手绘北宋等距城塞图集与水陆古道**：

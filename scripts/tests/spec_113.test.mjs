@@ -64,7 +64,7 @@ export async function runTests({ pass }) {
     view.includes("tangyin_village: { src: './assets/scenes/scene_xuyi_reed_ferry.webp'"),
     '霜晨村巷必须使用平视宋画村巷底图'
   );
-  assert.ok(view.includes('village-entity-pin') && css.includes('.village-entity-sprite') && css.includes('.village-entity-pin.shuttered'), '村巷路牌已由 SPEC-133 升级为实体建筑精灵与飞檐木匾');
+  assert.ok(view.includes('tangyin-local-map-canvas') && css.includes('.tangyin-local-map-canvas') && css.includes('.village-entity-pin.shuttered'), '汤阴村巷已由 SPEC-150 升级为太阁式宋画局部小舆图画布');
   assert.equal(css.includes('opacity: 0.52'), false, '严禁再用 opacity: 0.52 廉价半透禁用态透出背景杂物');
   assert.equal(/<svg[\s>]/i.test(view), false, 'prologue_story_view.js 严禁内联 SVG');
   pass(

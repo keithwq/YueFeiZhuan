@@ -1,8 +1,9 @@
 /**
- * SPEC-137 / SPEC-138: 《岳飞传：千里江山》全游戏唯一共享暗金宋画 UI 原件库（Single UI Design System SSOT）
+ * SPEC-151 / SPEC-138: 《岳飞传：千里江山》全游戏唯一共享「汝窑素绢 · 雅宋画卷」UI 原件库（Single UI Design System SSOT）
  * 遵循人类前注意视觉与「一屏一事、以画代框、去胶囊堆砌」铁律：
- * - 严禁各视图私自新增亮米白网页卡片、键值对表单、括号算式或 <select> 网页下拉框
- * - 大地图据点检视匣收敛为「大画幅渐隐宋画 + 单句镇守态势 + 单行无框笔墨路程跃迁」三层留白画笺
+ * - 四色宋画器物材质：仿古熟绢暖宣(#F3ECE0/#E9DFCC) + 汝窑天青(#4D706A/#395853) + 松烟墨(#2A231C/#635749) + 朱砂篆印(#A63226)
+ * - 严禁各视图私自新增纯白 SaaS 网页卡片、键值对表单、括号算式或 <select> 网页下拉框
+ * - 大地图据点检视雅笺收敛为「大画幅宋画头图 + 单句镇守态势 + 单行无框笔墨路程跃迁」三层留白画笺
  */
 import {
   escapeHtml,
@@ -47,13 +48,13 @@ export function renderAgeAwarePortraitHtml(character, manifestIndex, imgClass = 
 }
 
 export const FACTION_SEAL_META = Object.freeze({
-  song_court: { char: '宋', label: '大宋王畿', color: '#a82d22' },
-  song_yue: { char: '岳', label: '岳家背嵬', color: '#1e6e5c' },
-  song_han: { char: '韩', label: '淮东韩军', color: '#255e82' },
+  song_court: { char: '宋', label: '大宋王畿', color: '#a63226' },
+  song_yue: { char: '岳', label: '岳家背嵬', color: '#395853' },
+  song_han: { char: '韩', label: '淮东韩军', color: '#2e5e6e' },
   loyalist_band: { char: '义', label: '太行忠义', color: '#9a531f' },
-  jin_yanjing: { char: '金', label: '北国金师', color: '#6c5a38' },
-  wei_qi: { char: '齐', label: '河南伪齐', color: '#7d6c45' },
-  dongting_rebels: { char: '寨', label: '洞庭水寨', color: '#4c5f4e' }
+  jin_yanjing: { char: '金', label: '北国金师', color: '#4c5c6a' },
+  wei_qi: { char: '齐', label: '河南伪齐', color: '#8a6f3e' },
+  dongting_rebels: { char: '寨', label: '洞庭水寨', color: '#4d706a' }
 });
 
 const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -152,7 +153,7 @@ export function renderSongStatTransitionHtml(items = []) {
 }
 
 /**
- * 原件 4：宋式乌木牌匾点选组（全面取代网页 <select> 下拉框）
+ * 原件 4：宋式素绢天青牌匾点选组（全面取代网页 <select> 下拉框）
  */
 export function renderSongPlaquePickerHtml({
   groupKey,
@@ -262,7 +263,7 @@ export function renderSongWorldNodeDossierHtml({
         <div class="node-dossier-actions">
           ${isHere
             ? `<button type="button" class="song-btn song-btn-cinnabar node-dossier-cta" id="btn-enter-node">${escapeHtml(enterVerb)}</button>`
-            : `<button type="button" class="song-btn song-btn-gold node-dossier-cta" id="btn-travel-node">启程前往</button>`}
+            : `<button type="button" class="song-btn song-btn-celadon node-dossier-cta" id="btn-travel-node">启程前往</button>`}
         </div>
       </div>
     </div>
@@ -270,7 +271,7 @@ export function renderSongWorldNodeDossierHtml({
 }
 
 /**
- * 原件 6：乌木错金通用卷匣模态框外壳
+ * 原件 6：宋裱熟绢通用卷轴模态框外壳
  */
 export function renderSongModalShellHtml({
   seal = '卷',

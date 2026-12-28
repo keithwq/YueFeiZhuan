@@ -1,5 +1,5 @@
 /**
- * SPEC-142: 宋刻错金「八方玉盘 · 八艺星盘」（纯 Canvas 2D 高清 DPR 绘制，零 <svg>）
+ * SPEC-142 / SPEC-151: 汝窑青瓷「八方玉盘 · 八艺星盘」（纯 Canvas 2D 高清 DPR 绘制，零 <svg>）
  * 顺时针自正北 12 点位起算 8 轴对称排布：
  * 兵略(北) · 武艺(东北) · 谍略(东) · 商算(东南) · 医工(南) · 风雅(西南) · 辩才(西) · 政事(西北)
  */
@@ -132,45 +132,45 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
     const verts = computeEightArtsPolygonVertices(skills, cx, cy, radius, maxVal);
     const activeIdx = hoveredIndex >= 0 ? hoveredIndex : selectedIndex;
 
-    // 1. 乌木玉盘微光底晕
+    // 1. 汝窑青瓷玉盘底晕
     const bgGrad = ctx.createRadialGradient(cx, cy, 6, cx, cy, radius * 1.18);
-    bgGrad.addColorStop(0, 'rgba(214, 170, 92, 0.14)');
-    bgGrad.addColorStop(0.65, 'rgba(34, 24, 15, 0.42)');
-    bgGrad.addColorStop(1, 'rgba(18, 13, 9, 0.02)');
+    bgGrad.addColorStop(0, 'rgba(221, 231, 228, 0.88)');
+    bgGrad.addColorStop(0.66, 'rgba(182, 206, 200, 0.36)');
+    bgGrad.addColorStop(1, 'rgba(77, 112, 106, 0.04)');
     ctx.fillStyle = bgGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 四层同心正八边形错金蛛网（25 / 50 / 75 / 100）
+    // 2. 四层同心淡墨正八边形蛛网（25 / 50 / 75 / 100）
     [0.25, 0.5, 0.75, 1.0].forEach((scale, ringIdx) => {
       drawPolygonPath(ctx, cx, cy, radius * scale, 8);
       ctx.strokeStyle = ringIdx === 3
-        ? 'rgba(224, 182, 104, 0.55)'
-        : 'rgba(198, 158, 92, 0.24)';
+        ? 'rgba(77, 112, 106, 0.56)'
+        : 'rgba(92, 72, 48, 0.24)';
       ctx.lineWidth = ringIdx === 3 ? 1.35 : 0.85;
       ctx.stroke();
     });
 
-    // 外圈细金双线玉盘框
+    // 外圈汝窑青瓷细双线玉盘框
     drawPolygonPath(ctx, cx, cy, radius + 4.5, 8);
-    ctx.strokeStyle = 'rgba(218, 176, 98, 0.24)';
-    ctx.lineWidth = 0.75;
+    ctx.strokeStyle = 'rgba(77, 112, 106, 0.34)';
+    ctx.lineWidth = 0.85;
     ctx.stroke();
 
-    // 3. 八条辐射轴线
+    // 3. 八条淡墨辐射轴线
     verts.forEach((v, idx) => {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(v.axisX, v.axisY);
       ctx.strokeStyle = idx === activeIdx
-        ? 'rgba(246, 210, 126, 0.65)'
-        : 'rgba(196, 156, 88, 0.26)';
-      ctx.lineWidth = idx === activeIdx ? 1.3 : 0.8;
+        ? '#395853'
+        : 'rgba(92, 72, 48, 0.24)';
+      ctx.lineWidth = idx === activeIdx ? 1.35 : 0.8;
       ctx.stroke();
     });
 
-    // 4. 鎏金朱砂能力多边形面
+    // 4. 石青 / 朱砂修为能力多边形面
     ctx.beginPath();
     verts.forEach((v, idx) => {
       if (idx === 0) ctx.moveTo(v.pointX, v.pointY);
@@ -178,27 +178,27 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
     });
     ctx.closePath();
     const fillGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius);
-    fillGrad.addColorStop(0, 'rgba(198, 66, 46, 0.34)');
-    fillGrad.addColorStop(0.65, 'rgba(224, 174, 82, 0.44)');
-    fillGrad.addColorStop(1, 'rgba(246, 208, 118, 0.62)');
+    fillGrad.addColorStop(0, 'rgba(166, 50, 38, 0.22)');
+    fillGrad.addColorStop(0.55, 'rgba(46, 94, 110, 0.34)');
+    fillGrad.addColorStop(1, 'rgba(77, 112, 106, 0.48)');
     ctx.fillStyle = fillGrad;
     ctx.fill();
-    ctx.strokeStyle = '#f4cf7a';
+    ctx.strokeStyle = '#2e5e6e';
     ctx.lineWidth = 1.9;
     ctx.stroke();
 
-    // 5. 八枚顶点宝珠 + 外侧宋刻二字艺名与数值
+    // 5. 八枚玉珠顶点 + 外侧松烟墨清晰艺名与数值
     verts.forEach((v, idx) => {
       const isAct = idx === activeIdx;
       const isPeak = v.value >= 90;
 
-      // 顶点宝珠
+      // 顶点青瓷/朱砂玉珠
       ctx.beginPath();
       ctx.arc(v.pointX, v.pointY, isAct ? 4.4 : 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = isAct ? '#fff2c4' : (isPeak ? '#f35b42' : '#f4cf7a');
+      ctx.fillStyle = isPeak ? '#a63226' : (isAct ? '#395853' : '#2e5e6e');
       ctx.fill();
-      ctx.strokeStyle = '#1b130d';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#f3ece0';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
 
       // 顶点外侧标签坐标微调，避免上下左右贴边裁切
@@ -214,21 +214,21 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
       ctx.textBaseline = 'middle';
       const labelOffX = align === 'left' ? -6 : (align === 'right' ? 6 : 0);
 
-      // 艺名（二字）
-      ctx.font = `${isAct ? '700 ' : ''}12px "Noto Serif SC", "Songti SC", "SimSun", serif`;
-      ctx.fillStyle = isAct ? '#ffefc4' : '#dfc89b';
+      // 艺名（松烟墨 #2a231c / 选中天青深釉 #395853）
+      ctx.font = `${isAct ? '700 ' : '600 '}12px "Noto Serif SC", "Songti SC", "SimSun", serif`;
+      ctx.fillStyle = isAct ? '#395853' : '#2a231c';
       ctx.fillText(v.shortLabel, lx + labelOffX, ly - 6);
 
-      // 数值
+      // 数值（巅峰朱砂 #a63226 / 常态松烟墨 #473c31）
       ctx.font = `700 11.5px "Noto Serif SC", "Songti SC", serif`;
-      ctx.fillStyle = isPeak ? '#ffae8c' : (isAct ? '#ffe08a' : '#f5e4be');
+      ctx.fillStyle = isPeak ? '#a63226' : (isAct ? '#2e5e6e' : '#473c31');
       ctx.fillText(String(v.value), lx + labelOffX, ly + 8);
     });
 
-    // 中心篆点
+    // 中心朱砂篆点
     ctx.beginPath();
-    ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(235, 196, 118, 0.72)';
+    ctx.arc(cx, cy, 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = '#a63226';
     ctx.fill();
 
     ctx.restore();

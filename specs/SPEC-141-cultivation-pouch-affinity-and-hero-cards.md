@@ -3,7 +3,7 @@
 - **Spec ID**: `SPEC-141`
 - **Status**: `Implemented`
 - **Owner / Updated**: `2026-12-27`
-- **Depends On**: `SPEC-102`, `SPEC-103`, `SPEC-104`, `SPEC-105`, `SPEC-120`, `SPEC-132`, `SPEC-137`, `SPEC-138`, `SPEC-140`
+- **Depends On**: `SPEC-102`, `SPEC-103`, `SPEC-104`, `SPEC-105`, `SPEC-120`, `SPEC-132`, `SPEC-138`, `SPEC-140`
 - **Code Targets**: `src/data/song_treasures_and_affinity.js`, `src/engine/pouch_and_affinity_engine.js`, `src/ui/pouch_and_gift_view.js`, `src/data/duel_cards_and_fields.js`, `src/data/chronicle_characters.js`, `src/engine/duel_card_engine.js`, `src/engine/tactical_fast_battle.js`, `src/engine/character_career_and_ledger.js`, `src/engine/legacy_succession_and_save.js`, `src/engine/meta_profile_store.js`, `src/engine/settlement_life_engine.js`, `src/engine/prologue_and_progression.js`, `src/engine/story_arc_dispatcher.js`, `src/ui/song_fuda_duel_view.js`, `src/ui/tactical_hex_12x8_view.js`, `src/ui/settlement_and_duel_views.js`, `src/ui/taikou_induction_and_dossier_view.js`, `src/ui/lacquer_cabinet_app.js`, `index.html`, `src/ui/song_scroll_theme.css`, `src/ui/taikou_loop_theme.css`, `scripts/verify_full_suite.mjs`, `scripts/tests/spec_102.test.mjs`, `scripts/tests/spec_141.test.mjs`
 
 ## 1. 范围与目标（Scope）
@@ -17,7 +17,7 @@
      - 拆分金军/女真专属骑战招式语汇（`JURCHEN_MARTIAL_CARDS`），凡完颜游奕百户、金骑斥候百户、完颜宗弼、完颜娄室、韩常、金军夜探等金军敌将一律强制走女真骑战牌匣，严禁再使中原《孙子兵法》「不动如山」或汉家枪法招名；
      - **全战斗统一战后收获展卷**：自由切磋、朝堂舌战、`12×8` 沙场战棋以及全部 `story` 剧情战（滑州斩完颜百户、校场老教头点验、城南粮仓舌战、磁相收吉倩、校场会张宪、风陵渡截金骑等）胜后均幂等实算并展示「三件套收获」——**入囊宝物牌匾 + 钱财/功勋 + 修为跃迁（`旧值 ➔ 新值`）**，真正接通 `attemptEnlightenmentUnlock` 与修为破境反馈；`story` 剧情战展卷主按钮保留 `storyAftermathCue` 无缝衔接战后实景剧情，绝不断戏。
   2. **随身「锦囊」实体宝物系统与坊市名物经济循环**：
-     - 顶栏（`#top-plaque`）与乌木书匣（`#lacquer-cabinet`）常驻「锦囊」入口，新宝物入囊时亮起朱砂微光点，阅览即消；
+     - 顶栏（`#top-plaque`）与经折书匣（`#lacquer-cabinet`）常驻「锦囊」入口，新宝物入囊时亮起朱砂微光点，阅览即消；
      - 将既有纯文本 `heirlooms` 升级为结构化实体器物 `gameState.pouch`（向后 100% 兼容旧存档、`heirlooms` 展示配列与薪火衣钵传承，并接入 SaveV1 序列化与还原）；
      - 实装四类宋代实物，全程以宋式器物牌匾点选交互（零 `<select>`、零网页表格、零数字输入框）：
        - **兵刃甲胄（`weapon_armor`）**：`weapon` / `armor` 双佩带槽位，佩带实加武艺/兵略及 1v1 气势/破势战力，卸下或换装采用可逆差值零漂移；
@@ -113,7 +113,7 @@
 - `interactWithCharacter`：复用 `pouch_and_affinity_engine` 五阶关系进度，彻底废除 `affinity >= 80` 一刀切解锁，唯升至 `5` 阶（亲爱）且非行贿时发放 `unlockedCardId` 并标记 `goldenSealUnlocked: true`。
 
 ### 2.5 UI 视图契约
-- `index.html`：顶栏新增 `#btn-pouch-toggle`（「锦囊」按钮 + `#pouch-unseen-dot` 朱砂微光点），乌木书匣新增 `data-tab="pouch"`（「随身锦囊」页签）。
+- `index.html`：顶栏新增 `#btn-pouch-toggle`（「锦囊」按钮 + `#pouch-unseen-dot` 朱砂微光点），经折书匣新增 `data-tab="pouch"`（「随身锦囊」页签）。
 - `src/ui/pouch_and_gift_view.js`：
   - `renderPouchModalHtml(gameState, options)` / `renderPouchCabinetHtml(gameState)`：佩带槽位 + 四类宝物过滤牌匾 + 器物牌匾陈列 + 详情操作栏（佩带/卸下/灯下研习/服用/上缴换功/坊市变卖/择宝相赠）；
   - `renderMarketShopModalHtml(gameState, nodeId)`：宋坊名物铺（选购宋代名物 + 出售锦囊珍玩，纯牌匾点选零数字框）；
@@ -133,7 +133,7 @@
    - 所有金军/女真武斗对手 100% 使用 `JURCHEN_MARTIAL_CARDS`，严禁出现「不动如山」「沥泉点钢」「挑滑车」「梨花横扫」「小商河突刺」「回马虚枪」。
 3. **装备零漂移与全战斗幂等结算铁律**：任意次数佩带/卸下/更换兵刃甲胄后卸空，角色基础七艺修为必须与初始完全一致；`settleDuelSpoils` 与 `settleBattleSpoils` 对同一战局多次调用严格幂等（不重复掉宝、不重复加属性/钱财）。
 4. **向后兼容与 `<500 KB` SaveV1 红线**：旧存档仅有 `heirlooms` 字符串无 `pouch`、或旧 `metaProfile` 仅有 `unlockedCards` 无 `cardTierByChar` 时必须零报错自动兼容迁移；完整 SaveV1 序列化体积严格 `< 512000` 字节。
-5. **人类视觉与去后台表单红线**：锦囊、名物铺、赠礼、收获展卷、群英宝鉴与选角画轴全程采用宋式暗金牌匾点选、器物灯印与 `旧值 ➔ 新值` 跃迁呈现，严禁 `<select>`、`<input type="number">`、数学不等式（`≥`/`≤`/`>=`/`<=`）、`<svg>`、`font-style: italic` 与 `SPEC-110` 违禁元语言；在 `1280×720` 与 `860×720` 双视口零压盖、零溢出、零滚动条、零破图。
+5. **人类视觉与去后台表单红线**：锦囊、名物铺、赠礼、收获展卷、群英宝鉴与选角画轴全程采用雅宋素绢天青牌匾点选、器物灯印与 `旧值 ➔ 新值` 跃迁呈现，严禁 `<select>`、`<input type="number">`、数学不等式（`≥`/`≤`/`>=`/`<=`）、`<svg>`、`font-style: italic` 与 `SPEC-110` 违禁元语言；在 `1280×720` 与 `860×720` 双视口零压盖、零溢出、零滚动条、零破图。
 
 ## 4. 异常与边界场景（边界）
 
@@ -149,5 +149,5 @@
 - [x] `AC-141-02`: 随身「锦囊」实体宝物系统与坊市循环闭环：顶栏与书匣常驻「锦囊」入口并具备新物朱砂微光点；四类宋代实物（兵刃甲胄佩带实加修为及 1v1 战力且换卸零漂移、兵书秘谱研习实涨修为/顿悟秘技、珍玩军符赠礼/献功/变卖、药石干粮服用复气力）全部实装；聚落坊市可购卖名物；旧 `heirlooms` 与薪火传承无缝迁移兼容，且 SaveV1 存档/读档 100% 还原 `pouch` 物品、佩带槽位与未阅状态（体积 `<500 KB`）。
 - [x] `AC-141-03`: 40 位具名人物 `0–99` 环状相性与五阶关系闭环：全部 40 人配齐 `affinityCode` 与 `favoriteTastes`（40 人基线不变），环状相性算法准确输出五档宋语评语（零数学不等式）；废除 `>= 80` 一刀切解锁，重铸为 `未逢(0) ➔ 初识(1) ➔ 相熟(2) ➔ 知交(3) ➔ 莫逆(4) ➔ 亲爱(5)` 五阶灯印体系；聚落与营帐支持开锦囊赠宝，相性契合 × 投其所好真实影响关系增幅，清流拒收金银重礼且 SaveV1 完整还原五阶关系。
 - [x] `AC-141-04`: 《群英宝鉴》逐级点亮收藏卡与满阶亲爱解锁新主角闭环：`meta_profile_store.js` 跨周目持久化 `cardTierByChar (0..5)` 并兼容既有 `metaProfile`；《群英宝鉴》收藏卡按 `0/5..5/5` 逐阶点亮灯印并逐步揭开名号相性、偏好志趣、立绘彩墨、列传与绝艺；任意未启封人物升至 `5/5 亲爱` 触发「金印启封 · 获赠主人公札」仪式并永久解锁，在《群雄自由行》选角画轴既可查看未满阶角色实时点亮进度，亦可真实选择已启封角色初始化开局游玩（严守年代生卒年过滤）。
-- [x] `AC-141-05`: 视觉工艺与架构门禁守护：锦囊、坊市名物铺、赠礼、三件套收获展卷、群英宝鉴收藏卡、金印启封卷轴与选角进度画轴全程严守暗金宋画统一设计语言（牌匾点选、器物灯印、`旧值 ➔ 新值`），零 `<select>`、零 `<input type="number">`、零 `<svg>`、零中文伪斜体、零数学不等式、零 `SPEC-110` 词禁、零 `src/ui/**` 角色硬编码、零触碰 `SPEC-109` 锁定 3 文件。
+- [x] `AC-141-05`: 视觉工艺与架构门禁守护：锦囊、坊市名物铺、赠礼、三件套收获展卷、群英宝鉴收藏卡、金印启封卷轴与选角进度画轴全程严守雅宋素绢天青统一设计语言（牌匾点选、器物灯印、`旧值 ➔ 新值`），零 `<select>`、零 `<input type="number">`、零 `<svg>`、零中文伪斜体、零数学不等式、零 `SPEC-110` 词禁、零 `src/ui/**` 角色硬编码、零触碰 `SPEC-109` 锁定 3 文件。
 - [x] `AC-141-06`: `node ./scripts/sdd_cli.mjs lint` 0 errors、并行轨道零冲突、`node ./scripts/verify_full_suite.mjs` 全量 100% PASS，且经 `http://127.0.0.1:5179/` 禁缓存强制硬刷新，在 `1280×720` 与 `860×720` 双视口逐屏截屏目视验收：① 1v1 决胜画面、金军招式与全战斗三件套收获展卷（含剧情战）、② 随身「锦囊」佩带/研习/服用/变卖与坊市名物铺、③ 人物相性评语与锦囊赠礼升阶灯印、④ 《群英宝鉴》收藏卡逐级点亮与 5/5 亲爱金印启封、⑤ 选角画轴未满阶进度展示及已启封新主角实机开局，全程零报错、零压盖、零溢出、零滚动条、零破图。

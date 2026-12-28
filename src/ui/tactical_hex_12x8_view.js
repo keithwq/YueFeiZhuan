@@ -352,10 +352,10 @@ export function renderTacticalHexView(container, gameState, actions, options = {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(20, 16, 12, 0.28)';
+      ctx.fillStyle = 'rgba(243, 236, 224, 0.10)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     } else {
-      ctx.fillStyle = '#2d3a36';
+      ctx.fillStyle = '#ddd0b6';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
@@ -467,22 +467,22 @@ export function renderTacticalHexView(container, gameState, actions, options = {
       const pillX = x - pillW / 2;
       const pillY = y + 8;
 
-      ctx.fillStyle = 'rgba(22, 16, 12, 0.9)';
+      ctx.fillStyle = 'rgba(243, 236, 224, 0.94)';
       ctx.fillRect(pillX, pillY, pillW, 18);
       ctx.fillStyle = badgeColor;
       ctx.fillRect(pillX, pillY, 3.5, 18);
-      ctx.strokeStyle = isSel ? '#ffe082' : 'rgba(218, 178, 108, 0.6)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = isSel ? '#395853' : 'rgba(116, 86, 52, 0.62)';
+      ctx.lineWidth = isSel ? 1.4 : 1;
       ctx.strokeRect(pillX, pillY, pillW, 18);
 
-      ctx.fillStyle = '#fff9ee';
+      ctx.fillStyle = '#2a231c';
       ctx.textAlign = 'center';
       ctx.fillText(label, x + 1, pillY + 11);
 
       const hpRatio = Math.max(0, Math.min(1, u.hp / 130));
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillStyle = 'rgba(92, 72, 48, 0.18)';
       ctx.fillRect(pillX + 5, pillY + 13.5, pillW - 8, 2.8);
-      ctx.fillStyle = u.side === 'player' ? '#58c49f' : '#e05a47';
+      ctx.fillStyle = u.side === 'player' ? '#395853' : '#a63226';
       ctx.fillRect(pillX + 5, pillY + 13.5, (pillW - 8) * hpRatio, 2.8);
     }
 

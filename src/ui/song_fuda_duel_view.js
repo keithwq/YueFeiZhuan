@@ -133,9 +133,9 @@ export function renderSongFudaDuelStage(container, {
             </div>
           </div>
           <div class="duel-lobby-theatrical">
-            <span class="cinnabar-seal" style="align-self:center;background:rgba(167,45,34,0.85);color:#fff7e8;border-color:#f0c28f;">宋刻秘技札</span>
-            <h3 style="margin:10px 0 8px;font-size:22px;letter-spacing:3px;color:#fff6df;">择一对手，以攻守虚三势定胜负</h3>
-            <p style="font-size:13px;color:#dfd0b4;margin:0;">怀中实证把柄：${leverageList.length} 件</p>
+            <span class="cinnabar-seal duel-lobby-seal">宋刻秘技札</span>
+            <h3 class="duel-lobby-title">择一对手，以攻守虚三势定胜负</h3>
+            <p class="duel-lobby-sub">怀中实证把柄：${leverageList.length} 件</p>
           </div>
         </div>
       </div>

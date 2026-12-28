@@ -2,11 +2,11 @@
 
 本规范定义如何由 **首席游戏架构师与总制作人（Director）** 总控会话，通过严格 Spec 驱动开发（SDD）与文件所有权物理隔离，统筹多条并行研发轨道，确保**零文件冲突、零契约漂移、零旧壳污染与实机品质把关**。
 
-> **最高设计宪法**：[MASTER_DESIGN_CHARTER.md](./MASTER_DESIGN_CHARTER.md) · [ADR-002](./adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md) · [ADR-004](./adr/ADR-004-social-gravity-road-stage-and-declarative-chronicle-engine.md) · [ADR-005](./adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md)。
+> **最高设计宪法**：[MASTER_DESIGN_CHARTER.md](./MASTER_DESIGN_CHARTER.md) · [ADR-002](./adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md) · [ADR-004](./adr/ADR-004-social-gravity-road-stage-and-declarative-chronicle-engine.md) · [ADR-005](./adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md) · [ADR-006](./adr/ADR-006-ru-celadon-song-silk-aesthetics.md)。
 
 ## 1. 总制作人评审基准
 
-1. **宋画长卷与去网页化工艺（Visual & Audio Feel）**：保持 85% 干净宋画长卷舞台 + 收纳式乌木错金书匣 UI，坚持四通道视觉分离、无框羽化立绘、竖版水墨秘技札、枯笔飞白交锋动效与五声音阶宋调雅乐。
+1. **汝窑素绢雅宋美学与去网页化工艺（Visual & Audio Feel）**：保持 85% 干净明润的宋画长卷舞台 + 收纳式素绢天青经折书匣 UI（仿古熟绢暖宣 + 汝窑天青 + 松烟墨 + 朱砂篆印；子夜戏与奥义切镜片刻沉墨），坚持四通道视觉分离、无框羽化立绘、竖版水墨秘技札、枯笔飞白交锋动效与五声音阶宋调雅乐。
 2. **太阁 3 式大河剧节奏与一屏一事（Gameplay Loop）**：坚守本传四卷锁图与群雄自由行物理分家、五阶门第重力、多重门空间纵深、活人乒乓对话（`SPEC-114`）与屏幕中央极简收获（`≤ 3` 项）。
 3. **两宋史实与地道宋语（Historical Authenticity）**：人物生卒年、官制差遣、契丹/女真左衽与大宋右衽服饰考据、贯文同尺经济与无括号历史专名严守考据红线。
 4. **工程底线（Engineering Hygiene）**：全栈零 npm 运行时依赖、全量 `Implemented` Spec `AC-*` 运行时覆盖率 100%、`sdd_cli.mjs lint` 0 errors、实机强刷逐屏目视验收零报错零遮挡。

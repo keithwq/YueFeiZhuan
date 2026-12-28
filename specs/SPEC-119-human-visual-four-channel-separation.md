@@ -11,8 +11,8 @@
 彻底根除「旁白、内心独白与角色对话全挤在同一个底部黑栏里导致人类视觉混淆」的单槽位堆砌问题，依据已写入 `AGENTS.md` 的**「真实人类视觉通道分离铁律」**，建立 0.2 秒扫屏即可直观分辨的四通道空间与视觉形态分离：
 1. **通道 A · 旁白（Narration）**：彻底撤出底部对话黑栏，改为**悬浮于宋画中景/上中景的居中羽化墨带诗行（`.narration-floating-stage` + `.narration-floating-ribbon`）**，底部全幅透出宋画，居中大字距清雅楷体，一眼即辨“镜头在交代环境与过渡”。
 2. **通道 B · 少年内心独白（Inner Thought）**：同样撤出底部对话黑栏，改为**紧贴左侧少年岳飞立绘身侧中景浮现的轻盈心念浮语（`.thought-whisper-panel`）**，柔和淡墨雾底、无硬边框、无引号，一眼即辨“少年心里的念头”。
-3. **通道 C · 角色开口对话（Spoken Dialogue）**：独占底部**雕框乌木错金定向对话卷（`.dialogue-scroll-box`）**，依据左右发言人分别点亮左青金（`.from-left`）或右暖朱（`.from-right`）方向光边与明晰象牙白宋刻正文，一眼即辨“某侧活人正在开口说话”。
-4. **通道 D · 互动抉择（Choice）**：居中悬浮水平羽化水墨对白条（`.stage-choice-constellation` + `.dialogue-ink-ribbon`）。
+3. **通道 C · 角色开口对话（Spoken Dialogue）**：独占底部**古绢手卷定向对话匣（`.dialogue-scroll-box`）**，依据左右发言人分别点亮左天青（`.from-left`）或右暖朱（`.from-right`）方向色线与明晰松烟墨宋刻正文，一眼即辨“某侧活人正在开口说话”。
+4. **通道 D · 互动抉择（Choice）**：居中悬浮水平羽化素笺宣纸横签（`.stage-choice-constellation` + `.dialogue-ink-ribbon`）。
 
 - **不包含**：不触碰并行 `SPEC-109` 锁定的 `assets/art_manifest.json`、`src/ui/asset_resolver.js` 与 `scripts/tests/spec_109.test.mjs`。
 

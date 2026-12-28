@@ -46,7 +46,7 @@
 - `completeSaltDeliveryAndSleep` / `completeSpearEntrustment` / `completeTattooAndDepart`：离乡时将 `villageLevel` 与 `villageUpgrades` 真实继承至 `gameState.world.nodes.xiangzhou` 与 `gameState.storyFlags.tangyinLegacy`。
 
 ### 2.2 `src/ui/prologue_story_view.js`
-- `renderTangyinHubStage`：渲染 7 阶段五地标常驻村巷实景，左上纪年匾并列呈现当前村庄气象（`寒霜凋敝 / 烟火初安 / 乡勇守望`），已改造建筑牌匾与屋宇呈现暖灯/炊烟/木栅实景升阶标识，并挂载无表单、器物跃迁式的**「乡里营造 · 淬艺修身」**暗金展卷入口。
+- `renderTangyinHubStage`：渲染 7 阶段五地标常驻村巷实景，左上纪年匾并列呈现当前村庄气象（`寒霜凋敝 / 烟火初安 / 乡勇守望`），已改造建筑牌匾与屋宇呈现暖灯/炊烟/木栅实景升阶标识，并挂载无表单、器物跃迁式的**「乡里营造 · 淬艺修身」**雅宋素绢展卷入口。
 - 试枪与集市对局收束严格接入 `SPEC-132` 战后剧情与收获展卷，不再静默回村。
 
 ## 3. 硬性不变量（不变量）

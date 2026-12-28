@@ -3,7 +3,7 @@
 - **Spec ID**: `SPEC-138`
 - **Status**: `Implemented`
 - **Owner / Updated**: `2026-12-27`
-- **Depends On**: `SPEC-120`, `SPEC-132`, `SPEC-133`, `SPEC-135`, `SPEC-136`, `SPEC-137`
+- **Depends On**: `SPEC-120`, `SPEC-132`, `SPEC-133`, `SPEC-135`, `SPEC-136`
 - **Code Targets**: `index.html`, `assets/prologue/portrait_yue_fei_young_officer.jpg`, `assets/vfx/vfx_brush_fierce_spear.png`, `assets/vfx/vfx_brush_steady_ward.png`, `assets/vfx/vfx_brush_feint_coiling.png`, `assets/vfx/vfx_brush_impact_burst.png`, `src/ui/combat_vfx_stage.js`, `src/ui/world_scroll_canvas.js`, `src/ui/song_ui_kit.js`, `src/ui/song_fuda_duel_view.js`, `src/ui/taikou_induction_and_dossier_view.js`, `src/ui/settlement_and_duel_views.js`, `src/ui/tactical_hex_12x8_view.js`, `src/ui/lacquer_cabinet_app.js`, `src/ui/song_scroll_theme.css`, `src/ui/taikou_loop_theme.css`, `scripts/tests/spec_138.test.mjs`
 
 ## 1. 范围与目标（Scope）

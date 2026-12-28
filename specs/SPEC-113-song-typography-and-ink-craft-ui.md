@@ -16,7 +16,7 @@
     - 序章剧情选项废除「土黄主 CTA vs 暗灰次按钮」表单分化，重铸为**同等雅致的羽化墨签长条（`.ink-choice-slip`）+ 左侧朱砂菱印笔锋**。
   - **宋式雕木酒招路牌与平视村巷底图（根治图 5）**：
     - 霜晨村巷（`tangyin_village`）废除俯视战术山图 `tac_bg_mountain_pass_hd.jpg`，改用平视宋画寒江村落底图 `scene_xuyi_reed_ferry.webp`（周同草堂演武场对应 `scene_ezhou_camp.webp` 霜雪校场）；
-    - 村巷地点选择废除半透明黑盒子 + 1px CSS 红方框，重铸为**乌木漆纹雕框木匾（`.plaque-wood-sign`，叠加 `ui_lacquer_grain.webp` 与内凹双线木框 + 实心朱砂篆印）**，未开放态采用**实底霜雾闭户木牌**，杜绝 `opacity: 0.52` 透出背景杂物的廉价感。
+    - 村巷地点选择废除半透明黑盒子 + 1px CSS 红方框，重铸为**宋式素绢雕框木匾（`.plaque-wood-sign`，叠加宋风纹理与内凹双细线 + 实心朱砂篆印）**，未开放态采用**实底霜雾闭户牌匾**，杜绝 `opacity: 0.52` 透出背景杂物的廉价感。
 - **不包含**：不修改并行 `SPEC-109` 锁定的 `assets/art_manifest.json`、`src/ui/asset_resolver.js` 与 `scripts/tests/spec_109.test.mjs`。
 
 ## 2. 接口与数据契约（契约）
@@ -50,4 +50,4 @@
 - [x] `AC-113-01`: `src/ui/song_scroll_theme.css` 定义 `--font-display`/`--font-body`/`--font-kai` 三层宋刻字形变量且全文件零 `font-style: italic`；`src/ui/prologue_story_view.js` 启用左上角 `.scene-location-plate` 宋画题跋与独立楷体旁白 `.subtitle-narration-aside`。
 - [x] `AC-113-02`: 标题画卷主菜单升级为无硬边框羽化水墨长带 `.title-ink-item`（严禁实心 `.song-btn-cinnabar`/`.song-btn-gold` 矩形块），保留 `#btn-title-new`/`#btn-title-continue`/`#btn-title-era` 全链路接线。
 - [x] `AC-113-03`: 序章剧情选项升级为同等地位的羽化墨签 `.ink-choice-slip`（严禁主黄次黑表单按钮分化），保持全部 `data-p-act` 交互闭环。
-- [x] `AC-113-04`: 霜晨村巷切换为平视宋画 `scene_xuyi_reed_ferry.webp` 并重铸为雕框乌木漆纹木匾 `.plaque-wood-sign`（未开放态 `.shuttered` 不透明霜木质感，无 `opacity: 0.52`），实机浏览器 `1280×720` 全五处对比图验收零报错、零裁切、零 `<svg>`。
+- [x] `AC-113-04`: 霜晨村巷切换为平视宋画 `scene_xuyi_reed_ferry.webp` 并重铸为宋式素绢雕框木匾 `.plaque-wood-sign`（未开放态 `.shuttered` 不透明霜木质感，无 `opacity: 0.52`），实机浏览器 `1280×720` 全五处对比图验收零报错、零裁切、零 `<svg>`。

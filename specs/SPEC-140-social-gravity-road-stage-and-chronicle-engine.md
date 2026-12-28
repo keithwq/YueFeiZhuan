@@ -3,7 +3,7 @@
 - **Spec ID**: `SPEC-140`
 - **Status**: `Implemented`
 - **Owner / Updated**: `2026-12-27`
-- **Depends On**: `SPEC-101`, `SPEC-102`, `SPEC-103`, `SPEC-104`, `SPEC-105`, `SPEC-111`, `SPEC-114`, `SPEC-119`, `SPEC-120`, `SPEC-132`, `SPEC-135`, `SPEC-137`, `SPEC-138`, `SPEC-139`
+- **Depends On**: `SPEC-101`, `SPEC-102`, `SPEC-103`, `SPEC-104`, `SPEC-105`, `SPEC-111`, `SPEC-114`, `SPEC-119`, `SPEC-120`, `SPEC-132`, `SPEC-135`, `SPEC-138`, `SPEC-139`
 - **Code Targets**: `src/data/chronicle_volumes.js`, `src/engine/chronicle_volume_engine.js`, `src/engine/retinue_and_council_engine.js`, `src/data/chronicle_story_arcs.js`, `src/engine/story_arc_dispatcher.js`, `src/data/corridor_15_nodes.js`, `src/data/song_cases_and_nightlife.js`, `src/engine/world_clock_and_travel.js`, `src/engine/settlement_life_engine.js`, `src/engine/induction_cutscenes.js`, `src/ui/song_ui_kit.js`, `src/ui/world_scroll_canvas.js`, `src/ui/settlement_and_duel_views.js`, `src/ui/taikou_induction_and_dossier_view.js`, `src/ui/prologue_story_view.js`, `src/ui/lacquer_cabinet_app.js`, `src/ui/song_scroll_theme.css`, `src/ui/taikou_loop_theme.css`, `scripts/verify_full_suite.mjs`, `scripts/tests/spec_135.test.mjs`, `scripts/tests/spec_140.test.mjs`
 
 ## 1. 范围与目标（Scope）

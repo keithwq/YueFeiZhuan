@@ -21,7 +21,7 @@
      - `story_arc_dispatcher.js` 导出纯声明式探测 `hasMatchingStoryHook(hookType, gameState, payload)`；当本传卷一汴京二阶以上尚未完成 `yue_1126_niugao_reunion` 时，`复合坊市`（`market_ward`）亮起暖黄活人灯点与「坊市酒摊喧声」提示，玩家推门步入 `复合坊市`（`visitBuilding(gameState, 'market_ward')`）即返回 `interiorStoryHook` 拉起坊市酒摊重逢大戏，剧终落入坊市堂内且牛皋永久入驻营帐。
   4. **首屏主标题画卷收拢跳关按钮**：
      - `renderTitleScroll` 一级主菜单严守三项庄重入口（`岳飞传 · 本传`、`群雄自由行`、`续旧卷宗`），彻底移除一级菜单裸露的 `#btn-title-vol1-direct`（`直入卷一 · 磁相道`）；
-     - 点击 `岳飞传 · 本传` 展开暗金宋画「本传起手择章」短笺（`自汤阴寒晨启卷 · 完整序章` vs `越序章直赴磁相道 · 直入卷一`），兼顾初见仪式感与老玩家重开效率。
+     - 点击 `岳飞传 · 本传` 展开雅宋素绢「本传起手择章」短笺（`自汤阴寒晨启卷 · 完整序章` vs `越序章直赴磁相道 · 直入卷一`），兼顾初见仪式感与老玩家重开效率。
   5. **恢复相州汤阴序章 5 处实景地标全时辰常驻（废除“全村建筑消失术”）**：
      - `getTangyinVillageSpots(prologueState, gameState)` 在序章全 7 阶段恒定返回全部 **5 处**汤阴实景地标（`岳家茅舍`、`村口枯树`、`周同草堂`、`汤阴集市`、`相州土城门`），同时严格保持每阶段 `highlight === true`（`role === 'primary'`）主焦点恒为 **1 处**；
      - 补齐 `PROLOGUE_TIMELINES.market_early`（晨雾早市未开秤生活轻提示，`100%` 符合 `SPEC-114` 规范），使第一日晨曦未完成周同试枪前推门入 `汤阴集市` 播放生活化轻挡驾回巷而不跳关；重排 `.tangyin-spot-pin` 五地标平面坐标确保五建筑同屏零叠压。

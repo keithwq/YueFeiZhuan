@@ -66,7 +66,7 @@ export async function runTests({ pass }) {
   const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/song_scroll_theme.css'), 'utf8');
   assert.ok(prologueView.includes('dialogue-ink-ribbon') && !prologueView.includes('intent-charm-card') && !prologueView.includes('intent-charm-seal'), '图1 对话抉择必须彻底拆掉方块心念签与重复彩色标签胶囊，改为水平水墨横卷对白条');
   assert.ok(css.includes('.ink-choice-slip.dialogue-ink-ribbon') && !css.includes('.ink-choice-slip.intent-charm-card'), 'CSS 必须彻底清除倾斜方块心念签，采用水平羽化水墨横卷对白条');
-  assert.ok(prologueView.includes('village-entity-sprite') && !prologueView.includes('hotspot-beacon'), '图2 村巷必须与城内统一为实体建筑精灵，去除浮空光圈');
+  assert.ok(prologueView.includes('tangyin-local-map-canvas') && !prologueView.includes('hotspot-beacon'), '图2 村巷须采用太阁式局部小舆图画布（SPEC-150），彻底去除浮空光圈');
   assert.ok(duelView.includes('ink-clash-stamp') && duelView.includes('spar-meter-delta'), '图3 交锋反馈必须拆掉三层套框改为无框泼墨+气势架势条旁飘字');
   assert.equal(/<svg[\s>]/i.test(settleView) || /<svg[\s>]/i.test(prologueView) || /<svg[\s>]/i.test(duelView), false, '严禁内联 SVG');
   assert.equal(/font-style\s*:\s*italic/i.test(css), false, '严禁中文伪斜体');

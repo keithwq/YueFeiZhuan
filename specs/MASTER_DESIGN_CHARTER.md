@@ -3,7 +3,7 @@
 - **Document Role**: 全项目最高设计宪法与唯一事实来源（Supreme Design SSOT）
 - **Status**: `Ratified & Locked`
 - **Ratified Date**: `2026-12-25`
-- **Governing ADR**: [ADR-002](./adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md) · [ADR-004](./adr/ADR-004-social-gravity-road-stage-and-declarative-chronicle-engine.md) · [ADR-005](./adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md)（确立《太阁立志传 3》式分卷强剧情大河剧为默认本传主轴，物理剥离自由沙盒为独立「群雄自由行」模式）
+- **Governing ADR**: [ADR-002](./adr/ADR-002-clean-slate-2026-song-taikou-overhaul.md) · [ADR-004](./adr/ADR-004-social-gravity-road-stage-and-declarative-chronicle-engine.md) · [ADR-005](./adr/ADR-005-taikou3-chapter-locked-yuefei-chronicle.md) · [ADR-006](./adr/ADR-006-ru-celadon-song-silk-aesthetics.md)（确立《太阁立志传 3》式分卷强剧情大河剧为默认本传主轴，物理剥离自由沙盒为独立「群雄自由行」模式；全游统一「汝窑素绢 · 雅宋画卷」明润宋代艺术审美）
 - **Git Baseline Before Overhaul**: `12be70d`
 
 > [!IMPORTANT]
@@ -155,7 +155,7 @@
 ## 7. 视听呈现、仓库清场清单与 v1.0「两京一江汉」首版切片路线
 
 ### 7.1 舞台美学与缺图高雅占位
-- **85% 干净北宋活画长卷舞台 + 收纳式宋代乌木漆器书匣 UI**：走廊专幅《千里江山》青绿绢本舆图、手绘等距城塞旌旗与宋画题签、北宋实体建筑城坊全景及人物无框厚涂立绘占绝对主视野，平时零杂乱悬浮窗；查账、配卡、看人脉时展开乌木错金暗匣面板。
+- **85% 干净明润北宋活画长卷舞台 + 收纳式素绢天青经折书匣 UI**：走廊专幅《千里江山》青绿绢本舆图、手绘等距城塞旌旗与仿古熟绢八角题签、北宋实体建筑城坊全景及人物无框厚涂立绘占绝对主视野，平时零杂乱悬浮窗与沉闷黑框；全游 UI 承载面采用仿古熟绢暖宣（`#F3ECE0`/`#E9DFCC`）、汝窑天青釉（`#4D706A`/`#395853`）、松烟墨字（`#2A231C`）、淡赭墨宋裱细双线与朱砂篆印点睛，查账、配卡、看人脉时展开素绢天青经折书匣面板；仅于子夜戏与 1v1 压箱奥义切镜触发片刻沉墨反差。
 - **缺图雅替铁律**：已就位的宋画厚涂立绘与事件横卷通过四级资产解析器直接上屏；尚未产出的次要资产统一采用**「仿古熟绢底纹 + 宋刻楷书/瘦金题跋 + 朱砂篆印」**高雅呈现，**永久禁用廉价矢量几何小人 SVG、程序低多边形地图积木与现代网页玻璃框**。
 
 ### 7.2 核心资产体系与旧壳清退清单

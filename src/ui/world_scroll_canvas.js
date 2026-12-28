@@ -19,6 +19,25 @@ import {
   getUnlockedNodeIdsForCampaign,
   isNodeUnlockedInCampaign
 } from '../engine/chronicle_volume_engine.js';
+import {
+  clampScrollCamera,
+  computeEdgeControlPoint as coreComputeEdgeControlPoint,
+  computeMapLabelLayout as coreComputeMapLabelLayout,
+  computeMinCoverZoom,
+  computeMinOverviewZoom,
+  drawNaturalSongPathway,
+  drawPhaseAtmosphereOverlay,
+  drawSongScrollMountBorder,
+  drawSongSilkNameplate as drawSharedSongSilkNameplate,
+  drawWarmLanternGlow,
+  rectsOverlap,
+  sampleEdgePathPoint as coreSampleEdgePathPoint,
+  sampleQuadraticPoint as coreSampleQuadraticPoint
+} from './song_scroll_map_core.js';
+
+export const computeEdgeControlPoint = coreComputeEdgeControlPoint;
+export const sampleQuadraticPoint = coreSampleQuadraticPoint;
+export const sampleEdgePathPoint = coreSampleEdgePathPoint;
 
 const FACTION_COLORS = Object.freeze({
   song_yue: '#1e6e5c',
@@ -57,91 +76,6 @@ const LABEL_ANCHOR_PREFS = Object.freeze({
   yuezhou_water: { ox: -14, side: 'above' },
   linan: { ox: 0, side: 'above' }
 });
-
-/**
- * 计算连接两据点的山水曲径二次贝塞尔控制点（对无向边 A<->B 完全对称不变）
- */
-export function computeEdgeControlPoint(nodeA, nodeB, edge = null) {
-  const midX = (nodeA.x + nodeB.x) / 2;
-  const midY = (nodeA.y + nodeB.y) / 2;
-  if (edge?.curveOffset && (edge.curveOffset.dx || edge.curveOffset.dy)) {
-    return {
-      x: midX + (edge.curveOffset.dx || 0),
-      y: midY + (edge.curveOffset.dy || 0)
-    };
-  }
-  const [first, second] = nodeA.id <= nodeB.id ? [nodeA, nodeB] : [nodeB, nodeA];
-  const dx = second.x - first.x;
-  const dy = second.y - first.y;
-  const len = Math.max(1, Math.hypot(dx, dy));
-  return {
-    x: midX + (-dy / len) * 24,
-    y: midY + (dx / len) * 24
-  };
-}
-
-/**
- * 在二次贝塞尔曲径上采样 t ∈ [0, 1] 的精确坐标
- */
-export function sampleQuadraticPoint(p0, cp, p1, t) {
-  const clamped = Math.max(0, Math.min(1, Number(t) || 0));
-  const mt = 1 - clamped;
-  return {
-    x: mt * mt * p0.x + 2 * mt * clamped * cp.x + clamped * clamped * p1.x,
-    y: mt * mt * p0.y + 2 * mt * clamped * cp.y + clamped * clamped * p1.y
-  };
-}
-
-function buildEdgeSplineAnchorsWorld(nodeA, nodeB, edge = null) {
-  if (edge?.waypoints?.length) {
-    const forward = edge.from === nodeA.id;
-    const mids = (forward ? edge.waypoints : [...edge.waypoints].reverse()).map(([x, y]) => ({ x, y }));
-    return [{ x: nodeA.x, y: nodeA.y }, ...mids, { x: nodeB.x, y: nodeB.y }];
-  }
-  const cp = computeEdgeControlPoint(nodeA, nodeB, edge);
-  return [
-    { x: nodeA.x, y: nodeA.y },
-    sampleQuadraticPoint({ x: nodeA.x, y: nodeA.y }, cp, { x: nodeB.x, y: nodeB.y }, 0.5),
-    { x: nodeB.x, y: nodeB.y }
-  ];
-}
-
-function evalCatmullRom(p0, p1, p2, p3, t) {
-  const t2 = t * t;
-  const t3 = t2 * t;
-  return {
-    x: 0.5 * (
-      (2 * p1.x) +
-      (-p0.x + p2.x) * t +
-      (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-      (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
-    ),
-    y: 0.5 * (
-      (2 * p1.y) +
-      (-p0.y + p2.y) * t +
-      (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-      (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
-    )
-  };
-}
-
-/**
- * 沿贴合山谷/河脉的多折点平滑样条采样 t ∈ [0, 1] 世界坐标（供行脚骑兵微标与古道渲染同源调用）
- */
-export function sampleEdgePathPoint(nodeA, nodeB, edge, t) {
-  const anchors = buildEdgeSplineAnchorsWorld(nodeA, nodeB, edge);
-  const clamped = Math.max(0, Math.min(1, Number(t) || 0));
-  const segCount = anchors.length - 1;
-  if (segCount <= 0) return { x: nodeA.x, y: nodeA.y };
-  const scaled = clamped * segCount;
-  const idx = Math.min(segCount - 1, Math.floor(scaled));
-  const localT = scaled - idx;
-  const p0 = anchors[Math.max(0, idx - 1)];
-  const p1 = anchors[idx];
-  const p2 = anchors[idx + 1];
-  const p3 = anchors[Math.min(anchors.length - 1, idx + 2)];
-  return evalCatmullRom(p0, p1, p2, p3, localT);
-}
 
 /**
  * SPEC-140: 计算连续行脚沿多折点样条曲线的实时世界坐标与骑乘朝向（headingX: 1 朝东 / -1 朝西）
@@ -214,74 +148,17 @@ export function computeContinuousTravelPoint(routeNodes, segments = null, segInd
   };
 }
 
-function rectsOverlap(a, b, pad = 2) {
-  return !(
-    a.boxX + a.boxW + pad <= b.boxX ||
-    b.boxX + b.boxW + pad <= a.boxX ||
-    a.boxY + a.boxH + pad <= b.boxY ||
-    b.boxY + b.boxH + pad <= a.boxY
-  );
-}
-
 /**
- * 确定性 15 节点宋画熟绢题签布局：方位锚定消除碰撞，同时严格约束题签中心距城基 <= 41.5px（杜绝悬空脱锚）
+ * 确定性 15 节点宋画熟绢题签布局：委托共享内核 computeMapLabelLayout，保持锚定方位与防脱锚契约不变
  */
 export function computeMapLabelLayout(nodes, worldToScreenFn, measureTextWidthFn) {
-  const placed = [];
-  const boxH = 20;
-
-  for (const n of nodes) {
-    const pos = worldToScreenFn(n.x, n.y);
-    const labelText = n.displayName || resolveNodeMapName(n);
-    const boxW = Math.max(Math.ceil(measureTextWidthFn(labelText)) + 20, 48);
-    const anchorY = Math.min(20, Math.max(11, n.anchorOffsetY || 15));
-    const pref = LABEL_ANCHOR_PREFS[n.id] || { ox: 0, side: 'below' };
-
-    const buildCandidate = (ox, side, extraY = 0) => {
-      const cy = side === 'above'
-        ? pos.sy - anchorY - 9 - extraY
-        : pos.sy + anchorY + 10 + extraY;
-      const cx = pos.sx + ox;
-      const boxX = Math.round(cx - boxW / 2);
-      const boxY = Math.round(cy - boxH / 2);
-      const anchorDist = Math.hypot((boxX + boxW / 2) - pos.sx, (boxY + boxH / 2) - pos.sy);
-      return {
-        nodeId: n.id,
-        labelText,
-        nodeSx: pos.sx,
-        nodeSy: pos.sy,
-        boxX,
-        boxY,
-        boxW,
-        boxH,
-        textX: Math.round(boxX + boxW / 2),
-        textY: Math.round(boxY + boxH / 2 + 0.5),
-        anchorDist
-      };
-    };
-
-    const candidates = [
-      buildCandidate(pref.ox, pref.side, 0),
-      buildCandidate(0, 'below', 0),
-      buildCandidate(0, 'above', 0),
-      buildCandidate(-16, 'below', 0),
-      buildCandidate(16, 'below', 0),
-      buildCandidate(-16, 'above', 0),
-      buildCandidate(16, 'above', 0),
-      buildCandidate(pref.ox, pref.side === 'above' ? 'below' : 'above', 2)
-    ].filter((c) => c.anchorDist <= 41.5);
-
-    let chosen = candidates[0];
-    for (const cand of candidates) {
-      if (!placed.some((p) => rectsOverlap(cand, p, 2))) {
-        chosen = cand;
-        break;
-      }
-    }
-    placed.push(chosen);
-  }
-
-  return placed;
+  return coreComputeMapLabelLayout(nodes, worldToScreenFn, measureTextWidthFn, {
+    labelAnchorPrefs: LABEL_ANCHOR_PREFS,
+    maxAnchorDist: 41.5,
+    boxH: 20,
+    minBoxW: 48,
+    resolveDisplayName: (n) => n.displayName || resolveNodeMapName(n)
+  });
 }
 
 /**
@@ -404,162 +281,16 @@ export function resolveNodeVisualProfile(
 }
 
 /**
- * 绘制宋画级细笔飞白水陆路径（零 setLineDash、零悬空塑料双轨条、零横切山头蓝管）：
- * - 严格循多折点 waypoints 绕行太行山坳与真实河脉河床
- * - 常态：单缕温润细墨飞白驿径 / 极淡石青水脉细丝，两端留白渐隐入云，绝不喧宾夺主
- * - 选路高亮（onRoute）：泥金柔晕衬底 + 朱砂松烟行军笔迹
+ * 绘制宋画仿古熟绢暖宣八角折角题签 + 松烟墨宋刻楷字（同源委托 song_scroll_map_core.js）
  */
-function drawNaturalSongPathway(ctx, nodeA, nodeB, edge, worldToScreenFn, onRoute) {
-  const isWaterway = edge.terrain === 'river' || edge.terrain === 'marsh';
-  const steps = 32;
-  const trimStart = 0.09;
-  const trimEnd = 0.91;
-
-  const pts = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const t = trimStart + ((trimEnd - trimStart) * i) / steps;
-    const wPt = sampleEdgePathPoint(nodeA, nodeB, edge, t);
-    const sPt = worldToScreenFn(wPt.x, wPt.y);
-    pts.push({ u: i / steps, x: sPt.sx, y: sPt.sy });
-  }
-
+function drawSongSilkNameplate(ctx, lb, opts) {
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  if (onRoute) {
-    // 选路状态：底层泥金暖晕 + 上层朱砂/石青行军墨线（两端自然收尖）
-    for (let i = 0; i < pts.length - 1; i += 1) {
-      const p0 = pts[i];
-      const p1 = pts[i + 1];
-      const taper = Math.sin(Math.PI * ((p0.u + p1.u) * 0.5));
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.strokeStyle = `rgba(214, 174, 96, ${(0.18 + 0.34 * taper).toFixed(2)})`;
-      ctx.lineWidth = 2.4 + 2.6 * taper;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.strokeStyle = isWaterway
-        ? `rgba(42, 98, 112, ${(0.35 + 0.55 * taper).toFixed(2)})`
-        : `rgba(168, 44, 30, ${(0.38 + 0.56 * taper).toFixed(2)})`;
-      ctx.lineWidth = 1.0 + 1.15 * taper;
-      ctx.stroke();
-    }
-  } else if (isWaterway) {
-    // 常态水路：底图已有工笔细勾河岸，仅沿河心轻描一缕极淡石青水脉游丝
-    for (let i = 0; i < pts.length - 1; i += 1) {
-      const p0 = pts[i];
-      const p1 = pts[i + 1];
-      const midU = (p0.u + p1.u) * 0.5;
-      const taper = Math.sin(Math.PI * midU);
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.strokeStyle = `rgba(48, 92, 104, ${(0.06 + 0.22 * taper).toFixed(2)})`;
-      ctx.lineWidth = 0.7 + 0.65 * taper;
-      ctx.stroke();
-    }
-  } else {
-    // 常态陆路：工笔舆图单缕赭墨飞白细山径（随笔压微有粗细呼吸，两端渐隐入绢，彻底废除粗底条与双轨平行线）
-    for (let i = 0; i < pts.length - 1; i += 1) {
-      const p0 = pts[i];
-      const p1 = pts[i + 1];
-      const midU = (p0.u + p1.u) * 0.5;
-      const taper = Math.sin(Math.PI * midU);
-      const brushBreath = 0.85 + 0.2 * Math.sin(midU * Math.PI * 7);
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.strokeStyle = `rgba(82, 62, 38, ${(0.1 + 0.34 * taper).toFixed(2)})`;
-      ctx.lineWidth = (0.75 + 0.65 * taper) * brushBreath;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-function traceSongOctagonPlaque(ctx, x, y, w, h, cut = 4) {
-  const c = Math.min(cut, w * 0.22, h * 0.35);
-  ctx.beginPath();
-  ctx.moveTo(x + c, y);
-  ctx.lineTo(x + w - c, y);
-  ctx.lineTo(x + w, y + c);
-  ctx.lineTo(x + w, y + h - c);
-  ctx.lineTo(x + w - c, y + h);
-  ctx.lineTo(x + c, y + h);
-  ctx.lineTo(x, y + h - c);
-  ctx.lineTo(x, y + c);
-  ctx.closePath();
-}
-
-/**
- * 绘制宋画墨玉熟绢八角折角题签（零左侧彩色提醒竖条、零刺眼亮黄框）
- */
-function drawSongSilkNameplate(ctx, lb, { isSelected, isHovered, isScorched, fogVeil, isVolumeSealed = false }) {
-  ctx.save();
-  if (isVolumeSealed) ctx.globalAlpha = 0.62;
-  else if (fogVeil) ctx.globalAlpha = 0.84;
-
-  if (lb.anchorDist > 26) {
-    ctx.beginPath();
-    ctx.moveTo(lb.nodeSx, lb.nodeSy + 4);
-    ctx.lineTo(lb.boxX + lb.boxW / 2, lb.boxY + lb.boxH / 2);
-    ctx.strokeStyle = isVolumeSealed ? 'rgba(136, 130, 118, 0.24)' : 'rgba(201, 164, 97, 0.38)';
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
-  }
-
-  const grad = ctx.createLinearGradient(lb.boxX, lb.boxY, lb.boxX, lb.boxY + lb.boxH);
-  if (isVolumeSealed) {
-    grad.addColorStop(0, 'rgba(26, 26, 28, 0.78)');
-    grad.addColorStop(1, 'rgba(16, 16, 18, 0.82)');
-  } else if (isSelected || isHovered) {
-    grad.addColorStop(0, 'rgba(42, 31, 21, 0.95)');
-    grad.addColorStop(1, 'rgba(23, 17, 12, 0.96)');
-  } else if (isScorched) {
-    grad.addColorStop(0, 'rgba(34, 24, 20, 0.9)');
-    grad.addColorStop(1, 'rgba(20, 14, 12, 0.92)');
-  } else {
-    grad.addColorStop(0, 'rgba(29, 24, 19, 0.88)');
-    grad.addColorStop(1, 'rgba(18, 15, 12, 0.92)');
-  }
-
-  traceSongOctagonPlaque(ctx, lb.boxX, lb.boxY, lb.boxW, lb.boxH, 4);
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.strokeStyle = isVolumeSealed
-    ? 'rgba(142, 136, 124, 0.38)'
-    : isSelected || isHovered
-      ? 'rgba(218, 180, 108, 0.92)'
-      : isScorched
-        ? 'rgba(166, 94, 72, 0.62)'
-        : 'rgba(201, 164, 97, 0.52)';
-  ctx.lineWidth = isSelected || isHovered ? 1.35 : 0.95;
-  ctx.stroke();
-
-  // 上下极细泥金暗纹托线
-  ctx.beginPath();
-  ctx.moveTo(lb.boxX + 6, lb.boxY + 2.2);
-  ctx.lineTo(lb.boxX + lb.boxW - 6, lb.boxY + 2.2);
-  ctx.moveTo(lb.boxX + 6, lb.boxY + lb.boxH - 2.2);
-  ctx.lineTo(lb.boxX + lb.boxW - 6, lb.boxY + lb.boxH - 2.2);
-  ctx.strokeStyle = isVolumeSealed
-    ? 'rgba(148, 142, 130, 0.16)'
-    : isSelected || isHovered
-      ? 'rgba(226, 189, 118, 0.46)'
-      : 'rgba(201, 164, 97, 0.24)';
-  ctx.lineWidth = 0.65;
-  ctx.stroke();
-
-  ctx.fillStyle = isVolumeSealed ? '#a89f8f' : (fogVeil ? '#d8ceb9' : '#f4ead2');
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(lb.labelText, lb.textX, lb.textY);
+  // 宣纸熟绢暖底 rgba(246, 239, 226, 0.95) + 松烟墨字 #2a231c 由共享内核统一落笔
+  drawSharedSongSilkNameplate(ctx, lb, {
+    ...opts,
+    silkHint: 'rgba(246, 239, 226, 0.95)',
+    inkHint: '#2a231c'
+  });
   ctx.restore();
 }
 
@@ -584,16 +315,16 @@ function drawSealedVolumeCloud(ctx, cx, cy, zoomScale = 1) {
 
 function drawInkCloudFog(ctx, cx, cy) {
   const puffs = [
-    { ox: 0, oy: -4, r: 44, a: 0.44 },
-    { ox: -19, oy: -9, r: 30, a: 0.34 },
-    { ox: 20, oy: -6, r: 32, a: 0.32 },
-    { ox: 5, oy: 10, r: 28, a: 0.28 }
+    { ox: 0, oy: -4, r: 44, a: 0.34 },
+    { ox: -19, oy: -9, r: 30, a: 0.26 },
+    { ox: 20, oy: -6, r: 32, a: 0.24 },
+    { ox: 5, oy: 10, r: 28, a: 0.22 }
   ];
   for (const p of puffs) {
     const grad = ctx.createRadialGradient(cx + p.ox, cy + p.oy, 4, cx + p.ox, cy + p.oy, p.r);
-    grad.addColorStop(0, `rgba(25, 29, 31, ${p.a})`);
-    grad.addColorStop(0.58, `rgba(36, 42, 46, ${p.a * 0.46})`);
-    grad.addColorStop(1, 'rgba(25, 29, 31, 0)');
+    grad.addColorStop(0, `rgba(62, 74, 78, ${p.a})`);
+    grad.addColorStop(0.58, `rgba(92, 106, 108, ${(p.a * 0.46).toFixed(2)})`);
+    grad.addColorStop(1, 'rgba(92, 106, 108, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(cx + p.ox, cy + p.oy, p.r, 0, Math.PI * 2);
@@ -630,15 +361,7 @@ function drawScorchedSmokeAndEmbers(ctx, cx, cy) {
 }
 
 function drawProsperousLanternGlow(ctx, cx, cy, phase) {
-  const intensity = phase === 'night' ? 0.34 : phase === 'dusk' ? 0.24 : 0.12;
-  const g = ctx.createRadialGradient(cx, cy - 4, 5, cx, cy - 4, 34);
-  g.addColorStop(0, `rgba(242, 194, 98, ${intensity})`);
-  g.addColorStop(0.6, `rgba(224, 158, 66, ${intensity * 0.45})`);
-  g.addColorStop(1, 'rgba(224, 158, 66, 0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(cx, cy - 4, 34, 0, Math.PI * 2);
-  ctx.fill();
+  drawWarmLanternGlow(ctx, cx, cy, phase, 34);
 }
 
 function drawPlayerHeadquartersAndRider(ctx, cx, cy, drawW, drawH, zoomScale, atlasReady, isoImg, isoFrames) {
@@ -770,24 +493,21 @@ export class WorldScrollCanvas {
   _minCoverZoom() {
     const w = Math.max(360, this.canvas?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280));
     const h = Math.max(280, this.canvas?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight - 44 : 676));
-    return Math.ceil(Math.max(0.45, w / MAP_DIMENSIONS.width, h / MAP_DIMENSIONS.height) * 1000) / 1000;
+    return computeMinCoverZoom(w, h, MAP_DIMENSIONS.width, MAP_DIMENSIONS.height, 0.45);
+  }
+
+  _minOverviewZoom() {
+    const w = Math.max(360, this.canvas?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280));
+    const h = Math.max(280, this.canvas?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight - 44 : 676));
+    return computeMinOverviewZoom(w, h, MAP_DIMENSIONS.width, MAP_DIMENSIONS.height, 0.28);
   }
 
   _clampCamera() {
     const w = Math.max(360, this.canvas?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1280));
     const h = Math.max(280, this.canvas?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight - 44 : 676));
-    const halfVisW = (w / 2) / this.zoom;
-    const halfVisH = (h / 2) / this.zoom;
-    if (halfVisW * 2 >= MAP_DIMENSIONS.width) {
-      this.camX = MAP_DIMENSIONS.width / 2;
-    } else {
-      this.camX = Math.max(halfVisW, Math.min(MAP_DIMENSIONS.width - halfVisW, this.camX));
-    }
-    if (halfVisH * 2 >= MAP_DIMENSIONS.height) {
-      this.camY = MAP_DIMENSIONS.height / 2;
-    } else {
-      this.camY = Math.max(halfVisH, Math.min(MAP_DIMENSIONS.height - halfVisH, this.camY));
-    }
+    const clamped = clampScrollCamera(this.camX, this.camY, this.zoom, w, h, MAP_DIMENSIONS.width, MAP_DIMENSIONS.height);
+    this.camX = clamped.camX;
+    this.camY = clamped.camY;
   }
 
   _hitTestNode(sx, sy) {
@@ -872,7 +592,7 @@ export class WorldScrollCanvas {
   }
 
   adjustZoom(delta) {
-    const minZ = this._minCoverZoom();
+    const minZ = this._minOverviewZoom();
     this.zoom = Math.max(minZ, Math.min(2.1, Number((this.zoom + delta).toFixed(3))));
     this._clampCamera();
     if (this.lastState) this.render(this.lastState);
@@ -1009,28 +729,18 @@ export class WorldScrollCanvas {
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#e7d9bc';
+    ctx.fillStyle = '#e2d6bc';
     ctx.fillRect(0, 0, w, h);
 
     if (this.mapLoaded) {
       const origin = this.worldToScreen(0, 0);
-      ctx.drawImage(
-        this.mapImg,
-        origin.sx,
-        origin.sy,
-        MAP_DIMENSIONS.width * this.zoom,
-        MAP_DIMENSIONS.height * this.zoom
-      );
+      const drawW = MAP_DIMENSIONS.width * this.zoom;
+      const drawH = MAP_DIMENSIONS.height * this.zoom;
+      ctx.drawImage(this.mapImg, origin.sx, origin.sy, drawW, drawH);
+      drawSongScrollMountBorder(ctx, origin.sx, origin.sy, drawW, drawH, w, h);
     }
 
-    const phaseOverlay = {
-      dawn: 'rgba(232, 198, 146, 0.1)',
-      day: 'rgba(255, 250, 238, 0.02)',
-      dusk: 'rgba(182, 88, 42, 0.2)',
-      night: 'rgba(16, 24, 40, 0.4)'
-    }[gameState.world.phase] || 'transparent';
-    ctx.fillStyle = phaseOverlay;
-    ctx.fillRect(0, 0, w, h);
+    drawPhaseAtmosphereOverlay(ctx, w, h, gameState.world.phase);
 
     // 第一层（L1）：循山谷河脉多折点蜿蜒的细笔赭墨飞白驿径与石青水脉游丝（零 setLineDash）
     for (const e of CORRIDOR_EDGES) {
