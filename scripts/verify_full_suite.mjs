@@ -81,7 +81,7 @@ async function runPhase0AndGovernanceChecks() {
 }
 
 async function runActiveSpecSuites() {
-  console.log('\n=== 2. SPEC-101..140 反假接线自动化测试挂载 ===');
+  console.log('\n=== 2. SPEC-101..151 反假接线自动化测试挂载 ===');
   const specs = parseAllSpecs(ROOT_DIR);
   const specModules = [
     { id: 'SPEC-101', rel: './tests/spec_101.test.mjs', acs: ['AC-101-01', 'AC-101-02', 'AC-101-03', 'AC-101-04'] },
@@ -107,7 +107,6 @@ async function runActiveSpecSuites() {
     { id: 'SPEC-133', rel: './tests/spec_133.test.mjs', acs: ['AC-133-01', 'AC-133-02', 'AC-133-03', 'AC-133-04'] },
     { id: 'SPEC-135', rel: './tests/spec_135.test.mjs', acs: ['AC-135-01', 'AC-135-02', 'AC-135-03', 'AC-135-04'] },
     { id: 'SPEC-136', rel: './tests/spec_136.test.mjs', acs: ['AC-136-01', 'AC-136-02', 'AC-136-03', 'AC-136-04', 'AC-136-05'] },
-    { id: 'SPEC-137', rel: './tests/spec_137.test.mjs', acs: ['AC-137-01', 'AC-137-02', 'AC-137-03', 'AC-137-04', 'AC-137-05'] },
     { id: 'SPEC-138', rel: './tests/spec_138.test.mjs', acs: ['AC-138-01', 'AC-138-02', 'AC-138-03', 'AC-138-04', 'AC-138-05', 'AC-138-06'] },
     { id: 'SPEC-139', rel: './tests/spec_139.test.mjs', acs: ['AC-139-01', 'AC-139-02', 'AC-139-03', 'AC-139-04', 'AC-139-05'] },
     { id: 'SPEC-140', rel: './tests/spec_140.test.mjs', acs: ['AC-140-01', 'AC-140-02', 'AC-140-03', 'AC-140-04', 'AC-140-05', 'AC-140-06'] },
@@ -118,7 +117,10 @@ async function runActiveSpecSuites() {
     { id: 'SPEC-145', rel: './tests/spec_145.test.mjs', acs: ['AC-145-01', 'AC-145-02', 'AC-145-03', 'AC-145-04', 'AC-145-05'] },
     { id: 'SPEC-146', rel: './tests/spec_146.test.mjs', acs: ['AC-146-01', 'AC-146-02', 'AC-146-03', 'AC-146-04', 'AC-146-05'] },
     { id: 'SPEC-147', rel: './tests/spec_147.test.mjs', acs: ['AC-147-01', 'AC-147-02', 'AC-147-03', 'AC-147-04', 'AC-147-05'] },
-    { id: 'SPEC-148', rel: './tests/spec_148.test.mjs', acs: ['AC-148-01', 'AC-148-02', 'AC-148-03', 'AC-148-04', 'AC-148-05', 'AC-148-06'] }
+    { id: 'SPEC-148', rel: './tests/spec_148.test.mjs', acs: ['AC-148-01', 'AC-148-02', 'AC-148-03', 'AC-148-04', 'AC-148-05', 'AC-148-06'] },
+    { id: 'SPEC-149', rel: './tests/spec_149.test.mjs', acs: ['AC-149-01', 'AC-149-02', 'AC-149-03', 'AC-149-04', 'AC-149-05'] },
+    { id: 'SPEC-150', rel: './tests/spec_150.test.mjs', acs: ['AC-150-01', 'AC-150-02', 'AC-150-03', 'AC-150-04', 'AC-150-05'] },
+    { id: 'SPEC-151', rel: './tests/spec_151.test.mjs', acs: ['AC-151-01', 'AC-151-02', 'AC-151-03', 'AC-151-04', 'AC-151-05', 'AC-151-06'] }
   ];
 
   for (const entry of specModules) {

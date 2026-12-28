@@ -215,17 +215,24 @@ import {
   mountEightArtsRadarCanvas,
   renderEightArtsRadarMarkup
 } from './song_radar_chart.js';
-import { renderDuelView, renderSettlementView } from './settlement_and_duel_views.js';
+import {
+  destroySettlementLocalMap,
+  renderDuelView,
+  renderSettlementView,
+  resizeSettlementLocalMap
+} from './settlement_and_duel_views.js';
 import { triggerSkillCutInBanner } from './song_fuda_duel_view.js';
 import { renderTacticalHexView } from './tactical_hex_12x8_view.js';
 import {
   clearBeatTypewriter,
   clearIntroAutoTimer,
+  destroyPrologueLocalMap,
   finishActiveTypewriter,
   renderChronicleStartChoiceModalHtml,
   renderIntroReel,
   renderPrologueStage,
-  renderTitleScroll
+  renderTitleScroll,
+  resizePrologueLocalMap
 } from './prologue_story_view.js';
 import {
   clearTaikouIntroTimer,
@@ -812,6 +819,7 @@ function applyProgressiveHudVisibility() {
   const vis = resolveHudVisibility(effectivePrologue, gameState.careerTier, isDevMode);
 
   document.getElementById('top-plaque')?.classList.toggle('hidden', !vis.showTopPlaque);
+  document.getElementById('btn-advance-phase')?.classList.toggle('hidden', !vis.showAdvancePhaseButton);
   document.getElementById('btn-pouch-toggle')?.classList.toggle('hidden', !vis.showCabinetButton);
   document.getElementById('btn-cabinet-toggle')?.classList.toggle('hidden', !vis.showCabinetButton);
   document.getElementById('stage-dock')?.classList.toggle('hidden', !vis.showStageDock);
@@ -863,10 +871,16 @@ function updateTopPlaque() {
   syncAudioToggleLabel();
 }
 
+function destroyActiveLocalMaps() {
+  destroyPrologueLocalMap();
+  destroySettlementLocalMap();
+}
+
 function switchStage(stageName) {
   clearBeatTypewriter();
   clearIntroAutoTimer();
   clearTaikouIntroTimer();
+  destroyActiveLocalMaps();
   if (stageName !== 'world') {
     const keepPausedRoadTrip = Boolean(activeTravelSession?.paused && (stageName === 'induction' || stageName === 'duel'));
     clearActiveTravelTimer(!keepPausedRoadTrip);
@@ -1481,7 +1495,7 @@ function renderNodeFloatCard(nodeId) {
           <div class="node-dossier-scrim"></div>
           <span class="node-fog-seal">云雾封卷</span>
           <div class="node-dossier-head">
-            <span class="node-faction-chop" style="background:#46423b;">封</span>
+            <span class="node-faction-chop" style="background:#6c7573;">封</span>
             <div class="node-dossier-titles">
               <strong class="node-dossier-title">${escapeHtml(pureName)}</strong>
               ${subAdmin ? `<span class="node-dossier-admin">${escapeHtml(subAdmin)}</span>` : ''}
@@ -2137,6 +2151,7 @@ function renderCurrentStage() {
       },
       enterTangyinSpot: (spotId) => {
         pendingActCommit = null;
+        if (gameState?.prologue) gameState.prologue.currentLocation = spotId;
         const entered = enterTangyinLocation(gameState.prologue, gameState, spotId);
         if (!entered?.ok) {
           playCue('gong_deny');
@@ -2562,9 +2577,6 @@ function renderCurrentStage() {
         const beat = getCurrentBeat(prologueTimeline);
         const picked = (beat?.choices || []).find((c) => c.id === proofId);
         const res = resolveTangyinMarketChoice(gameState.prologue, gameState, 'reason', { proofId, advanceToDusk: false });
-        if (gameState.prologue.taikouSandbox && gameState.ledger) {
-          gameState.ledger.personalPurse = Math.round(((gameState.ledger.personalPurse || 0) + 0.25) * 1000) / 1000;
-        }
         gameState.prologue.activeOutcomes = res.outcomes || [];
         const chosen = selectTimelineChoice(prologueTimeline, proofId, picked?.reply || '', res.summary);
         prologueTimeline = chosen.cursor;
@@ -2585,9 +2597,6 @@ function renderCurrentStage() {
         const won = gameState.activeDuel?.winner === 'player';
         gameState.activeDuel = null;
         const res = resolveTangyinMarketChoice(gameState.prologue, gameState, 'spear', { duelWon: won, advanceToDusk: false });
-        if (gameState.prologue.taikouSandbox && won && gameState.ledger) {
-          gameState.ledger.personalPurse = Math.round(((gameState.ledger.personalPurse || 0) + 0.25) * 1000) / 1000;
-        }
         const aftermathKey = won ? 'market_duel_aftermath_win' : 'market_duel_aftermath_loss';
         gameState.prologue.act = 'scene_active';
         gameState.prologue.activeSceneKey = aftermathKey;
@@ -3457,17 +3466,17 @@ function renderCabinetBody() {
     player.skills = safeSkills;
     body.innerHTML = `
       <div class="lacquer-card">
-        <div style="display:flex;gap:10px;align-items:center;">
-          <div style="width:92px;flex:0 0 92px;">${renderAgeAwarePortraitHtml(player, manifestIndex, 'portrait-img', {
+        <div class="cab-hero-row">
+          <div class="cab-hero-portrait-wrap">${renderAgeAwarePortraitHtml(player, manifestIndex, 'portrait-img', {
             year: gameState.world.year,
             scenarioId: gameState.scenarioId,
             careerTier: gameState.careerTier
           })}</div>
           <div>
-            <strong style="font-size:16px;color:#e4c280;">${escapeHtml(player.name)}</strong>
+            <strong class="cab-hero-name">${escapeHtml(player.name)}</strong>
             <div>身世阶位：${escapeHtml(tierInfo.title)}（功勋 ${gameState.merit || 0}）</div>
             <div>历任差遣：${player.positions.map((p) => escapeHtml(p.postTitle)).join(' / ')}</div>
-            <div style="font-size:11px;color:#cbb895;">结交人物札：${gameState.unlockedCards.size} 席</div>
+            <div class="cab-meta-sub">结交人物札：${gameState.unlockedCards.size} 席</div>
           </div>
         </div>
       </div>
@@ -3477,18 +3486,18 @@ function renderCabinetBody() {
       ${renderCabinetEquipmentAndIconGridHtml(gameState, { compactLimit: 8 })}
 
       <div class="lacquer-card">
-        <div style="color:#e0be7c;font-weight:700;margin-bottom:6px;">青史纪传与秘技整备</div>
+        <div class="cab-card-heading">青史纪传与秘技整备</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="song-btn song-btn-sm" id="btn-cab-deck">整备牌匣</button>
           <button class="song-btn song-btn-sm" id="btn-succ-scroll">展阅《宋史·列传》</button>
-          <button class="song-btn song-btn-gold song-btn-sm" id="btn-cab-compendium">群英宝鉴</button>
+          <button class="song-btn song-btn-celadon song-btn-sm" id="btn-cab-compendium">群英宝鉴</button>
           ${isDevMode ? '<button class="song-btn song-btn-cinnabar song-btn-sm" id="btn-succ-inherit">研发模拟：临终托孤接棒</button>' : ''}
         </div>
       </div>
 
       ${isDevMode ? `
         <div class="lacquer-card">
-          <div style="color:#e0be7c;font-weight:700;margin-bottom:6px;">研发调试：兼领差遣</div>
+          <div class="cab-card-heading">研发调试：兼领差遣</div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;">
             ${SOCIAL_POSITIONS.map((pos) => `<button class="song-btn song-btn-sm" data-cab-pos="${pos}">兼领·${posNames[pos]}</button>`).join('')}
           </div>
@@ -3671,7 +3680,7 @@ function renderCabinetBody() {
     body.innerHTML = `
       <div class="lacquer-card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="color:#e0be7c;">《夷坚志》瓦舍茶坊</strong>
+          <strong class="cab-card-heading" style="margin-bottom:0;">《夷坚志》瓦舍茶坊</strong>
           <button class="song-btn song-btn-sm" id="btn-toggle-hist">
             ${ugc.historyMode === 'teahouse_folklore' ? '瓦舍野史' : '官修正史'}
           </button>
@@ -3684,17 +3693,17 @@ function renderCabinetBody() {
       </div>
 
       <div class="lacquer-card">
-        <div style="color:#e0be7c;font-weight:700;">宋刻话本拓印</div>
+        <div class="cab-card-heading">宋刻话本拓印</div>
         <textarea id="seed-code-box" class="song-textarea" rows="3" placeholder="粘贴同好传抄的宋刻话本码，即可携奇人奇案入卷">${escapeHtml(gameState.lastSeedCode)}</textarea>
         <button class="song-btn song-btn-sm" id="btn-import-seed">载入话本</button>
       </div>
 
       <div class="lacquer-card">
-        <div style="color:#e0be7c;font-weight:700;">粉壁墨迹（${ugc.wallNotes.length} 则）</div>
+        <div class="cab-card-heading">粉壁墨迹（${ugc.wallNotes.length} 则）</div>
         ${ugc.wallNotes.slice(0, 4).map((n) => `
-          <div style="font-size:12px;margin-top:6px;padding-bottom:6px;border-bottom:1px dashed rgba(201,157,83,0.25);">
+          <div class="cab-wall-note">
             <div>「${escapeHtml(n.text)}」</div>
-            <div style="color:#cbb895;margin-top:3px;display:flex;justify-content:space-between;">
+            <div class="cab-wall-meta">
               <span>${escapeHtml(n.authorName)} · 附议 ${n.endorsements}</span>
               <span>
                 <button class="song-btn song-btn-sm" data-endorse="${escapeHtml(n.id)}">附议</button>
@@ -3748,13 +3757,13 @@ function renderCabinetBody() {
     const slots = listSaveSlots();
     body.innerHTML = `
       <div class="lacquer-card">
-        <div style="color:#e0be7c;font-weight:700;margin-bottom:6px;">行囊卷宗簿（五卷）</div>
-        <div style="font-size:12px;color:#cbb895;margin-bottom:8px;">
+        <div class="cab-card-heading">行囊卷宗簿（五卷）</div>
+        <div class="cab-save-slot-list">
           ${slots.map((s) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed rgba(201,157,83,0.2);">
+            <div class="cab-save-slot-row">
               <span><strong>${escapeHtml(s.slotLabel)}</strong>：${s.occupied ? `${escapeHtml(s.summary.heroName)} · ${escapeHtml(s.summary.nodeName)}` : '空卷'}</span>
               <span style="display:flex;gap:4px;">
-                ${s.slotId !== 'auto' ? `<button class="song-btn song-btn-gold song-btn-sm" data-cab-save="${escapeHtml(s.slotId)}">封存</button>` : ''}
+                ${s.slotId !== 'auto' ? `<button class="song-btn song-btn-celadon song-btn-sm" data-cab-save="${escapeHtml(s.slotId)}">封存</button>` : ''}
                 ${s.occupied ? `<button class="song-btn song-btn-sm" data-cab-load="${escapeHtml(s.slotId)}">读取</button>` : ''}
               </span>
             </div>
@@ -3951,6 +3960,10 @@ async function boot() {
     if (activeStage === 'world') {
       worldCanvas.render(gameState);
       if (worldCanvas.selectedNodeId) positionNodeFloatNearNode(worldCanvas.selectedNodeId);
+    } else if (activeStage === 'prologue') {
+      resizePrologueLocalMap();
+    } else if (activeStage === 'settlement') {
+      resizeSettlementLocalMap();
     }
   });
 

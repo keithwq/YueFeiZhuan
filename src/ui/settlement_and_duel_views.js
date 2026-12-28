@@ -41,6 +41,29 @@ import {
   renderSongChoiceRibbonGroupHtml,
   renderSongPlacePlaqueHtml
 } from './song_ui_kit.js';
+import {
+  TANGYIN_BUILDING_TO_LOCAL_ID,
+  TANGYIN_LOCAL_EDGES,
+  TANGYIN_LOCAL_NODES,
+  TANGYIN_MAP_DIMENSIONS,
+  findTangyinLocalPath
+} from '../data/tangyin_local_map.js';
+import { LocalScrollMapCanvas } from './local_scroll_map_canvas.js';
+
+let activeSettlementLocalMap = null;
+
+export function destroySettlementLocalMap() {
+  if (activeSettlementLocalMap) {
+    activeSettlementLocalMap.destroy();
+    activeSettlementLocalMap = null;
+  }
+}
+
+export function resizeSettlementLocalMap() {
+  if (activeSettlementLocalMap && activeSettlementLocalMap.lastViewModel) {
+    activeSettlementLocalMap.frameLocalFocus(activeSettlementLocalMap.currentNodeId);
+  }
+}
 
 function getBuildingSealChar(b) {
   const id = b?.id || '';
@@ -89,9 +112,11 @@ function resolveEntityBuildingSprite(b) {
 function resolveBuildingInteriorBackdrop(b) {
   const id = b?.id || '';
   const name = b?.name || '';
-  if (id === 'tangyin_smithy') return './assets/scenes/scene_ezhou_camp.webp';
-  if (id === 'tangyin_clinic') return './assets/scenes/scene_washe_teahouse.webp';
-  if (id === 'tangyin_tavern') return './assets/scenes/scene_fanlou_pavilion.webp';
+  if (id === 'tangyin_smithy') return './assets/prologue/bg_tangyin_smithy.jpg';
+  if (id === 'tangyin_clinic') return './assets/prologue/bg_tangyin_clinic.jpg';
+  if (id === 'tangyin_tavern') return './assets/prologue/bg_tangyin_tavern.jpg';
+  if (name.includes('私塾') || name.includes('戍楼')) return './assets/prologue/bg_tangyin_academy_gate.jpg';
+  if (name.includes('草堂')) return './assets/prologue/bg_zhoutong_yard_snow.jpg';
   if (id === 'yamen' || id === 'imperial_secret_office' || name.includes('治所') || name.includes('牙帐')) {
     return './assets/scenes/scene_kaifeng_shuaitang.jpg';
   }
@@ -165,7 +190,9 @@ function renderFullInteriorStageHtml({
   choices = [],
   extraAboveSubtitleHtml = '',
   manifestIndex = null,
-  ageContext = {}
+  ageContext = {},
+  interiorKey = '',
+  skipFadeIn = false
 }) {
   const hostChar = activeOccupant || (isPrivateResidence ? playerChar : null);
   const isNpcHost = Boolean(activeOccupant);
@@ -184,7 +211,7 @@ function renderFullInteriorStageHtml({
     : '';
 
   return `
-    <div class="interior-room-shell interior-fullscreen-stage theatrical-stage stage-ink-fade-in">
+    <div class="interior-room-shell interior-fullscreen-stage theatrical-stage ${skipFadeIn ? '' : 'stage-ink-fade-in'}" data-interior-key="${escapeHtml(interiorKey)}">
       <img class="interior-stage-backdrop theatrical-backdrop-img" src="${escapeHtml(backdropSrc)}" alt="${escapeHtml(title)}" />
       <div class="theatrical-vignette"></div>
 
@@ -248,7 +275,7 @@ function renderFullInteriorStageHtml({
   `;
 }
 
-function buildBuildingInteriorChoicesAndStage(building, occupants, gameState, manifestIndex) {
+function buildBuildingInteriorChoicesAndStage(building, occupants, gameState, manifestIndex, skipFadeIn = false) {
   const nodeId = gameState.world.playerLocation.nodeId;
   const playerChar = gameState.roster.characters[gameState.playerId];
   const access = resolveVenueAccessAndHost(gameState, nodeId, building, occupants);
@@ -279,11 +306,14 @@ function buildBuildingInteriorChoicesAndStage(building, occupants, gameState, ma
     greetingText: access.greetingText,
     choices: (access.allowedActions || []).slice(0, 4),
     manifestIndex,
-    ageContext: { year: gameState.world.year, scenarioId: gameState.scenarioId, careerTier: gameState.careerTier }
+    ageContext: { year: gameState.world.year, scenarioId: gameState.scenarioId, careerTier: gameState.careerTier },
+    interiorKey: building.id,
+    skipFadeIn
   });
 }
 
 export function renderSettlementView(container, gameState, manifestIndex, actions, options = {}) {
+  destroySettlementLocalMap();
   const isDevMode = Boolean(options.isDevMode);
   const nodeId = gameState.world.playerLocation.nodeId;
   const node = gameState.world.nodes[nodeId];
@@ -312,11 +342,13 @@ export function renderSettlementView(container, gameState, manifestIndex, action
 
   // 推门入堂：直接切换为全屏宋画室内立绘舞台（一屏一事，绝不叠在城内建筑之上）
   if (openBuilding) {
+    const sameOpen = Boolean(container.querySelector?.(`[data-interior-key="${openBuilding.id}"]`));
     container.innerHTML = buildBuildingInteriorChoicesAndStage(
       openBuilding,
       presence.byBuilding[openBuilding.id] || [],
       gameState,
-      manifestIndex
+      manifestIndex,
+      sameOpen
     );
     attachSilkFallbackHandlers(container);
     bindSettlementActions(container, gameState, manifestIndex, actions, options);
@@ -460,6 +492,332 @@ export function renderSettlementView(container, gameState, manifestIndex, action
     : (CITY_PLAZA_SLOTS.find((s) => !usedKeys.has(s.key)) || CITY_PLAZA_SLOTS[6]);
   const chronSummary = getChronicleStatusSummary(gameState);
 
+  const gateBounceHtml = gameState.gateBouncePrompt ? (() => {
+    const bp = gameState.gateBouncePrompt;
+    const guard = bp.access?.hostActor || null;
+    const bounceActs = (bp.access?.allowedActions || []).slice(0, 2);
+    return `
+      <div class="gate-bounce-overlay" role="dialog" aria-label="${escapeHtml(bp.access?.bounceTitle || '门前挡驾')}">
+        <div class="gate-bounce-stage">
+          ${guard ? `
+            <div class="gate-bounce-actor">
+              ${renderAgeAwarePortraitHtml(guard, manifestIndex, 'actor-portrait-img', {
+                year: gameState.world.year,
+                scenarioId: gameState.scenarioId,
+                careerTier: gameState.careerTier
+              })}
+            </div>
+          ` : ''}
+          <div class="gate-bounce-card">
+            <div class="gate-bounce-head">
+              <span class="gate-bounce-seal">止</span>
+              <div class="gate-bounce-titles">
+                <strong>${escapeHtml(bp.access?.bounceTitle || `${bp.building?.name || '重地'}门前挡驾`)}</strong>
+                <span>${escapeHtml(guard?.name || '值守门卫')} · ${escapeHtml(bp.access?.badgeText || '挡驾禁入')}</span>
+              </div>
+            </div>
+            <p class="gate-bounce-quote">${escapeHtml(bp.access?.greetingText || '此地重门深锁，闲人不得擅入！')}</p>
+            <div class="gate-bounce-actions">
+              ${bounceActs.map((a) => `
+                <button type="button" class="song-btn song-btn-gold song-btn-sm" ${a.attrs || ''}>${escapeHtml(a.intentTitle)}</button>
+              `).join('')}
+              <button type="button" class="song-btn song-btn-cinnabar song-btn-sm" data-act="dismiss-gate-bounce">退回街市</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  })() : '';
+
+  const commissionDrawerHtml = showCommissionDrawer ? `
+    <aside class="city-commission-drawer" aria-label="在身军令与本城差遣">
+      <div class="drawer-head">
+        <strong>军令与差遣 · 功勋 ${gameState.merit || 0}</strong>
+        <button class="song-btn song-btn-sm" data-act="toggle-commissions">合卷</button>
+      </div>
+      <div class="drawer-scroll-body">
+        ${activeCommissionRecords.length > 0 ? activeCommissionRecords.map((rec) => {
+          const def = allCases.find((c) => c.id === rec.caseId);
+          if (!def) return '';
+          const daysLeft = Math.max(0, rec.deadlineDay - (gameState.world.totalDaysElapsed || 0));
+          const issuerName = NODE_MAP[rec.issuerNodeId]?.name || rec.issuerNodeId;
+
+          if (rec.status === 'ready_to_report') {
+            const atIssuer = rec.issuerNodeId === nodeId;
+            return `
+              <div class="dark-case-card ready">
+                <div class="dark-case-head">
+                  <strong>${escapeHtml(def.title)}</strong>
+                  <span class="city-affinity-pill">待复命</span>
+                </div>
+                <div class="dark-case-sub">已办妥「${escapeHtml(rec.resolvedPathTitle)}」，请归 ${escapeHtml(issuerName)} 治所复命。</div>
+                ${atIssuer
+                  ? `<button class="song-btn song-btn-celadon song-btn-sm" data-act="report-commission" data-cid="${escapeHtml(rec.caseId)}">当堂复命交差</button>`
+                  : `<button class="song-btn song-btn-gold song-btn-sm" data-act="focus-map-node" data-target="${escapeHtml(rec.issuerNodeId)}">展图归返${escapeHtml(issuerName)}</button>`}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="dark-case-card active">
+              <div class="dark-case-head">
+                <strong>${escapeHtml(def.title)}</strong>
+                <span class="city-affinity-pill">余 ${daysLeft} 日</span>
+              </div>
+              <div class="dark-case-sub">${escapeHtml(def.summary)}</div>
+              <div class="dark-case-paths">
+                ${def.paths.map((path) => {
+                  const zhSkill = SKILL_LABEL_ZH[path.skillKey] || path.skillKey;
+                  const reqNode = path.targetNodeId || def.nodeId;
+                  const reqNodeName = NODE_MAP[reqNode]?.name || reqNode;
+                  const isAtTarget = reqNode === nodeId;
+                  return isAtTarget
+                    ? `
+                      <button class="song-btn song-btn-cinnabar song-btn-sm case-path-btn" data-act="exec-commission-path" data-cid="${escapeHtml(def.id)}" data-pid="${escapeHtml(path.id)}">
+                        <span>当场施策：${escapeHtml(path.title)}（${escapeHtml(zhSkill)} ${path.minSkill}）</span>
+                      </button>
+                    `
+                    : `
+                      <button class="song-btn song-btn-sm case-path-btn" data-act="focus-map-node" data-target="${escapeHtml(reqNode)}">
+                        <span>赴 ${escapeHtml(reqNodeName)} · ${escapeHtml(path.title)}</span>
+                      </button>
+                    `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="interior-empty-note">怀中尚无在身军令，可揭取下方本府差遣。</div>`}
+
+        ${localAvailableCases.length > 0 ? `
+          <div class="interior-section-label">本府待领差遣</div>
+          ${localAvailableCases.map((c) => `
+            <div class="dark-case-card">
+              <div class="dark-case-head">
+                <strong>${escapeHtml(c.title)}</strong>
+                <span class="city-affinity-pill">限 ${c.deadlineDays || 20} 日</span>
+              </div>
+              <div class="dark-case-sub">${escapeHtml(c.summary)}</div>
+              <button class="song-btn song-btn-gold song-btn-sm" data-act="commission-case" data-cid="${escapeHtml(c.id)}">领受差遣文书</button>
+            </div>
+          `).join('')}
+        ` : ''}
+      </div>
+    </aside>
+  ` : '';
+
+  // SPEC-150: 大地图重返汤阴（非焦土态）100% 复用与序章同源的 LocalScrollMapCanvas 局部小舆图
+  const useTangyinLocalMap = Boolean(
+    nodeId === 'xiangzhou' &&
+    node.prosperity !== 'scorched' &&
+    (gameState.scenarioId === '1126_jingkang' || nodeDef?.cultureTemplate === 'tangyin_hometown')
+  );
+
+  if (useTangyinLocalMap) {
+    const defaultWhisper = `重返故里${pureNodeName}（${PHASE_LABELS[phase]}）：拖拽平移、滚轮缩放，轻点七处院落沿村道步入，或点北道官道出镇归大舆图。`;
+    const localNodeStates = {};
+    const bldgByLocalId = {};
+    const upgradeSet = new Set(gameState.storyFlags?.tangyinLegacy?.upgrades || gameState.prologue?.villageUpgrades || []);
+
+    for (const b of presence.buildings || []) {
+      const lid = TANGYIN_BUILDING_TO_LOCAL_ID[b.id];
+      if (!lid) continue;
+      bldgByLocalId[lid] = b;
+      const occs = presence.byBuilding[b.id] || [];
+      const venuePreview = resolveVenueAccessAndHost(gameState, nodeId, b, occs);
+      const isGateBlocked = venuePreview.entryBehavior !== 'enter_interior';
+      const hasWarmCue = Boolean(occs.length > 0 || venuePreview.hasStoryPresenceCue);
+      localNodeStates[lid] = {
+        displayName: b.name,
+        seal: getBuildingSealChar(b),
+        role: (b.isOpenNow && !isGateBlocked && hasWarmCue) ? 'optional' : 'quiet',
+        isOpenNow: Boolean(b.isOpenNow),
+        isGateLocked: Boolean(b.isOpenNow && isGateBlocked),
+        hasPeople: Boolean(b.isOpenNow && !isGateBlocked && hasWarmCue),
+        upgraded: (lid === 'market' && upgradeSet.has('market_scale_shed')) || (lid === 'tavern' && upgradeSet.has('village_watch_porridge')),
+        note: !b.isOpenNow
+          ? '门扉落锁 · 歇业打烊'
+          : (isGateBlocked ? `${venuePreview.badgeText || '门禁森严'} · 叩门问询` : (venuePreview.hostActor?.name ? `${venuePreview.hostActor.name}在堂 · 推门入内` : `${b.role || '汤阴设施'} · 推门入内`))
+      };
+    }
+
+    localNodeStates.cottage = {
+      displayName: residence.title.split('（')[0] || '岳家茅舍',
+      seal: '宿',
+      role: 'optional',
+      isOpenNow: true,
+      hasPeople: true,
+      upgraded: upgradeSet.has('cottage_hearth'),
+      note: `气力 ${gameState.stamina}/100 · 歇宿、整备武谱与亲随营帐`
+    };
+    localNodeStates.north_road_exit = {
+      displayName: '北道官道',
+      seal: '行',
+      role: 'quiet',
+      isOpenNow: true,
+      isWorldExit: true,
+      note: '出镇踏上磁相北道，归返《千里江山》大舆图'
+    };
+
+    const currentLocalId = gameState._tangyinLocalNodeId || 'north_road_exit';
+
+    container.innerHTML = `
+      <div class="tangyin-local-map-stage tangyin-settlement-map-stage phase-${escapeHtml(phase)}" data-phase="${escapeHtml(phase)}" data-tangyin-local-map="1">
+        <canvas class="tangyin-local-map-canvas" id="settlement-local-map-canvas" aria-label="${escapeHtml(pureNodeName)}局部小舆图"></canvas>
+        <div class="tangyin-local-map-controls" aria-label="汤阴小舆图镜头控制">
+          <button type="button" class="world-lens-btn" id="btn-settle-local-zoom-in" title="放大汤阴舆图">放大</button>
+          <span class="world-lens-sep" aria-hidden="true"></span>
+          <button type="button" class="world-lens-btn" id="btn-settle-local-zoom-out" title="缩小汤阴舆图">缩小</button>
+          <span class="world-lens-sep" aria-hidden="true"></span>
+          <button type="button" class="world-lens-btn" id="btn-settle-local-center" title="居中全览汤阴">全览</button>
+        </div>
+
+        ${renderSongPlacePlaqueHtml({
+          seal: entryLabels.dockLabel[0] || '城',
+          title: pureNodeName,
+          badge: `${adminTitle} · ${PHASE_LABELS[phase]}`,
+          note: poeticNote,
+          extraClass: 'settlement-hero-banner'
+        })}
+
+        ${chronSummary ? `
+          <div class="vol-chronicle-strip" aria-label="本传卷章态势">
+            <span class="vol-strip-seal">${escapeHtml(chronSummary.volumeShortTitle)}</span>
+            <span class="vol-strip-stage">${escapeHtml(chronSummary.stageShortLabel)}</span>
+            <span class="vol-strip-sep" aria-hidden="true">·</span>
+            <span class="vol-strip-metric ${chronSummary.jinPressure >= 65 ? 'is-urgent' : ''}">金骑压力 ${chronSummary.jinPressure}</span>
+            ${chronSummary.outskirtsActive ? `
+              <span class="vol-strip-sep" aria-hidden="true">·</span>
+              <span class="vol-strip-metric ${chronSummary.outskirtsRationDays <= 3 ? 'is-urgent' : ''}">城外弟兄余粮 ${chronSummary.outskirtsRationDays}日</span>
+            ` : ''}
+            ${chronSummary.monthlyCouncilDue ? `
+              <button type="button" class="vol-strip-action" data-act="open-monthly-council">朔日大帐评定</button>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="city-top-actions">
+          ${totalCommissionBadge > 0 ? `
+            <button class="song-btn song-btn-gold song-btn-sm" data-act="toggle-commissions">
+              军令差遣 · ${totalCommissionBadge}
+            </button>
+          ` : ''}
+          <button class="song-btn song-btn-cinnabar song-btn-sm" data-act="back-world">出城行脚</button>
+        </div>
+
+        ${isDevMode ? `
+          <div class="city-dev-bar">
+            <button class="song-btn song-btn-sm" data-dev-act="dev-prosperity">切换兴衰</button>
+            <button class="song-btn song-btn-sm" data-dev-act="dev-duel">直通对决</button>
+            <button class="song-btn song-btn-sm" data-dev-act="dev-battle">直通战棋</button>
+          </div>
+        ` : ''}
+
+        <nav class="tangyin-map-a11y-list sr-only" aria-label="汤阴镇内设施快捷入口">
+          ${(presence.buildings || []).map((b) => `
+            <button type="button" data-act="visit-bldg" data-bldg="${escapeHtml(b.id)}" ${b.isOpenNow ? '' : 'disabled'}>${escapeHtml(b.name)}</button>
+          `).join('')}
+          <button type="button" data-act="toggle-residence">${escapeHtml(residence.title.split('（')[0] || '岳家茅舍')}</button>
+          <button type="button" data-act="back-world">北道官道</button>
+        </nav>
+
+        ${gateBounceHtml}
+        ${commissionDrawerHtml}
+
+        <div class="tangyin-map-hover-pill hidden" id="settlement-local-hover-pill" aria-live="polite">
+          <span class="tangyin-map-hover-text" id="settlement-local-whisper-text">${escapeHtml(defaultWhisper)}</span>
+        </div>
+      </div>
+    `;
+
+    attachSilkFallbackHandlers(container);
+    const hoverPillEl = container.querySelector('#settlement-local-hover-pill');
+    const whisperEl = container.querySelector('#settlement-local-whisper-text');
+    const localCanvasEl = container.querySelector('#settlement-local-map-canvas');
+    if (localCanvasEl) {
+      activeSettlementLocalMap = new LocalScrollMapCanvas(localCanvasEl, {
+        mapDimensions: TANGYIN_MAP_DIMENSIONS,
+        mapImageSrc: './assets/map/tangyin_town_map_hd.jpg',
+        nodes: TANGYIN_LOCAL_NODES,
+        edges: TANGYIN_LOCAL_EDGES,
+        findPathFn: findTangyinLocalPath,
+        onHoverNode: (hoveredLocalId) => {
+          if (!whisperEl || !hoverPillEl) return;
+          const st = hoveredLocalId ? localNodeStates[hoveredLocalId] : null;
+          if (st) {
+            whisperEl.textContent = `${st.displayName} — ${st.note}`;
+            hoverPillEl.classList.remove('hidden');
+          } else {
+            whisperEl.textContent = defaultWhisper;
+            hoverPillEl.classList.add('hidden');
+          }
+        },
+        onActivateNode: (arrivedLocalId) => {
+          gameState._tangyinLocalNodeId = arrivedLocalId;
+          if (arrivedLocalId === 'north_road_exit') {
+            actions.switchStage?.('world');
+            return;
+          }
+          if (arrivedLocalId === 'cottage') {
+            gameState.openResidenceSheet = true;
+            gameState.openBuildingId = null;
+            gameState.openCommissionDrawer = false;
+            renderSettlementView(container, gameState, manifestIndex, actions, options);
+            return;
+          }
+          const targetBldg = bldgByLocalId[arrivedLocalId];
+          if (!targetBldg) return;
+          if (!targetBldg.isOpenNow) {
+            if (whisperEl && hoverPillEl) {
+              whisperEl.textContent = `${targetBldg.name}入夜已门扉落锁，明日天明再来罢。`;
+              hoverPillEl.classList.remove('hidden');
+            }
+            return;
+          }
+          gameState.openResidenceSheet = false;
+          gameState.openCommissionDrawer = false;
+          gameState.selectedInteriorOccupantId = null;
+          actions.visitBuilding?.(targetBldg.id);
+        },
+        onDismiss: () => {
+          if (gameState.openCommissionDrawer) {
+            gameState.openCommissionDrawer = false;
+            renderSettlementView(container, gameState, manifestIndex, actions, options);
+            return;
+          }
+          if (whisperEl && hoverPillEl) {
+            whisperEl.textContent = defaultWhisper;
+            hoverPillEl.classList.add('hidden');
+          }
+        }
+      });
+      activeSettlementLocalMap.currentNodeId = currentLocalId;
+      activeSettlementLocalMap.lastViewModel = {
+        phase,
+        currentNodeId: currentLocalId,
+        visibleNodeIds: TANGYIN_LOCAL_NODES.map((n) => n.id),
+        nodeStates: localNodeStates
+      };
+      activeSettlementLocalMap.frameLocalFocus(currentLocalId);
+      activeSettlementLocalMap.render(activeSettlementLocalMap.lastViewModel);
+
+      container.querySelector('#btn-settle-local-zoom-in')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeSettlementLocalMap?.adjustZoom(0.16);
+      });
+      container.querySelector('#btn-settle-local-zoom-out')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeSettlementLocalMap?.adjustZoom(-0.16);
+      });
+      container.querySelector('#btn-settle-local-center')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeSettlementLocalMap?.frameLocalFocus();
+      });
+    }
+
+    bindSettlementActions(container, gameState, manifestIndex, actions, options);
+    return;
+  }
+
   container.innerHTML = `
     <div class="city-panorama-stage phase-${escapeHtml(phase)}" data-phase="${escapeHtml(phase)}">
       <img class="city-panorama-bg" src="./assets/city/bg_song_city_panorama.jpg" alt="${escapeHtml(node.name)}城内全景" />
@@ -571,118 +929,8 @@ export function renderSettlementView(container, gameState, manifestIndex, action
         </button>
       </div>
 
-      ${gameState.gateBouncePrompt ? (() => {
-        const bp = gameState.gateBouncePrompt;
-        const guard = bp.access?.hostActor || null;
-        const bounceActs = (bp.access?.allowedActions || []).slice(0, 2);
-        return `
-          <div class="gate-bounce-overlay" role="dialog" aria-label="${escapeHtml(bp.access?.bounceTitle || '门前挡驾')}">
-            <div class="gate-bounce-stage">
-              ${guard ? `
-                <div class="gate-bounce-actor">
-                  ${renderAgeAwarePortraitHtml(guard, manifestIndex, 'actor-portrait-img', {
-                    year: gameState.world.year,
-                    scenarioId: gameState.scenarioId,
-                    careerTier: gameState.careerTier
-                  })}
-                </div>
-              ` : ''}
-              <div class="gate-bounce-card">
-                <div class="gate-bounce-head">
-                  <span class="gate-bounce-seal">止</span>
-                  <div class="gate-bounce-titles">
-                    <strong>${escapeHtml(bp.access?.bounceTitle || `${bp.building?.name || '重地'}门前挡驾`)}</strong>
-                    <span>${escapeHtml(guard?.name || '值守门卫')} · ${escapeHtml(bp.access?.badgeText || '挡驾禁入')}</span>
-                  </div>
-                </div>
-                <p class="gate-bounce-quote">${escapeHtml(bp.access?.greetingText || '此地重门深锁，闲人不得擅入！')}</p>
-                <div class="gate-bounce-actions">
-                  ${bounceActs.map((a) => `
-                    <button type="button" class="song-btn song-btn-gold song-btn-sm" ${a.attrs || ''}>${escapeHtml(a.intentTitle)}</button>
-                  `).join('')}
-                  <button type="button" class="song-btn song-btn-cinnabar song-btn-sm" data-act="dismiss-gate-bounce">退回街市</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      })() : ''}
-
-      ${showCommissionDrawer ? `
-        <aside class="city-commission-drawer" aria-label="在身军令与本城差遣">
-          <div class="drawer-head">
-            <strong>军令与差遣 · 功勋 ${gameState.merit || 0}</strong>
-            <button class="song-btn song-btn-sm" data-act="toggle-commissions">合卷</button>
-          </div>
-          <div class="drawer-scroll-body">
-            ${activeCommissionRecords.length > 0 ? activeCommissionRecords.map((rec) => {
-              const def = allCases.find((c) => c.id === rec.caseId);
-              if (!def) return '';
-              const daysLeft = Math.max(0, rec.deadlineDay - (gameState.world.totalDaysElapsed || 0));
-              const issuerName = NODE_MAP[rec.issuerNodeId]?.name || rec.issuerNodeId;
-
-              if (rec.status === 'ready_to_report') {
-                const atIssuer = rec.issuerNodeId === nodeId;
-                return `
-                  <div class="dark-case-card ready">
-                    <div class="dark-case-head">
-                      <strong>${escapeHtml(def.title)}</strong>
-                      <span class="city-affinity-pill">待复命</span>
-                    </div>
-                    <div class="dark-case-sub">已办妥「${escapeHtml(rec.resolvedPathTitle)}」，请归 ${escapeHtml(issuerName)} 治所复命。</div>
-                    ${atIssuer
-                      ? `<button class="song-btn song-btn-celadon song-btn-sm" data-act="report-commission" data-cid="${escapeHtml(rec.caseId)}">当堂复命交差</button>`
-                      : `<button class="song-btn song-btn-gold song-btn-sm" data-act="focus-map-node" data-target="${escapeHtml(rec.issuerNodeId)}">展图归返${escapeHtml(issuerName)}</button>`}
-                  </div>
-                `;
-              }
-
-              return `
-                <div class="dark-case-card active">
-                  <div class="dark-case-head">
-                    <strong>${escapeHtml(def.title)}</strong>
-                    <span class="city-affinity-pill">余 ${daysLeft} 日</span>
-                  </div>
-                  <div class="dark-case-sub">${escapeHtml(def.summary)}</div>
-                  <div class="dark-case-paths">
-                    ${def.paths.map((path) => {
-                      const zhSkill = SKILL_LABEL_ZH[path.skillKey] || path.skillKey;
-                      const reqNode = path.targetNodeId || def.nodeId;
-                      const reqNodeName = NODE_MAP[reqNode]?.name || reqNode;
-                      const isAtTarget = reqNode === nodeId;
-                      return isAtTarget
-                        ? `
-                          <button class="song-btn song-btn-cinnabar song-btn-sm case-path-btn" data-act="exec-commission-path" data-cid="${escapeHtml(def.id)}" data-pid="${escapeHtml(path.id)}">
-                            <span>当场施策：${escapeHtml(path.title)}（${escapeHtml(zhSkill)} ${path.minSkill}）</span>
-                          </button>
-                        `
-                        : `
-                          <button class="song-btn song-btn-sm case-path-btn" data-act="focus-map-node" data-target="${escapeHtml(reqNode)}">
-                            <span>赴 ${escapeHtml(reqNodeName)} · ${escapeHtml(path.title)}</span>
-                          </button>
-                        `;
-                    }).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('') : `<div class="interior-empty-note">怀中尚无在身军令，可揭取下方本府差遣。</div>`}
-
-            ${localAvailableCases.length > 0 ? `
-              <div class="interior-section-label">本府待领差遣</div>
-              ${localAvailableCases.map((c) => `
-                <div class="dark-case-card">
-                  <div class="dark-case-head">
-                    <strong>${escapeHtml(c.title)}</strong>
-                    <span class="city-affinity-pill">限 ${c.deadlineDays || 20} 日</span>
-                  </div>
-                  <div class="dark-case-sub">${escapeHtml(c.summary)}</div>
-                  <button class="song-btn song-btn-gold song-btn-sm" data-act="commission-case" data-cid="${escapeHtml(c.id)}">领受差遣文书</button>
-                </div>
-              `).join('')}
-            ` : ''}
-          </div>
-        </aside>
-      ` : ''}
+      ${gateBounceHtml}
+      ${commissionDrawerHtml}
     </div>
   `;
 
