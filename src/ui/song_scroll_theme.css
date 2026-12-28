@@ -5984,11 +5984,23 @@ body[data-stage="duel"] .chronicle-toast {
   filter: saturate(0.74) brightness(0.86) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
 }
 
-.tangyin-spot-pin.spot-cottage { left: 20%; top: 40%; }
-.tangyin-spot-pin.spot-village-gate { left: 32%; top: 63%; }
-.tangyin-spot-pin.spot-zhoutong { left: 80%; top: 39%; }
-.tangyin-spot-pin.spot-market { left: 68%; top: 63%; }
-.tangyin-spot-pin.spot-city-gate { left: 50%; top: 31%; }
+.tangyin-spot-pin.spot-cottage { left: 16%; top: 34%; }
+.tangyin-spot-pin.spot-village-gate { left: 20%; top: 66%; }
+.tangyin-spot-pin.spot-zhoutong { left: 84%; top: 34%; }
+.tangyin-spot-pin.spot-smithy { left: 34%; top: 47%; }
+.tangyin-spot-pin.spot-clinic { left: 66%; top: 47%; }
+.tangyin-spot-pin.spot-tavern { left: 20%; top: 66%; }
+.tangyin-spot-pin.spot-market { left: 78%; top: 66%; }
+.tangyin-spot-pin.spot-city-gate { left: 50%; top: 23%; }
+
+.tangyin-spot-pin.is-closed-night {
+  opacity: 0.48;
+  filter: saturate(0.45) brightness(0.76);
+}
+
+.tangyin-spot-pin.is-closed-night:hover {
+  opacity: 0.72;
+}
 
 .chronicle-entry-modal-body {
   display: flex;

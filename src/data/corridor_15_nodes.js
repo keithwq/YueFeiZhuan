@@ -155,6 +155,14 @@ export const REGIONAL_CULTURE_TEMPLATES = Object.freeze({
       { id: 'yijian_teahouse', name: '勾栏瓦舍茶坊', role: '粉壁题墨、夷坚志说书与市井风声', openPhases: ['dawn', 'day', 'dusk', 'night'] }
     ]
   },
+  tangyin_hometown: {
+    label: '河北西路汤阴故里',
+    slots: [
+      { id: 'tangyin_smithy', name: '打铁兵器作', role: '锻铁打刃、淬炼随身枪锋与护甲', openPhases: ['dawn', 'day', 'dusk'] },
+      { id: 'tangyin_clinic', name: '杏林药铺', role: '炮制草药、习医购药与跌打调理', openPhases: ['dawn', 'day', 'dusk'] },
+      { id: 'tangyin_tavern', name: '村口老酒肆', role: '温酒结交、打听河朔军情与夜灯小酌', openPhases: ['dawn', 'day', 'dusk', 'night'] }
+    ]
+  },
   northern_jurchen: {
     label: '女真北方带',
     slots: [
@@ -253,17 +261,25 @@ export const CORRIDOR_15_NODES = Object.freeze([
   },
   {
     id: 'xiangzhou',
-    mapName: '相州',
-    name: '相州',
-    adminTitle: '河北西路汤阴',
+    mapName: '汤阴',
+    name: '汤阴',
+    adminTitle: '河北西路相州',
+    adminTitleByScenario: {
+      '1126_jingkang': '河北西路相州',
+      '1134_shaoxing': '金占相州汤阴'
+    },
     region: '中原两京轴',
     nodeType: 'prefecture',
-    culture: 'central_plains_jin',
-    maxBuildings: 4,
+    culture: 'tangyin_hometown',
+    cultureByScenario: {
+      '1126_jingkang': 'tangyin_hometown',
+      '1134_shaoxing': 'central_plains_jin'
+    },
+    maxBuildings: 6,
     x: 1060,
     y: 565,
     poeticNoteByScenario: {
-      '1126_jingkang': '朔风凛冽，河北烽火连天，乡勇登陴守御待援'
+      '1126_jingkang': '汤阴霜晨炊烟袅袅，铁匠药铺与周同草堂犹存故里烟火，北望漳河烽警日紧'
     },
     initialByScenario: {
       '1126_jingkang': { faction: 'song_court', prosperity: 'military_colony', troops: 6500, governorId: 'wang_yan' },
@@ -609,6 +625,14 @@ export function resolveNodeBuildings(nodeId, prosperityState, phaseOfDay = 'day'
       passSlots[0],
       UNIVERSAL_BASE_BUILDINGS[1],
       UNIVERSAL_BASE_BUILDINGS[2]
+    ];
+  } else if (activeCulture === 'tangyin_hometown') {
+    const hometownSlots = REGIONAL_CULTURE_TEMPLATES.tangyin_hometown?.slots || [];
+    pool = [
+      { id: 'yamen', name: '永和私塾 · 戍楼', role: '读《左氏春秋》、戍楼巡哨与相州军务', openPhases: ['dawn', 'day', 'dusk'] },
+      { id: 'barracks', name: '周同草堂', role: '寒梅演武、同门喂招与相州校场切磋', openPhases: ['dawn', 'day', 'dusk'] },
+      { id: 'market_ward', name: '汤阴米行', role: '粮行盘账、茶酒百货与乡市货殖', openPhases: ['dawn', 'day', 'dusk'] },
+      ...hometownSlots
     ];
   } else {
     pool = [...UNIVERSAL_BASE_BUILDINGS];

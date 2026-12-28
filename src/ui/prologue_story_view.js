@@ -425,28 +425,40 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
     ? 'snow_frost'
     : (phase === 'dusk' ? 'dusk_embers' : (phase === 'day' ? 'day_warm' : 'snow_frost'));
 
-  const dayNum = Number(gameState.world?.day) || 1;
-  const dayLabel = dayNum >= 4 ? '十一月初四' : '十一月初一';
+  const dayNum = Math.max(1, Number(gameState.world?.day) || 1);
+  const zhDays = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+    '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+    '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+  const dayLabel = p.taikouSandbox
+    ? `十一月${zhDays[Math.min(30, dayNum)] || `${dayNum}日`}`
+    : (dayNum >= 4 ? '十一月初四' : '十一月初一');
+  const placeTitle = p.taikouSandbox ? '汤阴' : '相州汤阴';
   const phasePlateMeta = {
-    dawn: { seal: '晨曦', sub: `靖康元年 ${dayLabel} · 晨曦`, title: '相州汤阴' },
-    day: { seal: '午时', sub: `靖康元年 ${dayLabel} · 午时`, title: '相州汤阴' },
-    dusk: { seal: '暮色', sub: `靖康元年 ${dayLabel} · 暮色`, title: '相州汤阴' },
-    night: { seal: '子夜', sub: `靖康元年 ${dayLabel} · 子夜`, title: '相州汤阴' }
+    dawn: { seal: '晨曦', sub: `靖康元年 ${dayLabel} · 晨曦`, title: placeTitle },
+    day: { seal: '午时', sub: `靖康元年 ${dayLabel} · 午时`, title: placeTitle },
+    dusk: { seal: '暮色', sub: `靖康元年 ${dayLabel} · 暮色`, title: placeTitle },
+    night: { seal: '子夜', sub: `靖康元年 ${dayLabel} · 子夜`, title: placeTitle }
   }[phase] || LOCATION_PLATES.tangyin_hub;
 
-  const selfHint = f.spearEntrusted && f.edictRead
-    ? '雪夜风紧，背枪看过募兵榜——茅舍豆灯未熄，该回去亲口禀明慈母了。'
-    : f.spearEntrusted
-      ? '周老先生已将随身白蜡木枪郑重托付于我。残阳压城，相州土城门外似有驿卒贴榜。'
-      : f.deliveredSalt && f.talkedRefugees
-        ? '真定失守的惨讯就在村口哭喊，想起三日前周老先生说「另有话与我说」，须速再去草堂一趟。'
-        : f.deliveredSalt
-          ? '转眼三日过去，今晨北风格外刺骨，村口老枯树下忽然聚起许多衣衫褴褛的外乡人。'
-          : f.zhouTongCleared && f.marketResolved
-            ? '炊烟渐起，粗盐老姜都换足了——天色不早，先提回岳家茅舍交与娘亲罢。'
-            : f.zhouTongCleared
-              ? '周老先生嘱我细细温习三势，日头正高，先去汤阴集市替娘挑米换些盐姜。'
-              : '腰间系着母亲给的三百文铜钱，先赴周老先生草堂练枪罢，路过村口顺道看看牛皋。';
+  const selfHint = p.taikouSandbox
+    ? (phase === 'night'
+      ? '子夜霜深，米行、铁匠作、药铺、草堂与私塾均已掩门歇业；可往村口老酒肆听河朔风声，或回岳家茅舍饮热姜汤安歇至次日晨曦。'
+      : f.edictRead
+        ? '募兵皇榜既已揭阅，快回岳家茅舍向慈母辞行刺字，踏上万里山河。'
+        : `汤阴七处町屋各司其职（已历第 ${dayNum} 日）：习枪、打铁、炮药、盘账、读经、把酒皆推一时辰，一步一印攒足根基。`)
+    : (f.spearEntrusted && f.edictRead
+      ? '雪夜风紧，背枪看过募兵榜——茅舍豆灯未熄，该回去亲口禀明慈母了。'
+      : f.spearEntrusted
+        ? '周老先生已将随身白蜡木枪郑重托付于我。残阳压城，汤阴北道城门外似有驿卒贴榜。'
+        : f.deliveredSalt && f.talkedRefugees
+          ? '真定失守的惨讯就在村口哭喊，想起三日前周老先生说「另有话与我说」，须速再去草堂一趟。'
+          : f.deliveredSalt
+            ? '转眼三日过去，今晨北风格外刺骨，村口老枯树下忽然聚起许多衣衫褴褛的外乡人。'
+            : f.zhouTongCleared && f.marketResolved
+              ? '炊烟渐起，粗盐老姜都换足了——天色不早，先提回岳家茅舍交与娘亲罢。'
+              : f.zhouTongCleared
+                ? '周老先生嘱我细细温习三势，日头正高，先去汤阴集市替娘挑米换些盐姜。'
+                : '腰间系着母亲给的三百文铜钱，先赴周老先生草堂练枪罢，路过村口顺道看看牛皋。');
 
   const villageLevel = p.villageLevel || 1;
   const levelMeta = TANGYIN_VILLAGE_LEVELS[villageLevel] || TANGYIN_VILLAGE_LEVELS[1];
@@ -575,6 +587,7 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
             ? 'is-primary-focus is-urgent active'
             : (role === 'optional' ? 'is-optional-spot active' : 'is-quiet-spot active');
           const upgradedClass = sp.upgraded ? 'is-upgraded' : '';
+          const closedClass = sp.isClosedNow ? 'is-closed-night' : '';
           const eaveRoleClass = role === 'primary'
             ? 'eave-highlight'
             : (role === 'optional' ? 'eave-optional' : 'eave-quiet');
@@ -584,16 +597,17 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
           return `
             <button
               type="button"
-              class="scene-hotspot-pin village-entity-pin tangyin-spot-pin ${escapeHtml(sp.posClass)} ${pinRoleClass} ${upgradedClass}"
+              class="scene-hotspot-pin village-entity-pin tangyin-spot-pin ${escapeHtml(sp.posClass)} ${pinRoleClass} ${upgradedClass} ${closedClass}"
               data-tangyin-spot="${escapeHtml(sp.id)}"
               data-spot-role="${escapeHtml(role)}"
+              data-spot-closed="${sp.isClosedNow ? '1' : '0'}"
               data-spot-upgraded="${sp.upgraded ? '1' : '0'}"
               title="${escapeHtml(sp.note)}"
             >
               <span class="city-eave-plaque village-eave ${eaveRoleClass}">
                 <span class="city-eave-seal">${escapeHtml(sp.seal)}</span>
                 <span class="city-eave-name">${escapeHtml(sp.name)}</span>
-                ${role === 'quiet' && !sp.upgraded ? '' : `<span class="tangyin-spot-badge ${badgeRoleClass}">${escapeHtml(sp.badge)}</span>`}
+                ${(role === 'quiet' && !sp.upgraded && !sp.isClosedNow) ? '' : `<span class="tangyin-spot-badge ${badgeRoleClass}">${escapeHtml(sp.badge)}</span>`}
               </span>
               <img class="village-entity-sprite" src="${escapeHtml(sp.spriteSrc)}" alt="${escapeHtml(sp.name)}" />
             </button>
@@ -815,11 +829,12 @@ function renderTangyinSandboxInteriorStage(container, gameState, manifestIndex, 
   const leftImg = resolvePrologueActorImg('yue_fei', p.flags?.zhouTongCleared ? 'spear' : 'unarmed');
   const readiness = locId === 'city_gate' ? evaluateTangyinDepartureReadiness(p, gameState) : null;
   const readinessHtml = readiness ? `
-    <div class="tangyin-readiness-strip" aria-label="从军四大根基">
+    <div class="tangyin-readiness-strip" aria-label="从军五大根基">
+      <span class="readiness-pill ${readiness.checks.daysReady ? 'is-ok' : ''}">寒暑五日 ${readiness.daysElapsed}/5</span>
       <span class="readiness-pill ${readiness.checks.socialReady ? 'is-ok' : ''}">师友熟稔 ${readiness.checks.socialReady ? '✓' : '待修'}</span>
       <span class="readiness-pill ${readiness.checks.trumpReady ? 'is-ok' : ''}">师门绝技 ${readiness.checks.trumpReady ? '✓' : '待传'}</span>
-      <span class="readiness-pill ${readiness.checks.purseAndMarketReady ? 'is-ok' : ''}">五百文与除恶 ${readiness.checks.purseAndMarketReady ? '✓' : '待备'}</span>
-      <span class="readiness-pill ${readiness.checks.artsReady ? 'is-ok' : ''}">武78兵65辩59 ${readiness.checks.artsReady ? '✓' : '待炼'}</span>
+      <span class="readiness-pill ${readiness.checks.purseAndMarketReady ? 'is-ok' : ''}">八百文与委办 ${readiness.checks.purseAndMarketReady ? '✓' : '待备'}</span>
+      <span class="readiness-pill ${readiness.checks.artsReady ? 'is-ok' : ''}">八艺根基 ${readiness.checks.artsReady ? '✓' : '待炼'}</span>
     </div>
   ` : '';
 

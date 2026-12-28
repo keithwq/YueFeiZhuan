@@ -11,7 +11,9 @@ import { advancePhase, assertPlayerPresentAtNode } from './world_clock_and_trave
 import { revealIntel } from './intel_fog_and_dibao.js';
 import { formatSongCurrency, gainCultivation, roundSongGuan } from './character_career_and_ledger.js';
 import {
+  addTreasureToPouch,
   ensureCharacterRelationState,
+  equipTreasure,
   evaluateCharacterCompatibility
 } from './pouch_and_affinity_engine.js';
 import { promoteCareerTier } from './prologue_and_progression.js';
@@ -1185,6 +1187,57 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     actions.push({ id: 'open_yijian', intentTitle: '粉壁题墨听书', subNote: '展阅《夷坚志》瓦舍奇闻话本', attrs: 'data-act="open-yijian"' });
   } else if (bid === 'reed_smuggler_pier') {
     actions.push({ id: 'nl_smuggle', intentTitle: '子夜芦苇黑渡', subNote: '暗购北地战马与精铁重械', attrs: 'data-act="nightlife" data-nl="reed_black_smuggle"' });
+  } else if (bid === 'tangyin_smithy') {
+    actions.push(
+      {
+        id: 'smithy_revisit_temper',
+        priority: 'primary',
+        seal: '锻',
+        intentTitle: '请鲁老铁匠淬炼枪锋甲叶',
+        subNote: '备八十文炭火工钱，借旺炉重淬锋芒并长匠艺',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="smithy_revisit_temper"'
+      },
+      {
+        id: 'smithy_revisit_forge_blade',
+        intentTitle: '精锻河朔精钢短刃入随身锦囊',
+        subNote: '备二百六十文工料，随身佩带可添阵前锋锐',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="smithy_revisit_forge_blade"'
+      }
+    );
+  } else if (bid === 'tangyin_clinic') {
+    actions.push(
+      {
+        id: 'clinic_revisit_tonic',
+        priority: 'primary',
+        seal: '医',
+        intentTitle: '请孙郎中煎帖回气调理汤药',
+        subNote: '备六十文诊资，饮温补汤剂复气力并谙医理',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="clinic_revisit_tonic"'
+      },
+      {
+        id: 'clinic_revisit_buy_pill',
+        intentTitle: '配购惠民和剂金疮丸入锦囊',
+        subNote: '备一百二十文药资，阵前随时服用复气振势',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="clinic_revisit_buy_pill"'
+      }
+    );
+  } else if (bid === 'tangyin_tavern') {
+    actions.push(
+      {
+        id: 'tavern_revisit_rumor',
+        priority: 'primary',
+        seal: '闻',
+        intentTitle: '温壶浊酒听河朔过客风声',
+        subNote: '备四十文酒钱，细探太行与河朔前线最新动向',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="tavern_revisit_rumor"'
+      },
+      {
+        id: 'tavern_revisit_buy_wine',
+        intentTitle: '沽取樊楼陈酿入随身锦囊',
+        subNote: '备一百二十文酒资，赠与军中袍泽厚结情分',
+        attrs: 'data-act="tangyin-hometown-act" data-hact="tavern_revisit_buy_wine"'
+      }
+    );
   } else {
     if ((bid === 'loyalist_cell' || jurisdiction === 'hostile_infiltration') && !sf.hostileInfiltrationPass?.[nid]) {
       actions.push({
@@ -1220,6 +1273,25 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     });
   }
 
+  const tangyinHosts = {
+    tangyin_smithy: {
+      actor: { id: 'tangyin_blacksmith', name: '鲁老铁匠', title: '汤阴老锻匠', portraitId: 'arch_master_artisan' },
+      badge: '炉火通红 · 锻兵淬刃',
+      greeting: '「哟，回汤阴啦！炉里焦炭烧得正旺，枪锋要淬火还是新打口趁手精钢短刃，俺随时替你开炉！」'
+    },
+    tangyin_clinic: {
+      actor: { id: 'tangyin_apothecary', name: '孙郎中', title: '杏林老药师', portraitId: 'arch_medical_saint' },
+      badge: '百草生香 · 济世施药',
+      greeting: '「出门在外刀剑无眼，回乡便先诊诊脉气！店里新炮好的惠民金疮丸与回气汤剂，随时备着呢。」'
+    },
+    tangyin_tavern: {
+      actor: { id: 'tangyin_innkeeper', name: '酒肆老掌柜', title: '汤阴老酒家', portraitId: 'arch_merchant_tycoon' },
+      badge: '灯火长明 · 河朔风声',
+      greeting: '「快请里边坐！咱村口老酒肆昼夜不熄灯，北边过路的镖客流民都在这儿歇脚，温壶热酒听听河朔最新风声吧！」'
+    }
+  };
+  const hometownMeta = tangyinHosts[bid] || null;
+
   const isTeahouseScoutCue = Boolean(
     bid === 'yijian_teahouse' &&
     hasMatchingStoryHook('grassroots_duty', gameState, { nodeId: nid, buildingId: bid, dutyStage: 'wall_patrol_scout' })
@@ -1232,15 +1304,17 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     hasStoryPresenceCue: isTeahouseScoutCue,
     storyPresenceLabel: isTeahouseScoutCue ? '瓦舍夜茶切口' : null,
     jurisdiction,
-    hostActor: isTeahouseScoutCue ? STORY_SUPPORTING_CAST.teahouse_master : resolvedOccupantHost,
+    hostActor: isTeahouseScoutCue
+      ? STORY_SUPPORTING_CAST.teahouse_master
+      : (activeOccEntry ? resolvedOccupantHost : (hometownMeta?.actor || resolvedOccupantHost)),
     badgeText: isTeahouseScoutCue
       ? '瓦舍夜茶切口'
       : isLuxuryUpper
         ? (activeOccEntry ? `二楼珠帘雅阁 · ${activeOccEntry.name}在座` : '二楼珠帘雅阁')
-        : (activeOccEntry ? `${activeOccEntry.name}在座` : ''),
+        : (hometownMeta ? (activeOccEntry ? `${hometownMeta.badge} · ${activeOccEntry.name}在座` : hometownMeta.badge) : (activeOccEntry ? `${activeOccEntry.name}在座` : '')),
     greetingText: isTeahouseScoutCue
       ? '「客官来碗热点茶？今夜北城风紧，刚有两个买赤油纸灯罩的北地货郎打听三更更鼓呢！」'
-      : resolveBuildingGreetingText(building, activeOccEntry),
+      : (activeOccEntry ? resolveBuildingGreetingText(building, activeOccEntry) : (hometownMeta?.greeting || resolveBuildingGreetingText(building, activeOccEntry))),
     allowedActions: actions.slice(0, 4),
     blockedReason: null
   };
@@ -2322,3 +2396,100 @@ export function resolveSongCasePath(gameState, caseId, pathId) {
     consequence: path.consequence
   };
 }
+
+/**
+ * SPEC-148: 大地图重返汤阴故里（打铁兵器作 / 杏林药铺 / 村口老酒肆）实操引擎
+ */
+export function runTangyinHometownFacilityAction(gameState, actionId) {
+  const nodeId = gameState?.world?.playerLocation?.nodeId;
+  assertPlayerPresentAtNode(gameState.world, nodeId);
+  const player = gameState?.roster?.characters?.[gameState.playerId];
+  const purse = Number(gameState?.ledger?.personalPurse) || 0;
+
+  if (actionId === 'smithy_revisit_temper') {
+    if (purse < 0.08) return { ok: false, reason: '随身不足八十文炭火工钱，难以开炉淬刃' };
+    if ((gameState.stamina ?? 100) < 12) return { ok: false, reason: '气力不足十二，请先回岳家茅舍歇息' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.08);
+    gameState.stamina = Math.max(0, (gameState.stamina ?? 100) - 12);
+    if (player) {
+      gainCultivation(player, 'martial', 2, '汤阴打铁兵器作淬刃');
+      gainCultivation(player, 'craftMed', 1, '汤阴打铁兵器作观火候');
+    }
+    advancePhase(gameState.world, 1, gameState.intel);
+    return {
+      ok: true,
+      actionId,
+      narrative: '鲁老铁匠拉风箱重淬枪锋甲叶，寒芒大盛！武艺 +2、医工匠艺 +1（耗八十文，推进一时辰）。'
+    };
+  }
+
+  if (actionId === 'smithy_revisit_forge_blade') {
+    if (purse < 0.26) return { ok: false, reason: '随身不足二百六十文，难以置办精钢短刃' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.26);
+    const added = addTreasureToPouch(gameState, 'heshuo_steel_blade', { qty: 1, source: '汤阴打铁兵器作精锻', markUnseen: true });
+    if (added?.entry?.uid && !gameState.pouch?.equipped?.weapon) {
+      equipTreasure(gameState, added.entry.uid);
+    }
+    advancePhase(gameState.world, 1, gameState.intel);
+    return {
+      ok: true,
+      actionId,
+      narrative: '炉火出锋！鲁老铁匠亲锻【河朔精钢短刃】入随身锦囊（耗二百六十文）。'
+    };
+  }
+
+  if (actionId === 'clinic_revisit_tonic') {
+    if (purse < 0.06) return { ok: false, reason: '随身不足六十文抓药钱' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.06);
+    gameState.stamina = Math.min(100, (gameState.stamina ?? 60) + 45);
+    if (player) gainCultivation(player, 'craftMed', 2, '汤阴杏林药铺煎药调理');
+    advancePhase(gameState.world, 1, gameState.intel);
+    return {
+      ok: true,
+      actionId,
+      narrative: '饮罢孙郎中亲煎的温补汤药，通体舒泰！气力 +45、医工 +2（耗六十文，推进一时辰）。'
+    };
+  }
+
+  if (actionId === 'clinic_revisit_buy_pill') {
+    if (purse < 0.12) return { ok: false, reason: '随身不足一百二十文，难以配购金疮丸' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.12);
+    addTreasureToPouch(gameState, 'huimin_tonic_pill', { qty: 1, source: '汤阴杏林药铺配购', markUnseen: true });
+    return {
+      ok: true,
+      actionId,
+      narrative: '配得【惠民和剂金疮丸】一匣存入随身锦囊（耗一百二十文）。'
+    };
+  }
+
+  if (actionId === 'tavern_revisit_rumor') {
+    if (purse < 0.04) return { ok: false, reason: '随身不足四十文酒钱' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.04);
+    if (player) gainCultivation(player, 'espionage', 2, '汤阴村口老酒肆听河朔风声');
+    if (gameState.intel) {
+      revealIntel(gameState.intel, 'taihang_camp', 'tangyin_tavern_rumor', 5, {
+        note: '汤阴老酒肆过客风声：太行义军与北道金骑近日动向'
+      });
+    }
+    advancePhase(gameState.world, 1, gameState.intel);
+    return {
+      ok: true,
+      actionId,
+      narrative: '与过路镖客温酒细谈，摸清河朔与太行山前最新动向！谍略 +2（耗四十文，推进一时辰）。'
+    };
+  }
+
+  if (actionId === 'tavern_revisit_buy_wine') {
+    if (purse < 0.12) return { ok: false, reason: '随身不足一百二十文酒资' };
+    gameState.ledger.personalPurse = roundSongGuan(purse - 0.12);
+    addTreasureToPouch(gameState, 'fanlou_aged_wine', { qty: 1, source: '汤阴村口老酒肆沽酒', markUnseen: true });
+    return {
+      ok: true,
+      actionId,
+      narrative: '沽得【樊楼陈酿】一坛收入随身锦囊（耗一百二十文）。'
+    };
+  }
+
+  return { ok: false, reason: `未知汤阴故里设施动作: ${actionId}` };
+}
+

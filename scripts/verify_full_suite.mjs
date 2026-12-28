@@ -117,7 +117,8 @@ async function runActiveSpecSuites() {
     { id: 'SPEC-144', rel: './tests/spec_144.test.mjs', acs: ['AC-144-01', 'AC-144-02', 'AC-144-03', 'AC-144-04', 'AC-144-05'] },
     { id: 'SPEC-145', rel: './tests/spec_145.test.mjs', acs: ['AC-145-01', 'AC-145-02', 'AC-145-03', 'AC-145-04', 'AC-145-05'] },
     { id: 'SPEC-146', rel: './tests/spec_146.test.mjs', acs: ['AC-146-01', 'AC-146-02', 'AC-146-03', 'AC-146-04', 'AC-146-05'] },
-    { id: 'SPEC-147', rel: './tests/spec_147.test.mjs', acs: ['AC-147-01', 'AC-147-02', 'AC-147-03', 'AC-147-04', 'AC-147-05'] }
+    { id: 'SPEC-147', rel: './tests/spec_147.test.mjs', acs: ['AC-147-01', 'AC-147-02', 'AC-147-03', 'AC-147-04', 'AC-147-05'] },
+    { id: 'SPEC-148', rel: './tests/spec_148.test.mjs', acs: ['AC-148-01', 'AC-148-02', 'AC-148-03', 'AC-148-04', 'AC-148-05', 'AC-148-06'] }
   ];
 
   for (const entry of specModules) {

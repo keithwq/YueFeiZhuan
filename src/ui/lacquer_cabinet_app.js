@@ -97,6 +97,7 @@ import {
   resolveSongCasePath,
   restAtResidence,
   runNightlifeAction,
+  runTangyinHometownFacilityAction,
   sabotageHostileCampWithPass,
   scoutHostileNode,
   tryAscendLuxuryUpperFloor,
@@ -2137,7 +2138,11 @@ function renderCurrentStage() {
       enterTangyinSpot: (spotId) => {
         pendingActCommit = null;
         const entered = enterTangyinLocation(gameState.prologue, gameState, spotId);
-        if (!entered?.ok) return;
+        if (!entered?.ok) {
+          playCue('gong_deny');
+          if (entered?.reason) showToast(entered.reason, 'warn');
+          return;
+        }
         if (entered.mode === 'tangyin_interior') {
           playCue('bamboo_slip_tick');
           updateTopPlaque();
@@ -2253,7 +2258,18 @@ function renderCurrentStage() {
         }
         const res = runTangyinSandboxAction(p, gameState, actId, meta);
         playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
-        if (!res.ok) showToast(res.reason, 'warn');
+        if (!res.ok) {
+          showToast(res.reason, 'warn');
+        } else if (
+          gameState.world?.phase === 'night' &&
+          p.currentLocation &&
+          p.currentLocation !== 'cottage' &&
+          p.currentLocation !== 'tavern'
+        ) {
+          p.openMarketShelf = false;
+          p.act = 'tangyin_hub';
+          showToast('暮鼓敲罢、天色已入子夜，铺面打烊；且往老酒肆听风声或回岳家茅舍安歇。');
+        }
         updateTopPlaque();
         renderCurrentStage();
       },
@@ -2931,6 +2947,14 @@ function renderCurrentStage() {
         const res = coordinateAlliedJointDefense(gameState);
         playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
         showToast(res.narrative || res.reason);
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      // SPEC-148: 大地图重返汤阴故里设施交互（data-act="tangyin-hometown-act"）
+      tangyinHometownAct: (hact) => {
+        const res = runTangyinHometownFacilityAction(gameState, hact);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
+        showToast(res.narrative || res.reason, res.ok ? 'info' : 'warn');
         updateTopPlaque();
         renderCurrentStage();
       },

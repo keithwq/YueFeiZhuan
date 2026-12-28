@@ -43,7 +43,14 @@ import {
 } from './song_ui_kit.js';
 
 function getBuildingSealChar(b) {
+  const id = b?.id || '';
   const name = b?.name || '';
+  if (id === 'tangyin_smithy' || name.includes('打铁') || name.includes('兵器作')) return '锻';
+  if (id === 'tangyin_clinic' || name.includes('药铺') || name.includes('杏林')) return '医';
+  if (id === 'tangyin_tavern' || name.includes('老酒肆')) return '酒';
+  if (name.includes('私塾') || name.includes('戍楼')) return '学';
+  if (name.includes('草堂')) return '武';
+  if (name.includes('米行')) return '市';
   if (name.includes('治所') || name.includes('牙帐')) return '治';
   if (name.includes('校场') || name.includes('营')) return '武';
   if (name.includes('坊市') || name.includes('榷') || name.includes('牙行') || name.includes('茶马')) return '市';
@@ -58,10 +65,13 @@ function getBuildingSealChar(b) {
 function resolveEntityBuildingSprite(b) {
   const id = b?.id || '';
   const name = b?.name || '';
-  if (id === 'yamen' || id === 'imperial_secret_office' || name.includes('治所') || name.includes('牙帐') || name.includes('帅司')) {
+  if (id === 'tangyin_smithy' || name.includes('打铁')) return './assets/city/bldg_farm.png';
+  if (id === 'tangyin_clinic' || name.includes('药铺')) return './assets/city/bldg_cottage.png';
+  if (id === 'tangyin_tavern' || name.includes('老酒肆')) return './assets/city/bldg_pavilion.png';
+  if (id === 'yamen' || id === 'imperial_secret_office' || name.includes('治所') || name.includes('牙帐') || name.includes('帅司') || name.includes('私塾')) {
     return './assets/city/bldg_yamen.png';
   }
-  if (id === 'barracks' || id === 'meng_an_hunting' || id === 'ruined_camp' || name.includes('校场') || name.includes('大营') || name.includes('军营')) {
+  if (id === 'barracks' || id === 'meng_an_hunting' || id === 'ruined_camp' || name.includes('校场') || name.includes('大营') || name.includes('军营') || name.includes('草堂')) {
     return './assets/city/bldg_barracks.png';
   }
   if (id === 'pleasure_pavilion' || id === 'nabo_wine_tent' || id === 'yijian_teahouse' || name.includes('樊楼') || name.includes('酒楼') || name.includes('瓦舍')) {
@@ -70,7 +80,7 @@ function resolveEntityBuildingSprite(b) {
   if (name.includes('屯') || name.includes('田') || name.includes('仓') || name.includes('作院') || name.includes('渡')) {
     return './assets/city/bldg_farm.png';
   }
-  if (id === 'market_ward' || id === 'official_brokerage' || id === 'tea_horse_agency' || id === 'maritime_bureau' || name.includes('坊市') || name.includes('市') || name.includes('榷')) {
+  if (id === 'market_ward' || id === 'official_brokerage' || id === 'tea_horse_agency' || id === 'maritime_bureau' || name.includes('坊市') || name.includes('市') || name.includes('榷') || name.includes('米行')) {
     return './assets/city/bldg_market.png';
   }
   return './assets/city/bldg_cottage.png';
@@ -79,11 +89,14 @@ function resolveEntityBuildingSprite(b) {
 function resolveBuildingInteriorBackdrop(b) {
   const id = b?.id || '';
   const name = b?.name || '';
+  if (id === 'tangyin_smithy') return './assets/scenes/scene_ezhou_camp.webp';
+  if (id === 'tangyin_clinic') return './assets/scenes/scene_washe_teahouse.webp';
+  if (id === 'tangyin_tavern') return './assets/scenes/scene_fanlou_pavilion.webp';
   if (id === 'yamen' || id === 'imperial_secret_office' || name.includes('治所') || name.includes('牙帐')) {
     return './assets/scenes/scene_kaifeng_shuaitang.jpg';
   }
   if (id === 'residence') return './assets/prologue/bg_yue_cottage_dawn.jpg';
-  if (id === 'barracks' || id === 'meng_an_hunting' || id === 'ruined_camp' || name.includes('校场')) {
+  if (id === 'barracks' || id === 'meng_an_hunting' || id === 'ruined_camp' || name.includes('校场') || name.includes('草堂')) {
     return './assets/prologue/bg_zhoutong_yard_snow.jpg';
   }
   if (id === 'pleasure_pavilion' || id === 'nabo_wine_tent' || name.includes('樊楼') || name.includes('酒楼')) {
@@ -116,12 +129,12 @@ function assignBuildingPlazaSlots(buildings) {
   const pickPreferred = (b) => {
     const id = b.id || '';
     const name = b.name || '';
-    if ((id === 'yamen' || name.includes('治所') || name.includes('牙帐')) && !used.has(0)) return 0;
-    if ((id === 'barracks' || id === 'conscript_camp' || name.includes('校场') || name.includes('签军')) && !used.has(1)) return 1;
-    if ((id === 'pleasure_pavilion' || id === 'nabo_wine_tent' || name.includes('樊楼') || name.includes('丰乐楼') || name.includes('酒')) && !used.has(2)) return 2;
-    if ((id === 'yijian_teahouse' || name.includes('瓦舍') || name.includes('茶坊')) && !used.has(3)) return 3;
-    if ((id === 'market_ward' || id === 'official_brokerage' || id === 'tea_horse_agency' || id === 'maritime_bureau' || name.includes('坊市') || name.includes('榷') || name.includes('市舶')) && !used.has(4)) return 4;
-    if ((id === 'capital_granary' || id === 'imperial_secret_office' || name.includes('仓') || name.includes('皇城司') || name.includes('屯') || name.includes('田') || name.includes('作院') || name.includes('暗桩')) && !used.has(5)) return 5;
+    if ((id === 'yamen' || name.includes('治所') || name.includes('牙帐') || name.includes('私塾')) && !used.has(0)) return 0;
+    if ((id === 'barracks' || id === 'conscript_camp' || name.includes('校场') || name.includes('签军') || name.includes('草堂')) && !used.has(1)) return 1;
+    if ((id === 'pleasure_pavilion' || id === 'nabo_wine_tent' || id === 'tangyin_tavern' || name.includes('樊楼') || name.includes('丰乐楼') || name.includes('酒')) && !used.has(2)) return 2;
+    if ((id === 'yijian_teahouse' || id === 'tangyin_clinic' || name.includes('瓦舍') || name.includes('茶坊') || name.includes('药铺')) && !used.has(3)) return 3;
+    if ((id === 'market_ward' || id === 'official_brokerage' || id === 'tea_horse_agency' || id === 'maritime_bureau' || name.includes('坊市') || name.includes('榷') || name.includes('市舶') || name.includes('米行')) && !used.has(4)) return 4;
+    if ((id === 'capital_granary' || id === 'imperial_secret_office' || id === 'tangyin_smithy' || name.includes('仓') || name.includes('皇城司') || name.includes('屯') || name.includes('田') || name.includes('作院') || name.includes('暗桩') || name.includes('打铁')) && !used.has(5)) return 5;
     return remainingSlots.find((idx) => !used.has(idx));
   };
 
@@ -775,6 +788,7 @@ function bindSettlementActions(container, gameState, manifestIndex, actions, opt
       if (act === 'hostile-scout') actions.scoutHostile?.();
       if (act === 'allied-barracks-endorse') actions.alliedBarracksEndorse?.();
       if (act === 'allied-joint-defense') actions.alliedJointDefense?.();
+      if (act === 'tangyin-hometown-act') actions.tangyinHometownAct?.(btn.dataset.hact);
       if (act === 'acquire-infiltration-pass') actions.acquireInfiltrationPass?.();
       if (act === 'sabotage-hostile-camp') actions.sabotageHostileCamp?.();
       if (act === 'yamen-council') actions.attendCouncil?.(btn.dataset.topic);

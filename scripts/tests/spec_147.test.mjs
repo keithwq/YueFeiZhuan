@@ -80,10 +80,10 @@ export async function runTests({ pass }) {
   // =========================================================================
   const gs = makeSandboxPrologueGameState();
   advanceCottageChoice(gs.prologue, gs, 'filial_vow');
-  assert.equal(gs.ledger.personalPurse, 0.3, '寒晨茅舍慈母赠 300 文起步');
+  assert.equal(gs.ledger.personalPurse, 0.12, '寒晨茅舍慈母赠 120 文寒门起步（SPEC-148 慢节奏基数）');
   assert.equal(gs.prologue.cabinetUnlocked, true, '沙盒模式下开局即开放书匣检视八艺与人脉');
 
-  // 1) 初访草堂外院结识师兄王贵（及汤怀）、访村口结识牛皋、访土城门结识太行义士梁兴
+  // 1) 初访草堂外院结识师兄王贵（及汤怀）、访老酒肆结识牛皋、访永和私塾戍楼结识太行义士梁兴
   const enterYardOuter = enterTangyinLocation(gs.prologue, gs, 'zhoutong_yard');
   assert.equal(enterYardOuter.mode, 'tangyin_interior');
   assert.equal(enterYardOuter.interior.accessLevel, 'yard_outer_disciples', '初入草堂必须先由外院师兄王贵与师弟汤怀迎门，不见周同');
@@ -92,54 +92,62 @@ export async function runTests({ pass }) {
 
   const enterVillage = enterTangyinLocation(gs.prologue, gs, 'village_gate');
   assert.equal(enterVillage.mode, 'tangyin_interior');
-  assert.equal(ensureCharacterRelationState(gs.roster.characters.niu_gao).met, true, '访村口枯树应点亮牛皋初识名刺');
+  assert.equal(ensureCharacterRelationState(gs.roster.characters.niu_gao).met, true, '访村口老酒肆应点亮牛皋初识名刺');
 
   const enterGate = enterTangyinLocation(gs.prologue, gs, 'city_gate');
   assert.equal(enterGate.mode, 'tangyin_interior');
-  assert.equal(ensureCharacterRelationState(gs.roster.characters.liang_xing).met, true, '访相州土城门应结识秘探北情的太行义士梁兴');
+  assert.equal(ensureCharacterRelationState(gs.roster.characters.liang_xing).met, true, '访永和私塾戍楼应结识秘探北情的太行义士梁兴');
 
-  // 2) 打工赚取铜钱与修习八艺（集市粮行盘账 + 城门修械巡哨 + 村口劈柴角力）
+  // 2) 多日打工赚取铜钱与修习八艺（米行盘账 + 戍楼巡哨 + 酒肆劈柴 + 铁匠寻炭）
   const purse0 = gs.ledger.personalPurse;
   const workMarket = runTangyinSandboxAction(gs.prologue, gs, 'market_clerk_work');
   assert.equal(workMarket.ok, true);
-  assert.ok(gs.ledger.personalPurse > purse0, '集市粮行短工必须真实赚取铜钱');
+  assert.ok(gs.ledger.personalPurse > purse0, '米行短工必须真实赚取铜钱');
 
   const purse1 = gs.ledger.personalPurse;
   const workGate = runTangyinSandboxAction(gs.prologue, gs, 'city_gate_patrol_work');
   assert.equal(workGate.ok, true);
-  assert.ok(gs.ledger.personalPurse > purse1, '相州土城门协修拒马巡哨必须真实赚取铜钱并涨兵略');
+  assert.ok(gs.ledger.personalPurse > purse1, '北道戍楼协修拒马巡哨必须真实赚取铜钱并涨兵略');
 
   const workWood = runTangyinSandboxAction(gs.prologue, gs, 'village_split_firewood');
   assert.equal(workWood.ok, true);
 
-  // 回茅舍饮姜汤安歇回满气力
+  // 回茅舍饮姜汤安歇回满气力并跨入次日晨曦
   const restHome = runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
   assert.equal(restHome.ok, true);
   assert.equal(gs.stamina, 100, '回岳家茅舍安歇须回满 100 气力');
 
-  // 3) 汤阴集市购置茶酒伤药兵刃入随身锦囊，并赠礼/共饮提升王贵与牛皋亲密度至「熟稔」以上
-  assert.ok(TANGYIN_MARKET_GOODS.length >= 4, '汤阴集市须陈列茶、酒、药、兵四类养成器物');
+  // 补做寻炭委托攒够买茶酒伤药的铜钱
+  runTangyinSandboxAction(gs.prologue, gs, 'smithy_charcoal_commission');
+  runTangyinSandboxAction(gs.prologue, gs, 'market_clerk_work');
+
+  // 3) 汤阴米行购置茶酒伤药兵刃入随身锦囊，并赠礼/共饮提升王贵与牛皋亲密度至「熟稔」以上
+  assert.ok(TANGYIN_MARKET_GOODS.length >= 4, '汤阴米行须陈列茶、酒、药、兵四类养成器物');
   const buyWine = buyTangyinMarketGoods(gs.prologue, gs, 'fanlou_aged_wine');
   assert.equal(buyWine.ok, true);
   const buyTea = buyTangyinMarketGoods(gs.prologue, gs, 'bianjing_longjing_tea');
   assert.equal(buyTea.ok, true);
   const buyPill = buyTangyinMarketGoods(gs.prologue, gs, 'huimin_tonic_pill');
   assert.equal(buyPill.ok, true);
-  assert.ok(gs.pouch.items.some((x) => x.itemId === 'huimin_tonic_pill'), '集市购药须真实存入随身锦囊');
+  assert.ok(gs.pouch.items.some((x) => x.itemId === 'huimin_tonic_pill'), '米行购药须真实存入随身锦囊');
 
-  // 与师兄王贵外院喂招 + 共饮陈酿，将亲密度养至「熟稔（>=2）」且武艺 >= 76
+  // 与师兄王贵外院多次喂招 + 共饮陈酿，将亲密度养至「熟稔（>=2）」且武艺 >= 74
+  runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
+  runTangyinSandboxAction(gs.prologue, gs, 'yard_disciple_drill');
   runTangyinSandboxAction(gs.prologue, gs, 'yard_disciple_drill');
   const drinkWang = runTangyinSandboxAction(gs.prologue, gs, 'share_drink_with_char', { targetId: 'wang_gui' });
   assert.equal(drinkWang.ok, true);
   assert.ok(ensureCharacterRelationState(gs.roster.characters.wang_gui).relationTier >= 2, '赠酒共饮后王贵亲密度须升至熟稔(>=2阶)');
 
   // 与牛皋共饮，将牛皋亲密度亦养至「熟稔（>=2）」
+  runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
+  runTangyinSandboxAction(gs.prologue, gs, 'share_drink_with_char', { targetId: 'niu_gao' });
   runTangyinSandboxAction(gs.prologue, gs, 'share_drink_with_char', { targetId: 'niu_gao' });
   assert.ok(ensureCharacterRelationState(gs.roster.characters.niu_gao).relationTier >= 2, '共饮后牛皋亲密度须升至熟稔(>=2阶)');
 
   pass(
-    '汤阴五地标《太阁 3》人脉结识、打工赚钱与购礼培养亲密度闭环',
-    '外院王贵/汤怀、村口牛皋、城门梁兴结识点亮，三处打工赚铜钱、集市置茶酒丹药与培养熟稔亲密度全通',
+    '汤阴地标《太阁 3》人脉结识、打工赚钱与购礼培养亲密度闭环',
+    '外院王贵/汤怀、老酒肆牛皋、戍楼梁兴结识点亮，打工赚铜钱、置茶酒丹药与培养熟稔亲密度全通',
     ['AC-147-01']
   );
 
@@ -147,7 +155,7 @@ export async function runTests({ pass }) {
   // AC-147-02: 师兄引见入内堂见周同 -> 试枪失利屏幕中央显著亮牌亲传绝技 -> 实战施放破关
   // =========================================================================
   const summonRes = runTangyinSandboxAction(gs.prologue, gs, 'summon_zhoutong_master');
-  assert.equal(summonRes.ok, true, '王贵亲密达熟稔且武艺 >= 76 后须允许通禀请出周同');
+  assert.equal(summonRes.ok, true, '王贵亲密达熟稔且武艺 >= 74 后须允许通禀请出周同');
   const enterYardInner = resolveTangyinSandboxInterior(gs.prologue, gs, 'zhoutong_yard');
   assert.equal(enterYardInner.accessLevel, 'yard_inner_master', '通禀后草堂须切换为内堂周同坐镇');
   assert.equal(ensureCharacterRelationState(gs.roster.characters.zhou_tong).met, true, '入内堂面见恩师须点亮周同初识名刺');
@@ -270,23 +278,37 @@ export async function runTests({ pass }) {
   );
 
   // =========================================================================
-  // AC-147-04: 四大养成毕业门禁齐备方开启募兵榜刺字，全量资产跨卷继承
+  // AC-147-04: 养成毕业门禁齐备方开启募兵榜刺字，全量资产跨卷继承
   // =========================================================================
-  // 先补足盘缠与八艺（茅舍夜读左氏春秋补齐辩才/政事，集市再做一趟工凑足 >= 500 文）
-  runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
-  runTangyinSandboxAction(gs.prologue, gs, 'cottage_night_study');
-  while (gs.ledger.personalPurse < 0.52) {
-    if (gs.stamina < 20) runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
-    runTangyinSandboxAction(gs.prologue, gs, 'market_clerk_work');
+  // 补足寒暑 5 日、800 文盘缠与文武八艺根基
+  while (
+    (gs.prologue.sandboxDaysElapsed || 0) < 5 ||
+    gs.ledger.personalPurse < 0.85 ||
+    (gs.roster.characters.yue_fei.skills.martial || 0) < 78 ||
+    (gs.roster.characters.yue_fei.skills.strategy || 0) < 64 ||
+    (gs.roster.characters.yue_fei.skills.rhetoric || 0) < 58 ||
+    ((gs.roster.characters.yue_fei.skills.craftMed || 0) < 48 && (gs.roster.characters.yue_fei.skills.commerce || 0) < 52)
+  ) {
+    if (gs.stamina < 20 || gs.world.phase === 'night') {
+      runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
+      continue;
+    }
+    const sk = gs.roster.characters.yue_fei.skills;
+    if ((sk.martial || 0) < 78) runTangyinSandboxAction(gs.prologue, gs, 'yard_disciple_drill');
+    else if ((sk.strategy || 0) < 64) runTangyinSandboxAction(gs.prologue, gs, 'city_gate_patrol_work');
+    else if ((sk.rhetoric || 0) < 58) runTangyinSandboxAction(gs.prologue, gs, 'academy_study_classics');
+    else if ((sk.craftMed || 0) < 48) runTangyinSandboxAction(gs.prologue, gs, 'clinic_herb_work');
+    else if (gs.ledger.personalPurse < 0.85) runTangyinSandboxAction(gs.prologue, gs, 'market_clerk_work');
+    else runTangyinSandboxAction(gs.prologue, gs, 'cottage_rest_recover');
   }
 
   const readiness = evaluateTangyinDepartureReadiness(gs.prologue, gs);
-  assert.equal(readiness.ready, true, `四大养成毕业前置集齐后应解锁募兵皇榜: ${JSON.stringify(readiness)}`);
+  assert.equal(readiness.ready, true, `五大养成毕业前置集齐后应解锁募兵皇榜: ${JSON.stringify(readiness)}`);
 
   const gateReady = resolveTangyinSandboxInterior(gs.prologue, gs, 'city_gate');
   assert.ok(
     gateReady.allowedActions.some((a) => (a.attrs || '').includes('sandbox-read-edict')),
-    '四大前置集齐后相州土城门必须出现「揭阅大宋募敢战士榜」主行动'
+    '养成前置集齐后永和私塾戍楼必须出现「揭阅大宋募敢战士榜」主行动'
   );
   resolveEdictChoice(gs.prologue, gs, 'vow_north');
   assert.equal(gs.prologue.flags.edictRead, true);
@@ -296,13 +318,13 @@ export async function runTests({ pass }) {
   for (let i = 0; i < 4; i += 1) advanceTattooRitualStep(gs.prologue);
   const depRes = completeTattooAndDepart(gs.prologue, gs);
   assert.equal(depRes.suggestedTargetNodeId, 'kaifeng');
-  assert.ok(gs.ledger.personalPurse >= purseBeforeDepart && gs.ledger.personalPurse >= 0.5, '汤阴打工攒下的盘缠 100% 带入大世界');
+  assert.ok(gs.ledger.personalPurse >= purseBeforeDepart && gs.ledger.personalPurse >= 0.8, '汤阴打工攒下的盘缠 100% 带入大世界');
   assert.equal(gs.unlockedCards.has('liquan_dragon_break'), true, '师父传授的绝技《沥泉龙吟斩旗》100% 带入大世界');
   assert.equal(ensureCharacterRelationState(gs.roster.characters.wang_gui).relationTier, wangTierBefore, '汤阴培养的人物亲密度无损带入大世界');
-  assert.ok(gs.pouch.items.some((x) => x.itemId === 'huimin_tonic_pill'), '汤阴集市购置的随身锦囊丹药器物无损带入大世界');
+  assert.ok(gs.pouch.items.some((x) => x.itemId === 'huimin_tonic_pill'), '汤阴米行购置的随身锦囊丹药器物无损带入大世界');
 
   pass(
-    '汤阴四大养成毕业门禁与全量铜钱/宝物/亲密度/绝技跨卷继承',
+    '汤阴养成毕业门禁与全量铜钱/宝物/亲密度/绝技跨卷继承',
     `毕业盘缠=${Math.round(gs.ledger.personalPurse * 1000)}文、绝技《沥泉龙吟斩旗》、王贵/牛皋/周同熟稔关系与锦囊丹药全部无损入世`,
     ['AC-147-04']
   );
