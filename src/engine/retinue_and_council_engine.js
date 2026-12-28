@@ -1127,6 +1127,7 @@ export function resolveMonthlyCouncilOutcome(gameState, choiceId = 'scout_yellow
   c.monthlyCouncil.sessionCount = (c.monthlyCouncil.sessionCount || 0) + 1;
   c.monthlyCouncil.daysUntilNext = c.monthlyCouncil.intervalDays || 30;
   c.monthlyCouncil.due = false;
+  c.monthlyCouncil.activeMandateKey = choiceId;
 
   if (choiceId === 'kaifeng_battle_mandate') {
     c.monthlyCouncil.activeMandate = '汴京北郊迎战金骑前锋';

@@ -75,6 +75,9 @@ function matchesArcPredicate(arc, gameState, payload = {}) {
   if (pred.requireGranaryNotDone && chron?.twinCasesDone?.granary) {
     return false;
   }
+  if (pred.requireWallPatrolNotDone && chron?.twinCasesDone?.wallPatrol) {
+    return false;
+  }
   if (pred.requireGranaryInspected) {
     if (!sf.granaryInvestigation?.inspectedGranary || chron?.twinCasesDone?.granary) {
       return false;
@@ -1643,27 +1646,70 @@ function resolveArcOutcome(arcId, choiceId, examChoiceId, gameState, payload = {
     };
   }
 
-  // ---- 4b. 底层差遣二：《酸枣门风雪夜防》（及兼容 SPEC-114 dutyStage='second'） ----
+  // ---- 4b. 底层差遣二：《酸枣门风雪夜防》（SPEC-146 勾栏瓦舍踩点前置 + 同袍布防加成，及兼容 dutyStage='second'） ----
+  if (arcId === 'yue_1126_wall_patrol_teahouse_scout') {
+    sf.completedArcs.yue_1126_wall_patrol_teahouse_scout = true;
+    sf.wallPatrolInvestigation = {
+      ...(sf.wallPatrolInvestigation || {}),
+      teahouseSignalScouted: true
+    };
+    if (choiceId === 'reward_tea_copper_and_leave' && gameState.ledger && (gameState.ledger.personalPurse || 0) >= 0.02) {
+      gameState.ledger.personalPurse = roundSongGuan(gameState.ledger.personalPurse - 0.02);
+    }
+    if (player) gainCultivation(player, 'espionage', 2, '勾栏瓦舍茶坊摸清北门金探赤灯切口');
+    return {
+      ok: true,
+      nextStage: 'settlement',
+      openBuildingId: 'yijian_teahouse',
+      toast: '已自瓦舍茶博士处摸清【三更头梆 · 酸枣门东角楼三晃赤灯】切口（谍略 +2）！可回行辕委派吉倩牛皋卡死退路，再赴校场收网！'
+    };
+  }
+
   if (arcId === 'yue_1126_kaifeng_wall_patrol') {
+    const isChronVol1 = c?.mode === 'yuefei_chronicle' && c.volumeId === 'vol1_jingkang_snow' && payload?.dutyStage !== 'second';
+    const signalScouted = Boolean(sf.wallPatrolInvestigation?.teahouseSignalScouted);
+    if (isChronVol1 && !signalScouted) {
+      sf.wallPatrolInvestigation = {
+        ...(sf.wallPatrolInvestigation || {}),
+        patrolAttempted: true
+      };
+      return {
+        ok: true,
+        scoutRequired: true,
+        nextStage: 'settlement',
+        openBuildingId: null,
+        toast: '金军夜探听闻巡城甲叶声灭灯遁入瓦舍暗巷！须先赴「勾栏瓦舍茶坊」暗察接头时辰与赤灯切口，方能精准收网！'
+      };
+    }
     sf.completedArcs.yue_1126_kaifeng_wall_patrol = true;
-    const isChronVol1 = c?.mode === 'yuefei_chronicle' && c.volumeId === 'vol1_jingkang_snow';
     if (isChronVol1) {
+      const preDeployed = Boolean(
+        gameState.retinue?.assignments?.wall_patrol_alley ||
+        gameState.retinue?.assignments?.wall_patrol_tavern ||
+        c.wallPatrolAssignments?.ji_qian ||
+        c.wallPatrolAssignments?.niu_gao
+      );
       if (gameState.retinue?.members?.ji_qian) assignRetinueAssistance(gameState, 'ji_qian', 'wall_patrol_alley');
       if (gameState.retinue?.members?.niu_gao) assignRetinueAssistance(gameState, 'niu_gao', 'wall_patrol_tavern');
       c.twinCasesDone.wallPatrol = true;
       c.jinPressure = Math.max(15, (c.jinPressure || 35) - 12);
-      if (player) gainCultivation(player, choiceId === 'assign_comrades_ambush' ? 'strategy' : 'martial', 3, '酸枣门风雪夜防擒金军夜探');
-      gameState.merit = (gameState.merit || 0) + 60;
+      if (player) gainCultivation(player, choiceId === 'assign_comrades_ambush' ? 'strategy' : 'martial', preDeployed ? 5 : 3, '酸枣门风雪夜防擒金军夜探');
+      if (preDeployed && gameState.ledger) {
+        gameState.ledger.personalPurse = roundSongGuan((gameState.ledger.personalPurse || 0) + 0.25);
+      }
+      gameState.merit = (gameState.merit || 0) + (preDeployed ? 85 : 60);
       const settledNow = checkAndFinalizeTwinCases(gameState);
       const hasComrades = Boolean(gameState.retinue?.members?.ji_qian || gameState.retinue?.members?.niu_gao);
+      const bonusTag = preDeployed ? '（同袍布防缴获细作密银 +250文）' : '';
       return {
         ok: true,
+        preDeployedBonus: preDeployed,
         nextStage: 'settlement',
         openBuildingId: 'barracks',
         aftermathSceneSpec: buildWallPatrolAftermathScene(player, settledNow, hasComrades),
         toast: settledNow
-          ? '酸枣门夜擒金探！双底层苦差俱成，刘浩终于将城外三百八十义勇编籍批粮，拔你为前军效用队将！'
-          : '酸枣门夜防活捉金探缴获滑州密信！再破城南粮仓霉米案即可替城外弟兄挣来粮籍！'
+          ? `酸枣门三更收网生擒金探${bonusTag}！双底层苦差俱成，刘浩终于将城外三百八十义勇编籍批粮，拔你为前军效用队将！`
+          : `酸枣门三更收网活捉金探缴获滑州密信${bonusTag}！再破城南粮仓霉米案即可替城外弟兄挣来粮籍！`
       };
     }
 

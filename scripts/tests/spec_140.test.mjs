@@ -577,7 +577,19 @@ export async function runTests({ pass }) {
   assert.equal(yueGranary3.chronicle.twinCasesDone.granary, true);
   assert.equal(yueGranary3.storyFlags.zhangXianBefriended, true, '与张宪切磋相惜须记下生死交情');
 
-  // 4b: 酸枣门风雪夜防（委派吉倩/牛皋分工蹲守擒金探，双案俱成方编籍批粮）
+  // 4b: 酸枣门风雪夜防（先盲巡惊蛇 -> 赴勾栏瓦舍茶坊摸清三更赤灯切口 -> 委派吉倩/牛皋分工蹲守擒金探，双案俱成方编籍批粮）
+  const wallBlind = dispatchStoryHook('grassroots_duty', yueA, { nodeId: 'kaifeng', dutyStage: 'wall_patrol' });
+  assert.equal(wallBlind.matched, true);
+  auditSpec114Scene('vol1:s4_wall_patrol_blind', wallBlind.sceneSpec, { minNpcSpoken: 2, minPlayerSpoken: 2, requireChoice: true });
+  const wallBlindRes = wallBlind.onChoice('wall_patrol_go_teahouse');
+  assert.equal(wallBlindRes.scoutRequired, true);
+  assert.equal(yueA.chronicle.twinCasesDone.wallPatrol, false);
+
+  const wallScout = dispatchStoryHook('grassroots_duty', yueA, { nodeId: 'kaifeng', dutyStage: 'wall_patrol_scout' });
+  assert.equal(wallScout.matched, true);
+  auditSpec114Scene('vol1:s4_wall_patrol_scout', wallScout.sceneSpec, { minNpcSpoken: 2, minPlayerSpoken: 2, requireChoice: true });
+  wallScout.onChoice('lock_red_lantern_signal');
+
   const wallHook = dispatchStoryHook('grassroots_duty', yueA, { nodeId: 'kaifeng', dutyStage: 'wall_patrol' });
   assert.equal(wallHook.matched, true);
   assert.equal(wallHook.arcId, 'yue_1126_kaifeng_wall_patrol');

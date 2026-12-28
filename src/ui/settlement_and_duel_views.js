@@ -246,7 +246,9 @@ function buildBuildingInteriorChoicesAndStage(building, occupants, gameState, ma
     'clerk_reception',
     'recruit_camp',
     'grassroots_barracks',
-    'tavern_ground_hall'
+    'tavern_ground_hall',
+    'allied_antechamber',
+    'hostile_infiltrated_camp'
   ]);
   const visibleOccupants = restrictedLevels.has(access.accessLevel) ? [] : occupants;
 
@@ -771,6 +773,10 @@ function bindSettlementActions(container, gameState, manifestIndex, actions, opt
       if (act === 'gatekeeper-present-token') actions.presentGateToken?.();
       if (act === 'gatekeeper-inquire') actions.inquireVenue?.();
       if (act === 'hostile-scout') actions.scoutHostile?.();
+      if (act === 'allied-barracks-endorse') actions.alliedBarracksEndorse?.();
+      if (act === 'allied-joint-defense') actions.alliedJointDefense?.();
+      if (act === 'acquire-infiltration-pass') actions.acquireInfiltrationPass?.();
+      if (act === 'sabotage-hostile-camp') actions.sabotageHostileCamp?.();
       if (act === 'yamen-council') actions.attendCouncil?.(btn.dataset.topic);
       if (act === 'room-debate') actions.enterRoomDebate?.();
       if (act === 'room-martial-spar') actions.enterRoomMartialSpar?.();

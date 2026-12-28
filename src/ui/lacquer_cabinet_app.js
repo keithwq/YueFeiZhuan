@@ -80,22 +80,26 @@ import {
 } from '../engine/pouch_and_affinity_engine.js';
 import {
   acceptSongCase,
+  acquireHostileInfiltrationPass,
   acquirePropertyOrOffice,
   attendYamenCouncil,
   collectPassiveTavernIntel,
   commissionCaseAtNode,
   conductMarketTrade,
   configurePlayerDuelDeck,
+  coordinateAlliedJointDefense,
   drinkTavernGroundWine,
+  earnAlliedBarracksEndorsement,
   ensureStoryFlags,
   executeCommissionPathAtTarget,
   presentTokenAtYamenGate,
-  tryAscendLuxuryUpperFloor,
   reportCommissionAtYamen,
   resolveSongCasePath,
   restAtResidence,
   runNightlifeAction,
+  sabotageHostileCampWithPass,
   scoutHostileNode,
+  tryAscendLuxuryUpperFloor,
   upgradeSettlementBuilding,
   visitBuilding
 } from '../engine/settlement_life_engine.js';
@@ -2789,6 +2793,37 @@ function renderCurrentStage() {
         const res = scoutHostileNode(gameState);
         playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
         showToast(res.narrative || res.reason);
+        renderCurrentStage();
+      },
+      alliedBarracksEndorse: () => {
+        const res = earnAlliedBarracksEndorsement(gameState);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
+        showToast(res.narrative || res.reason);
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      alliedJointDefense: () => {
+        const res = coordinateAlliedJointDefense(gameState);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
+        showToast(res.narrative || res.reason);
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      acquireInfiltrationPass: () => {
+        const res = acquireHostileInfiltrationPass(gameState);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
+        showToast(res.narrative || res.reason);
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      sabotageHostileCamp: () => {
+        const res = sabotageHostileCampWithPass(gameState);
+        playCue(res.ok ? 'bronze_zheng_gong' : 'bamboo_slip_tick');
+        showToast(res.narrative || res.reason);
+        if (res.ok) {
+          gameState.openBuildingId = null;
+        }
+        updateTopPlaque();
         renderCurrentStage();
       },
       attendCouncil: (topic) => {

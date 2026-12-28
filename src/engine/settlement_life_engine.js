@@ -99,17 +99,26 @@ export function resolveJurisdictionRelation(gameState, nodeId) {
   }
 
   // 3. 白身布衣或无官阶行商游侠
-  const hasAnyMilitaryOrCourtPost = positions.some((p) => p.type === 'court_commission' || p.type === 'bandit_chief');
-  if (careerTier <= 1 || (!hasAnyMilitaryOrCourtPost && !sf.enlistedNodeId)) {
+  const commissionedPosts = positions.filter((p) => p.type === 'court_commission' || p.type === 'bandit_chief');
+  const chronicleSeatId = gameState?.chronicle?.mode === 'yuefei_chronicle'
+    ? (gameState.scenarioId === '1126_jingkang' ? 'kaifeng' : 'ezhou')
+    : null;
+  const effectiveEnlistedNodeId = sf.enlistedNodeId || (careerTier >= 2 ? chronicleSeatId : null);
+  const hasAnyMilitaryOrCourtPost = commissionedPosts.length > 0 || Boolean(effectiveEnlistedNodeId);
+  if (careerTier <= 1 || !hasAnyMilitaryOrCourtPost) {
     return 'civilian_or_vagrant';
   }
 
-  // 4. 本阵营驻地属官（在此镇入伍/任职/获本镇主帅识拔）
+  // 4. 本阵营驻地属官（在此镇入伍/任职/获本镇主帅识拔；若已隶他镇军籍则赴故里州府按客将礼法分流）
+  const hasPostElsewhere = Boolean(
+    commissionedPosts.some((p) => p.nodeId && p.nodeId !== nid) ||
+    (effectiveEnlistedNodeId && effectiveEnlistedNodeId !== nid)
+  );
   const isPostedHere = Boolean(
     hasOfficialPostHere ||
-    sf.enlistedNodeId === nid ||
+    effectiveEnlistedNodeId === nid ||
     sf.marshalRecognizedByNode?.[nid] ||
-    (playerFaction === nodeFaction && player?.homeNodeId === nid)
+    (!hasPostElsewhere && playerFaction === nodeFaction && player?.homeNodeId === nid)
   );
   if (isPostedHere) {
     return 'same_camp_subordinate';
@@ -325,8 +334,38 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
       };
     }
 
-    // 友军客将过境：客礼拜会，严禁操控他城升堂献策与公库
+    // 友军客将过境（SPEC-146 太阁 3 式「客馆偏厅 vs 内堂帅帐」二重门）：无虎符/无校场引荐停步偏厅，达标开内堂联防
     if (jurisdiction === 'allied_guest') {
+      const canInnerHall = hasCrossPrefectureWarHallAccess(gameState, nid) || activeMissionPathsHere.length > 0;
+      if (!canInnerHall) {
+        return {
+          accessLevel: 'allied_antechamber',
+          entryBehavior: 'enter_interior',
+          gateStoryHook: null,
+          jurisdiction,
+          hostActor: STORY_SUPPORTING_CAST.yamen_clerk,
+          storyPresenceLabel: '偏厅知客',
+          badgeText: '客馆偏厅 · 幕僚奉茶',
+          greetingText: `「将军远来辛苦，且于${nodeName}偏厅奉茶歇脚！我家主帅正在内堂推演防务，非持留守司协防军令虎符、或先于本镇防务校场演武立威获驻军引荐，恕难直入内堂议兵！」`,
+          allowedActions: [
+            {
+              id: 'antechamber_goto_barracks',
+              priority: 'primary',
+              seal: '武',
+              intentTitle: '转赴本镇校场演武立威',
+              subNote: '以枪艺折服驻军校尉，获引荐叩开内堂帅帐',
+              attrs: 'data-act="goto-barracks-recruit"'
+            },
+            {
+              id: 'guest_inquire',
+              intentTitle: '客堂奉茶探问边报',
+              subNote: '与签判幕僚交流河朔军情风声',
+              attrs: 'data-act="gatekeeper-inquire"'
+            }
+          ],
+          blockedReason: '未持协防虎符且尚未获本镇校场引荐，暂于客馆偏厅候见'
+        };
+      }
       const govFallback = node?.governorId && gameState?.roster?.characters?.[node.governorId]
         ? { ...gameState.roster.characters[node.governorId], charId: node.governorId }
         : STORY_SUPPORTING_CAST.yamen_clerk;
@@ -342,6 +381,14 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
           attrs: `data-act="exec-commission-path" data-cid="${item.caseDef.id}" data-pid="${item.pathDef.id}"`
         });
       }
+      actions.push({
+        id: 'allied_joint_defense',
+        priority: 'primary',
+        seal: '盟',
+        intentTitle: '共议河防联兵策应',
+        subNote: '合订烽燧互援章程，协同压制金骑并互通军粮',
+        attrs: 'data-act="allied-joint-defense"'
+      });
       if (host?.charId && gameState?.roster?.characters?.[host.charId]) {
         const playerObj = gameState?.roster?.characters?.[gameState.playerId];
         const compat = evaluateCharacterCompatibility(playerObj, host);
@@ -372,24 +419,18 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
           attrs: 'data-act="room-debate"'
         });
       }
-      actions.push({
-        id: 'guest_inquire',
-        intentTitle: '客堂奉茶探问边报',
-        subNote: '与本府幕僚交流天下军情风声',
-        attrs: 'data-act="gatekeeper-inquire"'
-      });
       return {
-        accessLevel: 'allied_guest',
+        accessLevel: 'allied_inner_hall',
         entryBehavior: 'enter_interior',
         gateStoryHook: null,
         jurisdiction,
         hostActor: host,
-        badgeText: '客将过境 · 客礼相迎',
+        badgeText: '内堂帅帐 · 联防议兵',
         greetingText: activeOccEntry
           ? resolveBuildingGreetingText(building, activeOccEntry)
-          : `${nodeName}府衙以客礼奉茶相迎，共议南北烽烟，然各镇政务公库自有主官司理。`,
+          : `「久仰将军威名！${nodeName}内堂帅帐正待良将共商河防联兵大计！」`,
         allowedActions: actions.slice(0, 4),
-        blockedReason: '客将过境友军州府，严禁操控他城政务与公库'
+        blockedReason: '客将过境友军州府，严禁操控他城内政与公库'
       };
     }
 
@@ -538,6 +579,7 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     if (jurisdiction === 'hostile_infiltration') {
       const actions = [];
       const chron = gameState?.chronicle;
+      const hasCovertPass = Boolean(sf.hostileInfiltrationPass?.[nid]);
       if (
         nid === 'fengling_ferry' &&
         careerTier === 2 &&
@@ -564,21 +606,33 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
           attrs: `data-act="exec-commission-path" data-cid="${item.caseDef.id}" data-pid="${item.pathDef.id}"`
         });
       }
+      if (hasCovertPass) {
+        actions.push({
+          id: 'sabotage_hostile_camp',
+          priority: 'primary',
+          seal: '焚',
+          intentTitle: '持伪牌夜袭焚毁敌军粮草',
+          subNote: '借河洛义士夜行伪牌混入内营焚粮夺马（单次核销）',
+          attrs: 'data-act="sabotage-hostile-camp"'
+        });
+      }
       actions.push({
         id: 'hostile_scout',
         intentTitle: '潜伏营外刺探虚实',
-        subNote: '暗记敌营旗号与游骑巡哨',
+        subNote: hasCovertPass ? '暗记敌营换防死角' : '可先赴城中忠义社暗桩或坊市取夜行伪牌再潜袭',
         attrs: 'data-act="hostile-scout"'
       });
       return {
-        accessLevel: 'hostile_blocked',
+        accessLevel: hasCovertPass ? 'hostile_infiltrated_camp' : 'hostile_blocked',
         entryBehavior: (actions.length > 1) ? 'enter_interior' : 'bounce_at_gate',
         bounceTitle: '敌军大营 · 刀戟挡驾',
         gateStoryHook: null,
         jurisdiction,
         hostActor: STORY_SUPPORTING_CAST.hostile_sentry,
-        badgeText: '敌军大营 · 刀戟林立',
-        greetingText: '敌营栅栏高筑，铁骑巡哨不断，切不可轻举妄动。',
+        badgeText: hasCovertPass ? '伪牌混入 · 敌营腹地' : '敌军大营 · 刀戟林立',
+        greetingText: hasCovertPass
+          ? '哨卒验过你腰间伪造的夜行木牌挥手放行，后营粮垛与马厩近在咫尺！'
+          : '「站住！军营重地无夜行腰牌休想靠近半步！」（可先赴城中忠义社暗桩或复合坊市接洽义士取伪牌）',
         allowedActions: actions,
         blockedReason: '敌军大营戒备森严，严禁拔营调兵'
       };
@@ -626,7 +680,19 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     }
 
     if (jurisdiction === 'allied_guest') {
-      const actions = [
+      const endorsedHere = Boolean(sf.alliedEndorsements?.[nid]);
+      const actions = [];
+      if (!endorsedHere && !hasCrossPrefectureWarHallAccess(gameState, nid)) {
+        actions.push({
+          id: 'allied_barracks_endorse',
+          priority: 'primary',
+          seal: '荐',
+          intentTitle: '客将演武立威求引荐',
+          subNote: '展示沥泉枪艺折服驻军校尉，获引荐入内堂见主帅',
+          attrs: 'data-act="allied-barracks-endorse"'
+        });
+      }
+      actions.push(
         {
           id: 'room_martial_spar',
           intentTitle: '客将切磋枪棒',
@@ -639,15 +705,16 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
           subNote: '调配随身出阵武谱',
           attrs: 'data-act="open-deck-builder"'
         }
-      ];
+      );
       return {
         accessLevel: 'allied_guest',
+        entryBehavior: 'enter_interior',
         jurisdiction,
         hostActor: resolvedOccupantHost || STORY_SUPPORTING_CAST.recruit_captain,
-        badgeText: '客将访营 · 以武会友',
+        badgeText: endorsedHere ? '校场折服 · 已具引荐' : '客将访营 · 以武会友',
         greetingText: activeOccEntry
           ? resolveBuildingGreetingText(building, activeOccEntry)
-          : `${nodeName}防务校场旗帜整肃，友军将校邀你下场切磋枪法（他镇兵马须由本镇主帅调遣）。`,
+          : `${nodeName}防务校场旗帜整肃，友军将校邀你下场演武试枪（折服校场诸将即可获引荐直入内堂帅帐）。`,
         allowedActions: actions,
         blockedReason: '客将过境不可越权调动他镇兵马拔营出征'
       };
@@ -882,6 +949,16 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
         attrs: `data-act="open-gift-pouch" data-cid="${activeOccEntry.charId}"`
       });
     }
+    if (jurisdiction === 'hostile_infiltration' && !sf.hostileInfiltrationPass?.[nid]) {
+      actions.unshift({
+        id: 'market_hostile_pass',
+        priority: 'primary',
+        seal: '密',
+        intentTitle: '密接河洛义士取夜行伪牌',
+        subNote: '联络潜伏义商换取单次敌营夜行木牌',
+        attrs: 'data-act="acquire-infiltration-pass"'
+      });
+    }
     const hasPendingMarketReunion =
       bid === 'market_ward' &&
       hasMatchingStoryHook('niugao_reunion', gameState, { nodeId: nid, buildingId: bid });
@@ -1090,10 +1167,35 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
       }
     }
   } else if (bid === 'yijian_teahouse') {
+    const hasWallPatrolScout = hasMatchingStoryHook('grassroots_duty', gameState, {
+      nodeId: nid,
+      buildingId: bid,
+      dutyStage: 'wall_patrol_scout'
+    });
+    if (hasWallPatrolScout) {
+      actions.push({
+        id: 'teahouse_wall_patrol_scout',
+        priority: 'primary',
+        seal: '茶',
+        intentTitle: '茶座暗察北门货郎切口',
+        subNote: '向瓦舍茶博士探问买防风赤灯的北地生客',
+        attrs: 'data-act="story-hook" data-hook="grassroots_duty" data-duty-stage="wall_patrol_scout"'
+      });
+    }
     actions.push({ id: 'open_yijian', intentTitle: '粉壁题墨听书', subNote: '展阅《夷坚志》瓦舍奇闻话本', attrs: 'data-act="open-yijian"' });
   } else if (bid === 'reed_smuggler_pier') {
     actions.push({ id: 'nl_smuggle', intentTitle: '子夜芦苇黑渡', subNote: '暗购北地战马与精铁重械', attrs: 'data-act="nightlife" data-nl="reed_black_smuggle"' });
   } else {
+    if ((bid === 'loyalist_cell' || jurisdiction === 'hostile_infiltration') && !sf.hostileInfiltrationPass?.[nid]) {
+      actions.push({
+        id: 'cell_hostile_pass',
+        priority: 'primary',
+        seal: '密',
+        intentTitle: '密接河洛义士取夜行伪牌',
+        subNote: '获取单次敌营夜行木牌，潜袭敌军大营粮马',
+        attrs: 'data-act="acquire-infiltration-pass"'
+      });
+    }
     actions.push(
       { id: 'clinic', intentTitle: '巡抚营田调息', subNote: '安抚屯丁并调养随身气力', attrs: 'data-act="market-trade" data-trade="clinic_recuperate"' },
       { id: 'spar', intentTitle: '与守军切磋枪棒', subNote: '演练阵前搏杀招式', attrs: 'data-act="room-martial-spar"' }
@@ -1118,17 +1220,27 @@ export function resolveVenueAccessAndHost(gameState, nodeId, building, occupants
     });
   }
 
+  const isTeahouseScoutCue = Boolean(
+    bid === 'yijian_teahouse' &&
+    hasMatchingStoryHook('grassroots_duty', gameState, { nodeId: nid, buildingId: bid, dutyStage: 'wall_patrol_scout' })
+  );
   const isLuxuryUpper = bid === 'pleasure_pavilion' || bid === 'nabo_wine_tent';
   return {
     accessLevel: 'open_venue',
     entryBehavior: 'enter_interior',
     gateStoryHook: null,
+    hasStoryPresenceCue: isTeahouseScoutCue,
+    storyPresenceLabel: isTeahouseScoutCue ? '瓦舍夜茶切口' : null,
     jurisdiction,
-    hostActor: resolvedOccupantHost,
-    badgeText: isLuxuryUpper
-      ? (activeOccEntry ? `二楼珠帘雅阁 · ${activeOccEntry.name}在座` : '二楼珠帘雅阁')
-      : (activeOccEntry ? `${activeOccEntry.name}在座` : ''),
-    greetingText: resolveBuildingGreetingText(building, activeOccEntry),
+    hostActor: isTeahouseScoutCue ? STORY_SUPPORTING_CAST.teahouse_master : resolvedOccupantHost,
+    badgeText: isTeahouseScoutCue
+      ? '瓦舍夜茶切口'
+      : isLuxuryUpper
+        ? (activeOccEntry ? `二楼珠帘雅阁 · ${activeOccEntry.name}在座` : '二楼珠帘雅阁')
+        : (activeOccEntry ? `${activeOccEntry.name}在座` : ''),
+    greetingText: isTeahouseScoutCue
+      ? '「客官来碗热点茶？今夜北城风紧，刚有两个买赤油纸灯罩的北地货郎打听三更更鼓呢！」'
+      : resolveBuildingGreetingText(building, activeOccEntry),
     allowedActions: actions.slice(0, 4),
     blockedReason: null
   };
@@ -1250,8 +1362,134 @@ export function tryAscendLuxuryUpperFloor(gameState) {
 }
 
 /**
+ * SPEC-146: 判定客将过境友军他镇（allied_guest）是否具备跨入内堂帅帐面见主帅之凭证
+ * - 四阶以上节镇大帅免拦；三阶及以下客将须持留守司月度大帐虎符、或获本镇校场演武引荐、或与主帅私交达三阶「敬慕」以上
+ */
+export function hasCrossPrefectureWarHallAccess(gameState, nodeId = null) {
+  if (!gameState) return true;
+  const nid = nodeId || gameState?.world?.playerLocation?.nodeId || 'kaifeng';
+  const rawTier = Number(gameState?.careerTier);
+  const effectiveTier = Number.isFinite(rawTier) && rawTier > 0 ? rawTier : 4;
+  if (effectiveTier >= 4) return true;
+  const sf = ensureStoryFlags(gameState);
+  if (sf.alliedEndorsements?.[nid]) return true;
+  if (gameState?.chronicle?.monthlyCouncil?.activeMandateKey) return true;
+  const node = gameState?.world?.nodes?.[nid];
+  const govChar = node?.governorId ? gameState?.roster?.characters?.[node.governorId] : null;
+  if (govChar && ensureCharacterRelationState(govChar).tier >= 3) return true;
+  return false;
+}
+
+export function earnAlliedBarracksEndorsement(gameState, nodeId = null) {
+  const nid = nodeId || gameState.world.playerLocation.nodeId;
+  assertPlayerPresentAtNode(gameState.world, nid);
+  const sf = ensureStoryFlags(gameState);
+  sf.alliedEndorsements = sf.alliedEndorsements || {};
+  sf.alliedEndorsements[nid] = true;
+  gameState.stamina = Math.max(10, (Number(gameState.stamina) || 70) - 10);
+  const player = gameState?.roster?.characters?.[gameState.playerId];
+  if (player) gainCultivation(player, 'martial', 2, '友军校场演武立威获引荐');
+  const nodeName = gameState.world.nodes[nid]?.name || nid;
+  return {
+    ok: true,
+    nodeId: nid,
+    narrative: `于${nodeName}校场一枪挑落三面靶旗（武艺 +2）！驻军校尉抚掌叹服，亲具名帖引你直入府衙内堂面见主帅！`
+  };
+}
+
+export function coordinateAlliedJointDefense(gameState, nodeId = null) {
+  const nid = nodeId || gameState.world.playerLocation.nodeId;
+  assertPlayerPresentAtNode(gameState.world, nid);
+  if (!hasCrossPrefectureWarHallAccess(gameState, nid)) {
+    return { ok: false, reason: '尚未获本镇内堂准入凭证，不可越礼议定联防' };
+  }
+  const sf = ensureStoryFlags(gameState);
+  sf.alliedJointDefenseClaimed = sf.alliedJointDefenseClaimed || {};
+  const sessionTag = `${nid}:${gameState?.chronicle?.monthlyCouncil?.sessionCount || 0}`;
+  const firstClaimThisSession = !sf.alliedJointDefenseClaimed[sessionTag];
+  sf.alliedJointDefenseClaimed[sessionTag] = true;
+
+  const player = gameState?.roster?.characters?.[gameState.playerId];
+  if (player) gainCultivation(player, 'strategy', 2, '跨州府内堂合订河防联兵策应');
+  if (gameState.chronicle && typeof gameState.chronicle.jinPressure === 'number') {
+    gameState.chronicle.jinPressure = Math.max(12, gameState.chronicle.jinPressure - 10);
+  }
+  if (firstClaimThisSession) {
+    gameState.supplies = gameState.supplies || { grain: 0, warhorses: 0, heavyGear: 0 };
+    gameState.supplies.grain += 240;
+    gameState.merit = (gameState.merit || 0) + 45;
+  }
+  if (gameState.intel && gameState.world?.nodes) {
+    for (const n of Object.values(gameState.world.nodes)) {
+      if (n.faction === 'jin_yanjing' || n.faction === 'wei_qi') {
+        revealIntel(gameState.intel, n.id, `allied_joint_${nid}`, 8, { note: '友军联防烽燧互通敌情' });
+        break;
+      }
+    }
+  }
+  const nodeName = gameState.world.nodes[nid]?.name || nid;
+  return {
+    ok: true,
+    nodeId: nid,
+    grainAdded: firstClaimThisSession ? 240 : 0,
+    narrative: firstClaimThisSession
+      ? `与${nodeName}主帅合订黄河烽燧联防章程（兵略 +2，金骑压力 -10，友军协拨军粮 +240 石）！`
+      : `与${nodeName}主帅复核沿河烽燧联防部署（兵略 +2，金骑压力回落）！`
+  };
+}
+
+export function acquireHostileInfiltrationPass(gameState, nodeId = null) {
+  const nid = nodeId || gameState.world.playerLocation.nodeId;
+  assertPlayerPresentAtNode(gameState.world, nid);
+  if ((Number(gameState.stamina) || 60) < 12) {
+    return { ok: false, reason: '气力不足，难以掩人耳目潜行接洽义士' };
+  }
+  const sf = ensureStoryFlags(gameState);
+  sf.hostileInfiltrationPass = sf.hostileInfiltrationPass || {};
+  sf.hostileInfiltrationPass[nid] = true;
+  gameState.stamina = Math.max(8, (Number(gameState.stamina) || 60) - 12);
+  const player = gameState?.roster?.characters?.[gameState.playerId];
+  if (player) gainCultivation(player, 'espionage', 2, '敌占城接洽忠义内应取夜行伪牌');
+  if (gameState.intel) {
+    revealIntel(gameState.intel, nid, 'loyalist_night_pass', 10, { note: '河洛义士密供守军换防口令' });
+  }
+  const nodeName = gameState.world.nodes[nid]?.name || nid;
+  return {
+    ok: true,
+    nodeId: nid,
+    narrative: `河洛潜伏义士低声对上暗号，塞入一枚单次【${nodeName}守军夜行伪牌】（谍略 +2）！现可混入敌军大营夜袭焚粮！`
+  };
+}
+
+export function sabotageHostileCampWithPass(gameState, nodeId = null) {
+  const nid = nodeId || gameState.world.playerLocation.nodeId;
+  assertPlayerPresentAtNode(gameState.world, nid);
+  const sf = ensureStoryFlags(gameState);
+  if (!sf.hostileInfiltrationPass?.[nid]) {
+    return { ok: false, reason: '怀中尚无本城夜行伪牌，无法混入敌营腹地' };
+  }
+  sf.hostileInfiltrationPass[nid] = false;
+  gameState.supplies = gameState.supplies || { grain: 0, warhorses: 0, heavyGear: 0 };
+  gameState.supplies.grain += 180;
+  gameState.supplies.warhorses += 8;
+  gameState.merit = (gameState.merit || 0) + 65;
+  if (gameState.chronicle && typeof gameState.chronicle.jinPressure === 'number') {
+    gameState.chronicle.jinPressure = Math.max(10, gameState.chronicle.jinPressure - 12);
+  }
+  const player = gameState?.roster?.characters?.[gameState.playerId];
+  if (player) gainCultivation(player, 'espionage', 3, '持伪牌夜袭焚毁敌军粮草');
+  advancePhase(gameState.world, 1, gameState.intel);
+  const nodeName = gameState.world.nodes[nid]?.name || nid;
+  return {
+    ok: true,
+    nodeId: nid,
+    narrative: `借夜行伪牌混入${nodeName}敌营纵火焚毁草料场，乘乱夺获军粮 +180 石、北地战马 +8 匹（金骑压力 -12，功勋 +65，伪牌已核销）！`
+  };
+}
+
+/**
  * 获取某聚落此时此地按建筑分组的 1-4 位在场活人牌席 + 即时事态
- * SPEC-143 / SPEC-145: 严格过滤主角本人，并按一二楼门槛与卷章屏蔽未解锁剧情人物
+ * SPEC-143 / SPEC-145 / SPEC-146: 严格过滤主角本人，并按一二楼门槛、跨州府偏厅与卷章屏蔽未解锁人物
  */
 export function getSettlementPresence(worldState, rosterState, nodeId, excludeCharId = null, gameState = null) {
   const activeGs = gameState || worldState?._activeGameState || null;
@@ -1263,6 +1501,10 @@ export function getSettlementPresence(worldState, rosterState, nodeId, excludeCh
   const tier = activeGs ? Math.max(1, Number(activeGs.careerTier) || 1) : 4;
   const sf = activeGs?.storyFlags || {};
   const recognizedHere = Boolean(sf.marshalRecognizedByNode?.[nodeId]);
+  const jurisdictionHere = activeGs ? resolveJurisdictionRelation(activeGs, nodeId) : 'own_seat';
+  const canAlliedInnerHall = activeGs
+    ? (jurisdictionHere !== 'allied_guest' || hasCrossPrefectureWarHallAccess(activeGs, nodeId))
+    : true;
   const isVol1Kaifeng = Boolean(
     activeGs &&
     nodeId === 'kaifeng' &&
@@ -1276,6 +1518,9 @@ export function getSettlementPresence(worldState, rosterState, nodeId, excludeCh
   const isHiddenByStoryGate = (charId, targetBldgId) => {
     if (!activeGs) return false;
     if (charId === node.governorId && tier < 3 && !recognizedHere) {
+      return true;
+    }
+    if (charId === node.governorId && !canAlliedInnerHall) {
       return true;
     }
     if (charId === 'li_shishi' && !canUpperPavilion) {

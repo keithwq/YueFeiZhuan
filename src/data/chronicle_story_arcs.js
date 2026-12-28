@@ -180,6 +180,16 @@ export const STORY_SUPPORTING_CAST = Object.freeze({
     portraitId: 'arch_merchant_tycoon',
     role: '替城南王仓吏私下倒卖前军新漕白粳官米，麻袋尚留半刮官仓朱印'
   },
+  teahouse_master: {
+    id: 'teahouse_master',
+    name: '瓦舍茶博士',
+    courtesy: '夜茶听风',
+    title: '勾栏瓦舍点茶博士',
+    faction: 'song_court',
+    gender: 'M',
+    portraitId: 'arch_master_artisan',
+    role: '执长嘴铜壶走遍勾栏夜席，熟记南北脚夫口音与买油纸灯罩的可疑生客'
+  },
   wild_veteran_knight: {
     id: 'wild_veteran_knight',
     name: '卸甲老骑',
@@ -1403,7 +1413,107 @@ export const CHRONICLE_STORY_ARCS = Object.freeze([
     }
   },
 
-  // 酸枣门风雪夜防（支持卷一双案阶段 dutyStage='wall_patrol' 及向后兼容 SPEC-114 dutyStage='second'）
+  // 勾栏瓦舍茶坊踩点摸清北门金探三更赤灯切口（SPEC-146 赋活第 6 栋建筑主线职能）
+  {
+    id: 'yue_1126_wall_patrol_teahouse_scout',
+    hookType: 'grassroots_duty',
+    priority: 108,
+    onceFlag: 'yue_1126_wall_patrol_teahouse_scout',
+    matchPredicateDescriptor: {
+      scenarioId: '1126_jingkang',
+      playerId: 'yue_fei',
+      nodeId: 'kaifeng',
+      careerTier: 2,
+      dutyStage: 'wall_patrol_scout',
+      requireWallPatrolNotDone: true
+    },
+    buildSceneSpec({ playerChar }) {
+      return {
+        id: 'yue_1126_wall_patrol_teahouse_scout',
+        eraSeal: '听风',
+        locationSub: '东京城内 · 勾栏瓦舍茶坊',
+        locationTitle: '夜茶踩点 · 暗察北门赤灯切口',
+        backdropSrc: './assets/scenes/scene_washe_teahouse.webp',
+        leftChar: playerChar,
+        rightChar: STORY_SUPPORTING_CAST.teahouse_master,
+        beats: [
+          {
+            id: 'wts_1',
+            kind: 'narration',
+            paceProfile: 'natural',
+            focusSide: 'none',
+            leftVisible: false,
+            rightVisible: false,
+            text: '卸去外罩铁甲换上寻常青布短褐步入勾栏瓦舍茶坊，说书醒木声正急，茶博士提着长嘴铜壶穿梭席间。'
+          },
+          {
+            id: 'wts_2',
+            kind: 'dialogue',
+            paceProfile: 'natural',
+            focusSide: 'right',
+            leftVisible: true,
+            rightVisible: true,
+            speaker: '瓦舍茶博士',
+            text: '「客官眼生得很呐！点碗热茶暖暖手？今儿天冷，偏有两个北方口音的挑担货郎连买三盏防风赤油纸灯，倒不卖货，净盯着北城更鼓听。」'
+          },
+          {
+            id: 'wts_3',
+            kind: 'dialogue',
+            paceProfile: 'solemn',
+            focusSide: 'left',
+            leftVisible: true,
+            rightVisible: true,
+            isSelf: true,
+            hideSpeakerLabel: true,
+            text: '「老丈好眼力！不瞒你说，我是前军巡城什长。那两个货郎往哪座城门去了，临走可曾留下什么接头时辰的话头？」'
+          },
+          {
+            id: 'wts_4',
+            kind: 'dialogue',
+            paceProfile: 'brisk',
+            focusSide: 'right',
+            leftVisible: true,
+            rightVisible: true,
+            speaker: '瓦舍茶博士',
+            text: '「原来是守城的自家军爷！小的适才添水听见他俩低声咬耳朵——约在三更头梆刚落，酸枣门东角楼下朝护城河外连晃三下赤灯，城北暗巷与城门酒肆都有退路！」'
+          },
+          {
+            id: 'wts_5',
+            kind: 'dialogue',
+            paceProfile: 'solemn',
+            focusSide: 'left',
+            leftVisible: true,
+            rightVisible: true,
+            isSelf: true,
+            hideSpeakerLabel: true,
+            text: '「三更头梆、东角楼三晃赤灯……连退路都摸清了！多谢老丈指路，今夜定教这伙金探插翅难飞！」'
+          },
+          {
+            id: 'wts_choice',
+            kind: 'choice',
+            choicePromptText: '金探接头时辰与赤灯切口俱已摸清',
+            focusSide: 'left',
+            leftVisible: true,
+            rightVisible: true,
+            choices: [
+              {
+                id: 'lock_red_lantern_signal',
+                intentTitle: '熟记三更赤灯切口回营布防',
+                subNote: '可回行辕营帐委派吉倩牛皋卡死退路，再赴酸枣门收网'
+              },
+              {
+                id: 'reward_tea_copper_and_leave',
+                intentTitle: '留二十文茶钱致谢速回校场',
+                subNote: '嘱茶博士莫露风声，即刻准备三更伏击'
+              }
+            ]
+          }
+        ]
+      };
+    }
+  },
+
+  // 酸枣门风雪夜防（支持卷一双案阶段 dutyStage='wall_patrol' 踩点前置，及向后兼容 SPEC-114 dutyStage='second'）
   {
     id: 'yue_1126_kaifeng_wall_patrol',
     hookType: 'grassroots_duty',
@@ -1416,12 +1526,104 @@ export const CHRONICLE_STORY_ARCS = Object.freeze([
       careerTier: 2,
       dutyStageAny: ['wall_patrol', 'second']
     },
-    buildSceneSpec({ playerChar, gameState }) {
+    buildSceneSpec({ playerChar, gameState, payload }) {
       const hasJiQian = Boolean(gameState?.retinue?.members?.ji_qian);
       const hasNiuGao = Boolean(gameState?.retinue?.members?.niu_gao);
+      const isVol1Chron = Boolean(
+        gameState?.chronicle?.mode === 'yuefei_chronicle' &&
+        gameState?.chronicle?.volumeId === 'vol1_jingkang_snow' &&
+        payload?.dutyStage !== 'second'
+      );
+      const signalScouted = Boolean(gameState?.storyFlags?.wallPatrolInvestigation?.teahouseSignalScouted);
+      if (isVol1Chron && !signalScouted) {
+        const companion = hasJiQian ? STORY_SUPPORTING_CAST.ji_qian : STORY_SUPPORTING_CAST.liu_hao;
+        const compName = hasJiQian ? '吉倩' : '刘浩';
+        return {
+          id: 'yue_1126_kaifeng_wall_patrol',
+          eraSeal: '惊蛇',
+          locationSub: '东京外城 · 酸枣门雪巷',
+          locationTitle: '盲巡扑空 · 细作灭灯遁走',
+          backdropSrc: './assets/scenes/scene_ezhou_camp.webp',
+          leftChar: playerChar,
+          rightChar: companion,
+          beats: [
+            {
+              id: 'kwb_1',
+              kind: 'narration',
+              paceProfile: 'natural',
+              focusSide: 'none',
+              leftVisible: false,
+              rightVisible: false,
+              text: '顶风冒雪披甲带队巡至酸枣门马道，铁甲碰撞声刚传出半条街，远处城根一道黑影猛然吹灭手中灯火，眨眼钻进通往勾栏瓦舍方向的九曲暗巷！'
+            },
+            {
+              id: 'kwb_2',
+              kind: 'dialogue',
+              paceProfile: 'brisk',
+              focusSide: 'right',
+              leftVisible: true,
+              rightVisible: true,
+              speaker: compName,
+              text: '「糟了！这伙金军夜探滑溜如泥鳅，还没等咱们摸近城墙，听见巡城甲叶响便灭灯溜得没影了！」'
+            },
+            {
+              id: 'kwb_3',
+              kind: 'dialogue',
+              paceProfile: 'solemn',
+              focusSide: 'left',
+              leftVisible: true,
+              rightVisible: true,
+              isSelf: true,
+              hideSpeakerLabel: true,
+              text: '「是我鲁莽了。不知他们几更天在何处举灯接头，光靠披甲大队明火执仗硬巡，走十趟也只会打草惊蛇。」'
+            },
+            {
+              id: 'kwb_4',
+              kind: 'dialogue',
+              paceProfile: 'natural',
+              focusSide: 'right',
+              leftVisible: true,
+              rightVisible: true,
+              speaker: compName,
+              text: '「看那黑影逃窜的方向直奔城东勾栏瓦舍茶坊！城里三教九流夜里都在瓦舍歇脚买灯油，不如先便衣去茶坊摸清他们的接头时辰，再回营帐分派弟兄卡死暗巷！」'
+            },
+            {
+              id: 'kwb_5',
+              kind: 'dialogue',
+              paceProfile: 'solemn',
+              focusSide: 'left',
+              leftVisible: true,
+              rightVisible: true,
+              isSelf: true,
+              hideSpeakerLabel: true,
+              text: '「言之有理！先收队撤回城内，我去勾栏瓦舍茶坊问清夜茶风声，摸准切口再行收网！」'
+            },
+            {
+              id: 'kwb_choice',
+              kind: 'choice',
+              choicePromptText: '细作闻风遁入暗巷，须先入城踩点摸清接头暗号',
+              focusSide: 'left',
+              leftVisible: true,
+              rightVisible: true,
+              choices: [
+                {
+                  id: 'wall_patrol_go_teahouse',
+                  intentTitle: '收队转赴勾栏瓦舍茶坊踩点',
+                  subNote: '换便衣向瓦舍茶博士打探北门货郎灯号切口'
+                },
+                {
+                  id: 'wall_patrol_return_camp',
+                  intentTitle: '暂返城内整顿同袍哨位',
+                  subNote: '先赴瓦舍摸清时辰，并于行辕营帐委派吉倩牛皋协防'
+                }
+              ]
+            }
+          ]
+        };
+      }
       const comradeNote = hasJiQian && hasNiuGao
-        ? '行前你已将吉倩暗伏北城暗巷、牛皋扮作醉客坐镇城门酒肆。'
-        : '严冬三更你亲带十余名什长哨卒隐于酸枣门箭楼寒风之中。';
+        ? '行前你已按瓦舍探得的三更赤灯切口，将吉倩暗伏北城暗巷、牛皋扮作醉客坐镇城门酒肆。'
+        : '依瓦舍探知的三更赤灯切口，你率十余精锐卸铃衔枚隐于酸枣门东角楼阴影之中。';
       return {
         id: 'yue_1126_kaifeng_wall_patrol',
         eraSeal: '靖康',
