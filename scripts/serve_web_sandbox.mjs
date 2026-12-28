@@ -57,12 +57,59 @@ export function createStaticServer(rootDir = ROOT_DIR) {
   });
 }
 
+function openStandaloneGameWindow(url) {
+  import('node:child_process').then(({ spawn }) => {
+    const candidates = [
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+    ];
+    const browserExe = candidates.find((p) => fs.existsSync(p));
+    if (browserExe) {
+      const child = spawn(browserExe, [`--app=${url}`, '--window-size=1440,900'], {
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.unref();
+      return;
+    }
+    const fallback = spawn('cmd.exe', ['/c', 'start', '', url], {
+      detached: true,
+      stdio: 'ignore'
+    });
+    fallback.unref();
+  }).catch(() => {});
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
-  const port = Number(process.env.PORT || 5179);
   const host = '127.0.0.1';
-  const server = createStaticServer(ROOT_DIR);
-  server.listen(port, host, () => {
-    console.log(`[YueFeiZhuan] Static server listening at http://${host}:${port}`);
-  });
+  const shouldOpen = process.argv.includes('--open');
+  const preferred = Number(process.env.PORT || 5186);
+  const candidatePorts = [...new Set([preferred, 5186, 5187, 5189, 5191, 5192, 5179])];
+
+  const tryListen = (idx) => {
+    if (idx >= candidatePorts.length) {
+      console.error('[YueFeiZhuan] 无法绑定本地预览端口，请指定环境变量 PORT 后重试。');
+      process.exit(1);
+    }
+    const port = candidatePorts[idx];
+    const server = createStaticServer(ROOT_DIR);
+    server.once('error', (err) => {
+      if (err && (err.code === 'EADDRINUSE' || err.code === 'EACCES')) {
+        tryListen(idx + 1);
+        return;
+      }
+      throw err;
+    });
+    server.listen(port, host, () => {
+      const url = `http://${host}:${port}`;
+      console.log(`[YueFeiZhuan] Static server listening at ${url}`);
+      if (shouldOpen) {
+        openStandaloneGameWindow(url);
+      }
+    });
+  };
+
+  tryListen(0);
 }
