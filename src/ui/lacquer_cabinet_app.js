@@ -163,6 +163,7 @@ import {
   enterTangyinLocation,
   playZhouTongSparRound,
   promoteCareerTier,
+  receiveMotherCoins,
   resolveCottageInteraction,
   resolveEdictChoice,
   resolveHudVisibility,
@@ -365,7 +366,7 @@ function advancePrologueBeatAction() {
   syncPrologueTimeline(sceneKey);
 
   const currentBeat = getCurrentBeat(prologueTimeline);
-  if (!isAutoAdvanceableBeat(currentBeat)) return;
+  if (!isAutoAdvanceableBeat(currentBeat, { coinsReceived: Boolean(p.flags?.receivedCoins) })) return;
 
   playCue('bamboo_slip_tick');
   const step = advanceTimelineBeat(prologueTimeline);
@@ -2151,13 +2152,21 @@ function renderCurrentStage() {
       },
       enterTangyinSpot: (spotId) => {
         pendingActCommit = null;
-        if (gameState?.prologue) gameState.prologue.currentLocation = spotId;
+        const prevLoc = gameState?.prologue?.currentLocation || 'cottage';
         const entered = enterTangyinLocation(gameState.prologue, gameState, spotId);
         if (!entered?.ok) {
           playCue('gong_deny');
+          if (entered?.bounced && entered?.gateBounce) {
+            gameState.prologue.tangyinGateBounce = entered.gateBounce;
+            gameState.prologue.currentLocation = spotId;
+            renderCurrentStage();
+            return;
+          }
+          gameState.prologue.currentLocation = prevLoc;
           if (entered?.reason) showToast(entered.reason, 'warn');
           return;
         }
+        gameState.prologue.tangyinGateBounce = null;
         if (entered.mode === 'tangyin_interior') {
           playCue('bamboo_slip_tick');
           updateTopPlaque();
@@ -2181,6 +2190,40 @@ function renderCurrentStage() {
         }
         playCue('bamboo_slip_tick');
         renderCurrentStage();
+      },
+      dismissTangyinGateBounce: () => {
+        if (gameState?.prologue) {
+          gameState.prologue.tangyinGateBounce = null;
+        }
+        playCue('bamboo_slip_tick');
+        renderCurrentStage();
+      },
+      gotoTangyinGateTarget: (targetSpotId) => {
+        if (!gameState?.prologue || !targetSpotId) return;
+        gameState.prologue.tangyinGateBounce = null;
+        const entered = enterTangyinLocation(gameState.prologue, gameState, targetSpotId);
+        if (entered?.ok) {
+          playCue('bamboo_slip_tick');
+          updateTopPlaque();
+          renderCurrentStage();
+        } else {
+          playCue('gong_deny');
+          renderCurrentStage();
+        }
+      },
+      receiveMotherCoins: () => {
+        const res = receiveMotherCoins(gameState.prologue, gameState);
+        playCue('copper_coin_clink');
+        updateTopPlaque();
+        return res;
+      },
+      advanceBeatAfterCoins: () => {
+        const currentBeat = getCurrentBeat(prologueTimeline);
+        if (currentBeat?.id === 'mother_stitch_coins') {
+          const step = advanceTimelineBeat(prologueTimeline);
+          prologueTimeline = step.cursor;
+          renderCurrentStage();
+        }
       },
       buyTangyinGood: (itemId) => {
         const res = buyTangyinMarketGoods(gameState.prologue, gameState, itemId);
@@ -2294,22 +2337,21 @@ function renderCurrentStage() {
         const res = advanceCottageChoice(gameState.prologue, gameState, choiceId);
         gameState.prologue.act = 'cottage_dawn';
         gameState.prologue.activeSceneKey = 'cottage_dawn';
-        gameState.prologue.activeOutcomes = res.outcomes || [];
+        gameState.prologue.activeOutcomes = [];
         const chosen = selectTimelineChoice(
           prologueTimeline,
           choiceId,
-          picked?.reply || '「孩儿省得，外头霜重，娘莫再早起劳神。」',
-          picked?.followup || '「好孩子，提好木枪莫误了周老先生的晨课，快去吧。」'
+          picked?.reply || '「黄河若破，汤阴哪还有安稳灶台——我练枪，先护住娘和这方乡邻。」',
+          picked?.followup || '「护家与护国原是一回事，去周老先生草堂把下盘扎稳，莫负这身力气。」'
         );
         prologueTimeline = chosen.cursor;
         pendingActCommit = () => {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
-          gameState.prologue.activeOutcomes = [];
+          gameState.prologue.activeOutcomes = res.outcomes || [];
         };
         playCue('bamboo_slip_tick');
         renderCurrentStage();
-        pulseHudElement('hud-ledger', 'hud-delta-pulse');
       },
       chooseCottageVisit: (choiceId) => {
         const res = resolveCottageInteraction(gameState.prologue, gameState, choiceId);
@@ -4008,7 +4050,7 @@ async function boot() {
 
     if (activeStage !== 'prologue') return;
     const beat = getCurrentBeat(prologueTimeline);
-    if (isAutoAdvanceableBeat(beat)) {
+    if (isAutoAdvanceableBeat(beat, { coinsReceived: Boolean(gameState?.prologue?.flags?.receivedCoins) })) {
       e.preventDefault();
       if (finishActiveTypewriter()) return;
       advancePrologueBeatAction();

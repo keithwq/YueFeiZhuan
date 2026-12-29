@@ -135,7 +135,7 @@ const ZHOUTONG_DAY1_OUTRO_BEATS = [
 ];
 
 export const DIALOGUE_SCENES = Object.freeze({
-  // 1. 第一日（十一月初一）寒晨 · 完整「岳家茅舍寒晨入戏段」
+  // 1. 第一日（十一月初一）寒晨 · 乱世叩问流「岳家茅舍寒晨入戏段」（SPEC-153）
   cottage_dawn: [
     {
       id: 'cottage_curtain',
@@ -147,7 +147,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       rightVisible: false,
       curtainSeal: '靖康',
       curtainTitle: '相州汤阴 · 永和乡',
-      curtainSub: '靖康元年冬，黄河冰凌初结。'
+      curtainSub: '靖康元年冬，金骑渡河的急报已顺北风吹过汤阴。'
     },
     {
       id: 'buildup_frost_outside',
@@ -158,7 +158,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       focusSide: 'none',
       leftVisible: false,
       rightVisible: false,
-      text: '天色未明，寒霜已悄悄压满汤阴村口茅檐。'
+      text: '昨夜三更，一队河北流民踏霜南逃，把破城哭声留在了村口官道。'
     },
     {
       id: 'buildup_cottage_lamp',
@@ -169,12 +169,12 @@ export const DIALOGUE_SCENES = Object.freeze({
       focusSide: 'none',
       leftVisible: false,
       rightVisible: false,
-      text: '柴扉之内，却透出一点微弱的豆灯暖光。'
+      text: '五更未明，岳家茅舍破窗透风，案头豆灯却亮了整宿。'
     },
     {
       id: 'self_porridge',
       kind: 'dialogue',
-      paceProfile: 'natural',
+      paceProfile: 'solemn',
       stagePhase: 'self',
       backdropOverride: 'cottage_dawn',
       focusSide: 'left',
@@ -184,7 +184,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       isSelf: true,
       hideSpeakerLabel: true,
       isInnerThought: true,
-      text: '案上那碗糙米粥，还冒着细细热气。'
+      text: '河北真要守不住了，我缩在这间土屋里，还能躲过今冬么？'
     },
     {
       id: 'self_spear',
@@ -200,7 +200,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       isSelf: true,
       hideSpeakerLabel: true,
       isInnerThought: true,
-      text: '靠在梁柱边的白蜡木枪，昨夜又被我摩挲了半宿。'
+      text: '昨夜听见官道上流民哭嚎，我攥着这根白蜡木枪，虎口勒得生疼。'
     },
     {
       id: 'self_vow',
@@ -216,12 +216,13 @@ export const DIALOGUE_SCENES = Object.freeze({
       isSelf: true,
       hideSpeakerLabel: true,
       isInnerThought: true,
-      text: '周老先生说过，开春前若能稳住下盘，便肯授我军中枪法。'
+      text: '可空有一身蛮力远远不够，连周老先生外院那关我都还没闯过去。'
     },
     {
       id: 'mother_stitch_coins',
       kind: 'narration',
-      paceProfile: 'natural',
+      interactiveProp: 'receive_coins',
+      paceProfile: 'solemn',
       stagePhase: 'mother',
       backdropOverride: 'cottage_dawn',
       focusSide: 'right',
@@ -230,12 +231,12 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftPose: 'unarmed',
       rightExpr: 'calm',
       propCutIn: 'copper_coin_pouch',
-      text: '母亲就着豆灯，把三百文铜钱装进粗布钱袋，轻轻推到我手边。'
+      text: '母亲默不作声，将攒了一冬的三百文铜钱系紧布袋，重重按进我掌心。'
     },
     {
       id: 'mother_speak_1',
       kind: 'dialogue',
-      paceProfile: 'natural',
+      paceProfile: 'solemn',
       stagePhase: 'mother',
       backdropOverride: 'cottage_dawn',
       focusSide: 'right',
@@ -244,7 +245,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftPose: 'unarmed',
       rightExpr: 'calm',
       speaker: '母亲',
-      text: '「鹏举，快趁热把这碗糙米粥喝了。」'
+      text: '「鹏举，昨夜村外流民哭喊，娘听见你一夜没合眼。」'
     },
     {
       id: 'yue_cottage_chat_1',
@@ -259,12 +260,12 @@ export const DIALOGUE_SCENES = Object.freeze({
       rightExpr: 'calm',
       isSelf: true,
       hideSpeakerLabel: true,
-      text: '「娘也留半碗，外头天寒莫总紧着我。」'
+      text: '「娘，听逃难的人说，金人游骑已经快摸到相州北境了。」'
     },
     {
       id: 'mother_speak_2',
       kind: 'dialogue',
-      paceProfile: 'natural',
+      paceProfile: 'solemn',
       stagePhase: 'mother',
       backdropOverride: 'cottage_dawn',
       focusSide: 'right',
@@ -273,7 +274,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftPose: 'unarmed',
       rightExpr: 'calm',
       speaker: '母亲',
-      text: '「娘吃过了。早些去周老先生草堂练枪，回来顺道挑米换些盐姜。」'
+      text: '「真到了山河倾覆那天，这根木枪你是打算留着看家，还是提着出乡？」'
     },
     {
       id: 'cottage_choice',
@@ -288,25 +289,31 @@ export const DIALOGUE_SCENES = Object.freeze({
       rightExpr: 'calm',
       isSelf: true,
       hideSpeakerLabel: true,
+      promptSpeaker: '母亲',
+      promptText: '「真到了山河倾覆那天，这根木枪你是打算留着看家，还是提着出乡？」',
       actionType: 'cottage',
       choices: [
         {
+          id: 'border_vow',
+          priority: 'primary',
+          intentTitle: '提枪北上迎敌',
+          spokenLine: '「金骑若真渡河，我总不能缩在茅檐下等死，我想练好枪去挡住他们。」',
+          reply: '「金骑若真渡河，我总不能缩在茅檐下等死，我想练好枪去挡住他们。」',
+          followup: '「你这股血性娘早看穿了，可蛮干只是送命，先去周老先生院里练成真本事。」'
+        },
+        {
           id: 'filial_vow',
-          seal: '宽慰',
-          tone: 'celadon',
-          intentTitle: '宽慰慈母',
-          subNote: '劝娘莫早起劳神',
-          reply: '「孩儿省得，外头霜重，娘莫再早起劳神。」',
-          followup: '「好孩子，提好木枪莫误了周老先生的晨课，早去早回。」'
+          intentTitle: '练枪护母守乡',
+          spokenLine: '「黄河若破，汤阴哪还有安稳灶台——我练枪，先护住娘和这方乡邻。」',
+          reply: '「黄河若破，汤阴哪还有安稳灶台——我练枪，先护住娘和这方乡邻。」',
+          followup: '「护家与护国原是一回事，去周老先生草堂把下盘扎稳，莫负这身力气。」'
         },
         {
           id: 'provide_vow',
-          seal: '添衣',
-          tone: 'amber',
-          intentTitle: '允诺添衣',
-          subNote: '换足盐米扯棉布',
-          reply: '「娘放心，待孩儿换足盐米，再替娘扯二尺厚棉布。」',
-          followup: '「你有这份心娘便暖和，提上枪快去罢，牛皋定在村口候着了。」'
+          intentTitle: '谋生探明世局',
+          spokenLine: '「世道将乱，我先去镇上挣盘缠、探北边虚实，绝不让娘跟着挨饿。」',
+          reply: '「世道将乱，我先去镇上挣盘缠、探北边虚实，绝不让娘跟着挨饿。」',
+          followup: '「乱世先立脚跟是对的，先去周老先生院里点过晨卯，再去镇上谋生探风声。」'
         }
       ]
     },
@@ -319,9 +326,8 @@ export const DIALOGUE_SCENES = Object.freeze({
       focusSide: 'left',
       leftVisible: true,
       rightVisible: true,
-      leftPose: 'spear',
+      leftPose: 'unarmed',
       rightExpr: 'calm',
-      poseEquipCue: true,
       isSelf: true,
       hideSpeakerLabel: true,
       dynamicText: 'reply'
@@ -335,7 +341,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       focusSide: 'right',
       leftVisible: true,
       rightVisible: true,
-      leftPose: 'spear',
+      leftPose: 'unarmed',
       rightExpr: 'calm',
       speaker: '母亲',
       dynamicText: 'followup'
@@ -1547,8 +1553,12 @@ export function getCurrentBeat(cursor) {
   return { ...raw };
 }
 
-export function isAutoAdvanceableBeat(beat) {
-  return Boolean(beat && (beat.kind === 'curtain' || beat.kind === 'narration' || beat.kind === 'dialogue'));
+export function isAutoAdvanceableBeat(beat, context = null) {
+  if (!beat) return false;
+  if (beat.interactiveProp === 'receive_coins' && context && !context.coinsReceived) {
+    return false;
+  }
+  return Boolean(beat.kind === 'curtain' || beat.kind === 'narration' || beat.kind === 'dialogue');
 }
 
 export function advanceTimelineBeat(cursor) {

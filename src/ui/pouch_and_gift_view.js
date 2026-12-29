@@ -205,7 +205,7 @@ export function renderPouchModalHtml(gameState, {
               <span class="pouch-taste-tag">${escapeHtml(tasteZh)}</span>
             </div>
             <p class="pouch-detail-desc">${escapeHtml(def.description || '')}</p>
-            ${effects.length ? `<div class="pouch-effect-line">${effects.map((e) => `<span>✦ ${escapeHtml(e)}</span>`).join('')}</div>` : ''}
+            ${effects.length ? `<div class="pouch-effect-line">${effects.map((e) => `<span class="pouch-fx-item"><span class="song-ornament-pip tone-gold" aria-hidden="true"></span>${escapeHtml(e)}</span>`).join('')}</div>` : ''}
           </div>
         </div>
         <div class="pouch-detail-actions">
@@ -390,7 +390,7 @@ export function renderPouchCabinetHtml(gameState, { selectedItemId = null } = {}
               <strong>${escapeHtml(def.name)}</strong>
               <span class="pouch-rarity-tag tone-${escapeHtml(rarity.tone)}">${escapeHtml(rarity.label)}</span>
             </div>
-            ${effects.length ? `<div class="cab-inspector-fx">${effects.map((e) => `<span>✦ ${escapeHtml(e)}</span>`).join('')}</div>` : `<div class="cab-inspector-desc">${escapeHtml(def.description || '')}</div>`}
+            ${effects.length ? `<div class="cab-inspector-fx">${effects.map((e) => `<span class="pouch-fx-item"><span class="song-ornament-pip tone-gold" aria-hidden="true"></span>${escapeHtml(e)}</span>`).join('')}</div>` : `<div class="cab-inspector-desc">${escapeHtml(def.description || '')}</div>`}
           </div>
         </div>
         <div class="cab-inspector-actions">${btns.join('')}</div>
@@ -553,7 +553,7 @@ export function renderCourtCabinetHtml(gameState, { debateWins = 0 } = {}) {
 
       <div class="court-branch-row">
         ${Object.values(branches).map((br) => `
-          <span class="court-branch-seal ${br.unlocked ? 'is-lit' : ''}">${br.unlocked ? '◆' : '◇'} ${escapeHtml(br.title)}</span>
+          <span class="court-branch-seal ${br.unlocked ? 'is-lit' : ''}"><span class="song-ornament-pip ${br.unlocked ? 'tone-celadon' : 'tone-dim'}" aria-hidden="true"></span>${escapeHtml(br.title)}</span>
         `).join('')}
       </div>
     </div>
@@ -662,7 +662,7 @@ export function renderMarketShopModalHtml(gameState, nodeId, { mode = 'buy', sel
                     <span class="pouch-taste-tag">${escapeHtml(tasteZh)}</span>
                   </div>
                   <p class="pouch-detail-desc">${escapeHtml(picked.def.description || '')}</p>
-                  ${effects.length ? `<div class="pouch-effect-line">${effects.map((e) => `<span>✦ ${escapeHtml(e)}</span>`).join('')}</div>` : ''}
+                  ${effects.length ? `<div class="pouch-effect-line">${effects.map((e) => `<span class="pouch-fx-item"><span class="song-ornament-pip tone-gold" aria-hidden="true"></span>${escapeHtml(e)}</span>`).join('')}</div>` : ''}
                 </div>
               </div>
               <div class="pouch-detail-actions">

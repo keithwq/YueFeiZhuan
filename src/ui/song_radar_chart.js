@@ -6,6 +6,27 @@
 import { EIGHT_ARTS_META, ensureEightArtsSkills } from '../data/chronicle_characters.js';
 import { escapeHtml } from './asset_resolver.js';
 
+const JADE_PLATE_SRC = './assets/ui/ui_jade_octagon_plate.png';
+const jadePlateCache = {
+  img: null,
+  loaded: false,
+  listeners: new Set()
+};
+
+function ensureJadePlateLoaded(onReady) {
+  if (jadePlateCache.loaded) return;
+  if (typeof onReady === 'function') jadePlateCache.listeners.add(onReady);
+  if (jadePlateCache.img || typeof Image === 'undefined') return;
+  const img = new Image();
+  img.onload = () => {
+    jadePlateCache.loaded = true;
+    for (const cb of jadePlateCache.listeners) cb();
+    jadePlateCache.listeners.clear();
+  };
+  img.src = JADE_PLATE_SRC;
+  jadePlateCache.img = img;
+}
+
 /**
  * 纯数学顶点计算（供 Canvas 2D 绘制与 Node 自动化单测共享）
  */
@@ -132,43 +153,55 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
     const verts = computeEightArtsPolygonVertices(skills, cx, cy, radius, maxVal);
     const activeIdx = hoveredIndex >= 0 ? hoveredIndex : selectedIndex;
 
-    // 1. 汝窑青瓷玉盘底晕
-    const bgGrad = ctx.createRadialGradient(cx, cy, 6, cx, cy, radius * 1.18);
-    bgGrad.addColorStop(0, 'rgba(221, 231, 228, 0.88)');
-    bgGrad.addColorStop(0.66, 'rgba(182, 206, 200, 0.36)');
-    bgGrad.addColorStop(1, 'rgba(77, 112, 106, 0.04)');
-    ctx.fillStyle = bgGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 2. 四层同心淡墨正八边形蛛网（25 / 50 / 75 / 100）
-    [0.25, 0.5, 0.75, 1.0].forEach((scale, ringIdx) => {
-      drawPolygonPath(ctx, cx, cy, radius * scale, 8);
-      ctx.strokeStyle = ringIdx === 3
-        ? 'rgba(77, 112, 106, 0.56)'
-        : 'rgba(92, 72, 48, 0.24)';
-      ctx.lineWidth = ringIdx === 3 ? 1.35 : 0.85;
-      ctx.stroke();
-    });
-
-    // 外圈汝窑青瓷细双线玉盘框
-    drawPolygonPath(ctx, cx, cy, radius + 4.5, 8);
-    ctx.strokeStyle = 'rgba(77, 112, 106, 0.34)';
-    ctx.lineWidth = 0.85;
-    ctx.stroke();
-
-    // 3. 八条淡墨辐射轴线
-    verts.forEach((v, idx) => {
+    // 1. 优先绘制北宋手绘汝窑天青开片正八边形玉盘实绘底图（无图环境优雅回退青瓷玉底晕）
+    const plateImg = jadePlateCache.img;
+    const hasJadePlate = Boolean(
+      jadePlateCache.loaded &&
+      plateImg &&
+      plateImg.naturalWidth > 0 &&
+      typeof ctx.drawImage === 'function'
+    );
+    if (hasJadePlate) {
+      const plateSize = radius * 2.18;
+      ctx.drawImage(plateImg, cx - plateSize / 2, cy - plateSize / 2, plateSize, plateSize);
+      // 仅对当前高亮轴轻描单缕青釉光引
+      const actV = verts[activeIdx];
+      if (actV) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(actV.axisX, actV.axisY);
+        ctx.strokeStyle = 'rgba(57, 88, 83, 0.56)';
+        ctx.lineWidth = 1.35;
+        ctx.stroke();
+      }
+    } else {
+      const bgGrad = ctx.createRadialGradient(cx, cy, 6, cx, cy, radius * 1.18);
+      bgGrad.addColorStop(0, 'rgba(221, 231, 228, 0.88)');
+      bgGrad.addColorStop(0.66, 'rgba(182, 206, 200, 0.36)');
+      bgGrad.addColorStop(1, 'rgba(77, 112, 106, 0.04)');
+      ctx.fillStyle = bgGrad;
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(v.axisX, v.axisY);
-      ctx.strokeStyle = idx === activeIdx
-        ? '#395853'
-        : 'rgba(92, 72, 48, 0.24)';
-      ctx.lineWidth = idx === activeIdx ? 1.35 : 0.8;
-      ctx.stroke();
-    });
+      ctx.arc(cx, cy, radius * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      [0.25, 0.5, 0.75, 1.0].forEach((scale, ringIdx) => {
+        drawPolygonPath(ctx, cx, cy, radius * scale, 8);
+        ctx.strokeStyle = ringIdx === 3
+          ? 'rgba(77, 112, 106, 0.56)'
+          : 'rgba(92, 72, 48, 0.24)';
+        ctx.lineWidth = ringIdx === 3 ? 1.35 : 0.85;
+        ctx.stroke();
+      });
+
+      verts.forEach((v, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(v.axisX, v.axisY);
+        ctx.strokeStyle = idx === activeIdx ? '#395853' : 'rgba(92, 72, 48, 0.24)';
+        ctx.lineWidth = idx === activeIdx ? 1.35 : 0.8;
+        ctx.stroke();
+      });
+    }
 
     // 4. 石青 / 朱砂修为能力多边形面
     ctx.beginPath();
@@ -291,6 +324,11 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
     }
   });
 
+  ensureJadePlateLoaded(() => {
+    if (typeof document === 'undefined' || document.body?.contains?.(canvas)) {
+      renderFrame();
+    }
+  });
   renderFrame();
   syncCaption(selectedIndex);
   return { renderFrame };

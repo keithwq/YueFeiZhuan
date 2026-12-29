@@ -48,13 +48,13 @@ export function renderAgeAwarePortraitHtml(character, manifestIndex, imgClass = 
 }
 
 export const FACTION_SEAL_META = Object.freeze({
-  song_court: { char: '宋', label: '大宋王畿', color: '#a63226' },
-  song_yue: { char: '岳', label: '岳家背嵬', color: '#395853' },
-  song_han: { char: '韩', label: '淮东韩军', color: '#2e5e6e' },
-  loyalist_band: { char: '义', label: '太行忠义', color: '#9a531f' },
-  jin_yanjing: { char: '金', label: '北国金师', color: '#4c5c6a' },
-  wei_qi: { char: '齐', label: '河南伪齐', color: '#8a6f3e' },
-  dongting_rebels: { char: '寨', label: '洞庭水寨', color: '#4d706a' }
+  song_court: { char: '宋', label: '大宋王畿', color: '#a63226', sealTone: 'cinnabar' },
+  song_yue: { char: '岳', label: '岳家背嵬', color: '#395853', sealTone: 'celadon' },
+  song_han: { char: '韩', label: '淮东韩军', color: '#2e5e6e', sealTone: 'celadon' },
+  loyalist_band: { char: '义', label: '太行忠义', color: '#9a531f', sealTone: 'gold' },
+  jin_yanjing: { char: '金', label: '北国金师', color: '#4c5c6a', sealTone: 'muted' },
+  wei_qi: { char: '齐', label: '河南伪齐', color: '#8a6f3e', sealTone: 'gold' },
+  dongting_rebels: { char: '寨', label: '洞庭水寨', color: '#4d706a', sealTone: 'celadon' }
 });
 
 const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -103,30 +103,51 @@ export function renderSongPlacePlaqueHtml({
 }
 
 /**
- * 原件 2：剧场中景水平水墨令签抉择组（序章、入世剧场、全屏室内堂席 100% 同源）
- * - 统一固定安全框与严格左对齐视觉锚点，主标题与轻注纵向双行收束，严禁单行超宽撑破羽化区
- * - 主线急务/军令支持朱砂小篆徽印（priority: 'primary' + seal），与日常营务清晰分层
+ * 原件 2：全游抉择交互原件（SPEC-153 语义物理分家）
+ * - variant === 'dialogue'（剧场对白抉择）：无框水墨羽化第一人称直语行，彻底废除撕纸横幅、截断单字方印与双行策划灰副标
+ * - variant === 'interior'（室内堂席行动）：紧凑宋式素绢轻墨堂务行，仅主线急务保留精巧朱砂单字印，其余统一手绘青瓷微标
  */
 export function renderSongChoiceRibbonGroupHtml(choices = [], {
   ariaLabel = '起心动念',
   groupClass = 'stage-choice-constellation',
   itemClass = 'dialogue-ink-ribbon',
+  variant = 'interior',
   buttonAttrsFn = null
 } = {}) {
+  const isDialogue = variant === 'dialogue';
   const countClass = choices.length >= 3 ? 'count-3' : choices.length === 1 ? 'count-1' : 'count-2';
+  const variantGroupClass = isDialogue ? 'song-dialogue-choice-list' : 'song-interior-action-list';
+  const variantItemClass = isDialogue ? 'is-dialogue-spoken' : 'is-interior-action';
+
   return `
-    <div class="${escapeHtml(groupClass)} ${countClass}" role="group" aria-label="${escapeHtml(ariaLabel)}">
+    <div class="${escapeHtml(groupClass)} ${variantGroupClass} ${countClass}" role="group" aria-label="${escapeHtml(ariaLabel)}">
       ${choices.map((ch, idx) => {
         const extraAttrs = typeof buttonAttrsFn === 'function' ? buttonAttrsFn(ch, idx) : '';
-        const title = ch.intentTitle || ch.label || '';
         const isPrimary = ch.priority === 'primary' || ch.isPriority === true;
-        const sealChar = ch.seal && isPrimary ? String(ch.seal).slice(0, 1) : '';
         const tierClass = isPrimary ? 'is-priority-ribbon' : 'is-routine-ribbon';
+
+        if (isDialogue) {
+          const spokenText = String(ch.spokenLine || ch.reply || ch.intentTitle || ch.label || '').trim();
+          const pipClass = isPrimary ? 'dialogue-ribbon-diamond is-priority-pip' : 'dialogue-ribbon-diamond';
+          return `
+            <button type="button" class="ink-choice-slip ${escapeHtml(itemClass)} ${variantItemClass} ${tierClass}" ${extraAttrs}>
+              <span class="${pipClass}" aria-hidden="true"></span>
+              <span class="dialogue-ribbon-body">
+                <span class="dialogue-ribbon-title is-spoken-quote">${escapeHtml(spokenText)}</span>
+              </span>
+            </button>
+          `;
+        }
+
+        const title = ch.intentTitle || ch.label || '';
+        const rawSeal = ch.seal ? String(ch.seal).trim() : '';
+        // 室内堂席：仅主线急务且提供有效单字印时渲染朱砂石印，彻底杜绝将双字词硬截成莫名单字方印
+        const showPrioritySeal = Boolean(isPrimary && rawSeal && rawSeal.length === 1);
         return `
-          <button type="button" class="ink-choice-slip ${escapeHtml(itemClass)} ${tierClass}" ${extraAttrs}>
-            ${sealChar
-              ? `<span class="dialogue-ribbon-seal" aria-hidden="true">${escapeHtml(sealChar)}</span>`
-              : '<span class="dialogue-ribbon-diamond" aria-hidden="true"></span>'}
+          <button type="button" class="ink-choice-slip ${escapeHtml(itemClass)} ${variantItemClass} ${tierClass}" ${extraAttrs}>
+            ${showPrioritySeal
+              ? `<span class="dialogue-ribbon-seal is-cinnabar-seal" aria-hidden="true">${escapeHtml(rawSeal)}</span>`
+              : `<span class="dialogue-ribbon-diamond ${isPrimary ? 'is-priority-pip' : ''}" aria-hidden="true"></span>`}
             <span class="dialogue-ribbon-body">
               <span class="dialogue-ribbon-title">${escapeHtml(title)}</span>
               ${ch.subNote ? `<span class="dialogue-ribbon-sub">${escapeHtml(ch.subNote)}</span>` : ''}
@@ -248,7 +269,7 @@ export function renderSongWorldNodeDossierHtml({
         <div class="node-dossier-scrim"></div>
         ${isFogged ? '<span class="node-fog-seal">战云隔绝</span>' : ''}
         <div class="node-dossier-head">
-          <span class="node-faction-chop" style="background:${escapeHtml(sealMeta.color)};">${escapeHtml(sealMeta.char)}</span>
+          <span class="node-faction-chop is-seal-${escapeHtml(sealMeta.sealTone || 'cinnabar')}">${escapeHtml(sealMeta.char)}</span>
           <div class="node-dossier-titles">
             <strong class="node-dossier-title">${escapeHtml(pureName)}</strong>
             ${subAdmin ? `<span class="node-dossier-admin">${escapeHtml(subAdmin)}</span>` : ''}

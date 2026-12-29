@@ -15,10 +15,10 @@ export const TANGYIN_LOCAL_NODES = Object.freeze([
     settlementBuildingId: 'residence',
     name: '岳家茅舍',
     seal: '家',
-    x: 445,
-    y: 955,
-    hitRadius: 80,
-    labelPref: { ox: 0, side: 'below' },
+    x: 345,
+    y: 1145,
+    hitRadius: 88,
+    labelPref: { ox: 0, side: 'above' },
     lanternOffset: { dx: 0, dy: -16 }
   },
   {
@@ -26,66 +26,66 @@ export const TANGYIN_LOCAL_NODES = Object.freeze([
     settlementBuildingId: 'barracks',
     name: '周同草堂',
     seal: '武',
-    x: 495,
-    y: 455,
-    hitRadius: 84,
+    x: 450,
+    y: 425,
+    hitRadius: 88,
     labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 0, dy: -18 }
+    lanternOffset: { dx: -20, dy: -18 }
   },
   {
     id: 'market',
     settlementBuildingId: 'market_ward',
     name: '汤阴米行',
     seal: '市',
-    x: 995,
-    y: 630,
-    hitRadius: 86,
+    x: 1045,
+    y: 745,
+    hitRadius: 96,
     labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 0, dy: -18 }
+    lanternOffset: { dx: 0, dy: -14 }
   },
   {
     id: 'tavern',
     settlementBuildingId: 'tangyin_tavern',
     name: '村口老酒肆',
     seal: '酒',
-    x: 955,
-    y: 1020,
+    x: 880,
+    y: 1125,
     hitRadius: 84,
     labelPref: { ox: 0, side: 'above' },
-    lanternOffset: { dx: 0, dy: -22 }
+    lanternOffset: { dx: 0, dy: -20 }
   },
   {
     id: 'clinic',
     settlementBuildingId: 'tangyin_clinic',
     name: '杏林药铺',
     seal: '医',
-    x: 1435,
-    y: 950,
-    hitRadius: 80,
-    labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 0, dy: -14 }
+    x: 1155,
+    y: 1215,
+    hitRadius: 86,
+    labelPref: { ox: 0, side: 'above' },
+    lanternOffset: { dx: 10, dy: -24 }
   },
   {
     id: 'smithy',
     settlementBuildingId: 'tangyin_smithy',
     name: '打铁兵器作',
     seal: '锻',
-    x: 1545,
-    y: 575,
-    hitRadius: 82,
-    labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 8, dy: -20 }
+    x: 1775,
+    y: 675,
+    hitRadius: 88,
+    labelPref: { ox: -10, side: 'below' },
+    lanternOffset: { dx: 12, dy: -18 }
   },
   {
     id: 'city_gate',
     settlementBuildingId: 'yamen',
     name: '永和私塾 · 戍楼',
     seal: '学',
-    x: 1085,
-    y: 345,
-    hitRadius: 86,
+    x: 1365,
+    y: 450,
+    hitRadius: 96,
     labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 0, dy: -22 }
+    lanternOffset: { dx: 50, dy: -24 }
   },
   {
     id: 'north_road_exit',
@@ -93,11 +93,11 @@ export const TANGYIN_LOCAL_NODES = Object.freeze([
     isWorldExit: true,
     name: '北道官道',
     seal: '行',
-    x: 1480,
-    y: 215,
-    hitRadius: 74,
+    x: 1750,
+    y: 250,
+    hitRadius: 78,
     labelPref: { ox: 0, side: 'below' },
-    lanternOffset: { dx: 0, dy: -14 }
+    lanternOffset: { dx: 0, dy: -10 }
   }
 ]);
 
@@ -127,63 +127,57 @@ export function resolveTangyinLocalNodeId(rawId) {
 export const TANGYIN_LOCAL_EDGES = Object.freeze([
   {
     from: 'cottage',
-    to: 'zhoutong_yard',
-    terrain: 'lane',
-    waypoints: [[455, 705]]
-  },
-  {
-    from: 'cottage',
     to: 'tavern',
     terrain: 'lane',
-    waypoints: [[695, 1020]]
-  },
-  {
-    from: 'zhoutong_yard',
-    to: 'market',
-    terrain: 'lane',
-    waypoints: [[745, 535]]
-  },
-  {
-    from: 'zhoutong_yard',
-    to: 'city_gate',
-    terrain: 'lane',
-    waypoints: [[790, 385]]
-  },
-  {
-    from: 'market',
-    to: 'tavern',
-    terrain: 'lane',
-    waypoints: [[975, 825]]
-  },
-  {
-    from: 'market',
-    to: 'city_gate',
-    terrain: 'lane',
-    waypoints: [[1040, 488]]
-  },
-  {
-    from: 'market',
-    to: 'smithy',
-    terrain: 'lane',
-    waypoints: [[1270, 608]]
+    waypoints: [[560, 1190], [720, 1125]]
   },
   {
     from: 'tavern',
     to: 'clinic',
     terrain: 'lane',
-    waypoints: [[1195, 995]]
+    waypoints: [[955, 1230], [1055, 1255]]
+  },
+  {
+    from: 'tavern',
+    to: 'market',
+    terrain: 'lane',
+    waypoints: [[765, 1025], [890, 905], [995, 840]]
+  },
+  {
+    from: 'market',
+    to: 'zhoutong_yard',
+    terrain: 'lane',
+    waypoints: [[865, 625], [755, 555], [610, 505]]
+  },
+  {
+    from: 'market',
+    to: 'city_gate',
+    terrain: 'lane',
+    waypoints: [[1210, 660], [1345, 545]]
+  },
+  {
+    from: 'market',
+    to: 'smithy',
+    terrain: 'lane',
+    waypoints: [[1340, 735], [1565, 735]]
+  },
+  {
+    from: 'city_gate',
+    to: 'smithy',
+    terrain: 'lane',
+    waypoints: [[1545, 520], [1650, 610]]
   },
   {
     from: 'clinic',
     to: 'smithy',
     terrain: 'lane',
-    waypoints: [[1500, 778]]
+    waypoints: [[1480, 1145], [1765, 1005], [1710, 940], [1615, 795]]
   },
   {
     from: 'city_gate',
     to: 'north_road_exit',
     terrain: 'lane',
-    waypoints: [[1285, 280]]
+    waypoints: [[1485, 445], [1665, 385], [1720, 325]]
   }
 ]);
 

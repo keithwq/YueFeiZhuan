@@ -160,8 +160,10 @@ export async function runTests({ pass }) {
   );
 
   // =========================================================================
-  // AC-148-02: 七大设施全交互闭环（打铁作/药铺/酒肆/私塾 + 大地图重返）
+  // AC-148-02: 七大设施全交互闭环（先赴周同草堂点卯解锁全镇 -> 打铁作/药铺/酒肆/私塾 + 大地图重返）
   // =========================================================================
+  const enterZhouMorning = enterTangyinLocation(gs.prologue, gs, 'zhoutong_yard');
+  assert.equal(enterZhouMorning.ok, true, '初出茅舍首赴周同草堂须顺利放行并解锁全镇六坊');
   // 1) 打铁兵器作：打铁短工 + 寻炭委托 + 精锻短刃入锦囊
   const enterSmithy = enterTangyinLocation(gs.prologue, gs, 'smithy');
   assert.equal(enterSmithy.ok, true);

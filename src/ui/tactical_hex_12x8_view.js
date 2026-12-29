@@ -23,6 +23,8 @@ const ORIGIN_Y = 50;
 const tacticalAtlas = {
   img: null,
   frames: null,
+  orderTokenImg: null,
+  brushImpactImg: null,
   loaded: false,
   listeners: new Set()
 };
@@ -78,6 +80,18 @@ function ensureTacticalAtlasLoaded(onReady) {
   };
   tacticalAtlas.img.src = './assets/map/san11_tactical_sprites_hd.png';
 
+  tacticalAtlas.orderTokenImg = new Image();
+  tacticalAtlas.orderTokenImg.onload = () => {
+    for (const cb of tacticalAtlas.listeners) cb();
+  };
+  tacticalAtlas.orderTokenImg.src = './assets/ui/ui_tactical_order_token.png';
+
+  tacticalAtlas.brushImpactImg = new Image();
+  tacticalAtlas.brushImpactImg.onload = () => {
+    for (const cb of tacticalAtlas.listeners) cb();
+  };
+  tacticalAtlas.brushImpactImg.src = './assets/vfx/vfx_brush_impact_burst.png';
+
   fetch('./assets/map/san11_tactical_sprites_hd.json')
     .then((r) => (r.ok ? r.json() : null))
     .then((json) => {
@@ -132,21 +146,20 @@ function drawHexPoly(ctx, cx, cy, r) {
 }
 
 function drawGoldenOrderChop(ctx, cx, cy) {
-  // 宋刻鎏金「令」字军令方印标识要冲（彻底废除程序 lineTo 简笔三角旗）
-  const size = 18;
-  const rx = Math.round(cx - size / 2);
-  const ry = Math.round(cy - 18);
+  // 北宋手绘鎏金双龙铜兵符令牌精灵（彻底废除程序方框+文字与几何三角旗）
   ctx.save();
-  ctx.fillStyle = '#c88d2a';
-  ctx.fillRect(rx, ry, size, size);
-  ctx.strokeStyle = '#fff1c1';
-  ctx.lineWidth = 1.4;
-  ctx.strokeRect(rx + 0.5, ry + 0.5, size - 1, size - 1);
-  ctx.fillStyle = '#1d140d';
-  ctx.font = 'bold 11px "Songti SC", "Noto Serif SC", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('令', cx, ry + size / 2 + 0.5);
+  const glow = ctx.createRadialGradient(cx, cy - 10, 2, cx, cy - 10, 22);
+  glow.addColorStop(0, 'rgba(240, 198, 102, 0.52)');
+  glow.addColorStop(1, 'rgba(240, 198, 102, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 22, cy - 32, 44, 44);
+
+  const tok = tacticalAtlas.orderTokenImg;
+  if (tok && tok.complete && tok.naturalWidth > 0 && typeof ctx.drawImage === 'function') {
+    const drawH = 38;
+    const drawW = Math.round((tok.naturalWidth / Math.max(1, tok.naturalHeight)) * drawH);
+    ctx.drawImage(tok, Math.round(cx - drawW / 2), Math.round(cy - drawH + 4), drawW, drawH);
+  }
   ctx.restore();
 }
 
@@ -154,52 +167,61 @@ function drawMechanismVfxOverlay(ctx, battle, vfx, progress) {
   const alpha = Math.max(0, 1 - progress);
   const centerHex = vfx.targetHex || { col: 5, row: 3 };
   const center = hexToPixel(centerHex.col, centerHex.row);
+  const brushImg = tacticalAtlas.brushImpactImg;
+  const hasBrush = Boolean(brushImg && brushImg.complete && brushImg.naturalWidth > 0 && typeof ctx.drawImage === 'function');
 
   ctx.save();
   if (vfx.mechId === 'war_drum_surge') {
     for (const u of battle.units.filter((x) => x.side === 'player' && x.hp > 0)) {
       const p = hexToPixel(u.col, u.row);
-      const rad = 18 + progress * 58;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(245, 204, 102, ${alpha * 0.88})`;
-      ctx.lineWidth = 3.2 * alpha + 0.8;
-      ctx.stroke();
+      const rad = 22 + progress * 56;
+      const g = ctx.createRadialGradient(p.x, p.y, rad * 0.25, p.x, p.y, rad);
+      g.addColorStop(0, `rgba(245, 204, 102, ${(alpha * 0.52).toFixed(2)})`);
+      g.addColorStop(0.7, `rgba(218, 158, 56, ${(alpha * 0.22).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(218, 158, 56, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2);
     }
   } else if (vfx.mechId === 'thunderbolt_ice_crack') {
-    const rad = 22 + progress * 76;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, rad, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(176, 232, 248, ${alpha * 0.92})`;
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-    for (let i = 0; i < 6; i += 1) {
-      const ang = (Math.PI / 3) * i + 0.35;
-      ctx.beginPath();
-      ctx.moveTo(center.x, center.y);
-      ctx.lineTo(center.x + Math.cos(ang) * rad * 0.95, center.y + Math.sin(ang) * rad * 0.95);
-      ctx.strokeStyle = `rgba(232, 248, 255, ${alpha * 0.8})`;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
+    const rad = 28 + progress * 74;
+    const g = ctx.createRadialGradient(center.x, center.y, 4, center.x, center.y, rad);
+    g.addColorStop(0, `rgba(214, 242, 252, ${(alpha * 0.72).toFixed(2)})`);
+    g.addColorStop(0.55, `rgba(98, 168, 198, ${(alpha * 0.36).toFixed(2)})`);
+    g.addColorStop(1, 'rgba(64, 128, 164, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(center.x - rad, center.y - rad, rad * 2, rad * 2);
+    if (hasBrush) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.78;
+      ctx.translate(center.x, center.y);
+      ctx.rotate(progress * 0.35);
+      ctx.drawImage(brushImg, -rad, -rad, rad * 2, rad * 2);
+      ctx.restore();
     }
   } else if (vfx.mechId === 'river_fireship') {
-    const grad = ctx.createRadialGradient(center.x, center.y, 10, center.x, center.y, 35 + progress * 85);
-    grad.addColorStop(0, `rgba(255, 178, 72, ${alpha * 0.65})`);
-    grad.addColorStop(0.55, `rgba(208, 62, 28, ${alpha * 0.4})`);
+    const rad = 35 + progress * 85;
+    const grad = ctx.createRadialGradient(center.x, center.y, 10, center.x, center.y, rad);
+    grad.addColorStop(0, `rgba(255, 178, 72, ${(alpha * 0.68).toFixed(2)})`);
+    grad.addColorStop(0.55, `rgba(208, 62, 28, ${(alpha * 0.42).toFixed(2)})`);
     grad.addColorStop(1, 'rgba(180, 42, 18, 0)');
     ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, 35 + progress * 85, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(center.x - rad, center.y - rad, rad * 2, rad * 2);
   } else if (vfx.mechId === 'mountain_rockfall') {
-    const rad = 16 + progress * 64;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, rad, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(204, 168, 114, ${alpha * 0.85})`;
-    ctx.lineWidth = 4 * alpha + 1;
-    ctx.setLineDash([8, 6]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const rad = 24 + progress * 68;
+    const grad = ctx.createRadialGradient(center.x, center.y, 6, center.x, center.y, rad);
+    grad.addColorStop(0, `rgba(184, 146, 94, ${(alpha * 0.56).toFixed(2)})`);
+    grad.addColorStop(0.6, `rgba(122, 92, 58, ${(alpha * 0.28).toFixed(2)})`);
+    grad.addColorStop(1, 'rgba(122, 92, 58, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(center.x - rad, center.y - rad, rad * 2, rad * 2);
+    if (hasBrush) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.translate(center.x, center.y);
+      ctx.rotate(-progress * 0.45);
+      ctx.drawImage(brushImg, -rad * 0.9, -rad * 0.9, rad * 1.8, rad * 1.8);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -293,7 +315,7 @@ export function renderTacticalHexView(container, gameState, actions, options = {
               </div>
               ${battleSpoils.highlights?.length ? `
                 <div class="spoils-unlock-strip">
-                  ${battleSpoils.highlights.map((h) => `<span class="spoils-unlock-note">✦ ${escapeHtml(h)}</span>`).join('')}
+                  ${battleSpoils.highlights.map((h) => `<span class="spoils-unlock-note"><span class="song-ornament-pip tone-gold" aria-hidden="true"></span>${escapeHtml(h)}</span>`).join('')}
                 </div>
               ` : ''}
             </div>
@@ -428,37 +450,27 @@ export function renderTacticalHexView(container, gameState, actions, options = {
         ? (u.playerControlled ? '#1f705b' : '#355c70')
         : (u.isGeneralFlag ? '#a8261c' : '#735329');
 
-      // 兵权纯视觉编码：可指挥营伍脚下为鎏金环，不可越权友军为淡青蓝暗环
+      // 兵权柔和地晕编码：可指挥营伍脚下为暖金墨晕，友军为青釉淡晕（去生硬几何描边圈）
       if (u.side === 'player') {
-        ctx.beginPath();
-        ctx.ellipse(x, y + 6, isSel ? 24 : 20, isSel ? 13.5 : 11, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isSel
-          ? 'rgba(255, 224, 130, 0.3)'
-          : u.playerControlled
-            ? 'rgba(232, 188, 92, 0.14)'
-            : 'rgba(112, 152, 178, 0.14)';
-        ctx.fill();
-        ctx.strokeStyle = isSel
-          ? '#ffe082'
-          : u.playerControlled
-            ? 'rgba(232, 188, 92, 0.72)'
-            : 'rgba(130, 168, 194, 0.5)';
-        ctx.lineWidth = isSel ? 2.4 : 1.3;
-        ctx.stroke();
+        const auraR = isSel ? 28 : 22;
+        const auraG = ctx.createRadialGradient(x, y + 6, 3, x, y + 6, auraR);
+        auraG.addColorStop(
+          0,
+          isSel
+            ? 'rgba(255, 224, 130, 0.50)'
+            : u.playerControlled
+              ? 'rgba(232, 188, 92, 0.30)'
+              : 'rgba(112, 152, 178, 0.24)'
+        );
+        auraG.addColorStop(1, 'rgba(232, 188, 92, 0)');
+        ctx.fillStyle = auraG;
+        ctx.fillRect(x - auraR, y + 6 - auraR, auraR * 2, auraR * 2);
       }
 
       const spriteKey = pickUnitSpriteKey(u);
       const frame = atlasReady ? tacticalAtlas.frames[spriteKey] : null;
       if (frame) {
         ctx.drawImage(tacticalAtlas.img, frame.x, frame.y, frame.w, frame.h, x - 28, y - 34, 56, 49);
-      } else {
-        ctx.beginPath();
-        ctx.arc(x, y - 4, 16, 0, Math.PI * 2);
-        ctx.fillStyle = badgeColor;
-        ctx.fill();
-        ctx.lineWidth = isSel ? 2.6 : 1.5;
-        ctx.strokeStyle = isSel ? '#ffe082' : '#f7edd5';
-        ctx.stroke();
       }
 
       const label = formatUnitShortLabel(u);
@@ -469,21 +481,19 @@ export function renderTacticalHexView(container, gameState, actions, options = {
 
       ctx.fillStyle = 'rgba(243, 236, 224, 0.94)';
       ctx.fillRect(pillX, pillY, pillW, 18);
-      ctx.fillStyle = badgeColor;
-      ctx.fillRect(pillX, pillY, 3.5, 18);
-      ctx.strokeStyle = isSel ? '#395853' : 'rgba(116, 86, 52, 0.62)';
-      ctx.lineWidth = isSel ? 1.4 : 1;
+      ctx.strokeStyle = isSel ? '#395853' : badgeColor;
+      ctx.lineWidth = isSel ? 1.5 : 1;
       ctx.strokeRect(pillX, pillY, pillW, 18);
 
       ctx.fillStyle = '#2a231c';
       ctx.textAlign = 'center';
-      ctx.fillText(label, x + 1, pillY + 11);
+      ctx.fillText(label, x, pillY + 10.5);
 
       const hpRatio = Math.max(0, Math.min(1, u.hp / 130));
       ctx.fillStyle = 'rgba(92, 72, 48, 0.18)';
-      ctx.fillRect(pillX + 5, pillY + 13.5, pillW - 8, 2.8);
+      ctx.fillRect(pillX + 4, pillY + 13.8, pillW - 8, 2.4);
       ctx.fillStyle = u.side === 'player' ? '#395853' : '#a63226';
-      ctx.fillRect(pillX + 5, pillY + 13.5, (pillW - 8) * hpRatio, 2.8);
+      ctx.fillRect(pillX + 4, pillY + 13.8, (pillW - 8) * hpRatio, 2.4);
     }
 
     if (activeMechVfx) {

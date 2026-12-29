@@ -365,13 +365,13 @@ function drawProsperousLanternGlow(ctx, cx, cy, phase) {
 }
 
 function drawPlayerHeadquartersAndRider(ctx, cx, cy, drawW, drawH, zoomScale, atlasReady, isoImg, isoFrames) {
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + 5, Math.max(22, drawW * 0.46), Math.max(10, drawH * 0.2), 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(208, 162, 78, 0.22)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(184, 52, 36, 0.82)';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
+  const hqRad = Math.max(24, drawW * 0.52);
+  const hqGlow = ctx.createRadialGradient(cx, cy + 5, 3, cx, cy + 5, hqRad);
+  hqGlow.addColorStop(0, 'rgba(218, 174, 92, 0.34)');
+  hqGlow.addColorStop(0.62, 'rgba(184, 52, 36, 0.16)');
+  hqGlow.addColorStop(1, 'rgba(184, 52, 36, 0)');
+  ctx.fillStyle = hqGlow;
+  ctx.fillRect(cx - hqRad, cy + 5 - hqRad, hqRad * 2, hqRad * 2);
 
   if (atlasReady && isoFrames?.banner_headquarters) {
     const hq = isoFrames.banner_headquarters;
@@ -421,13 +421,12 @@ function drawTransitRiderMarker(ctx, sx, sy, atlasReady, isoImg, isoFrames, mark
     ctx.fill();
   }
 
-  ctx.beginPath();
-  ctx.ellipse(sx, sy + 7.5, 17, 7.8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(218, 174, 92, 0.38)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(168, 36, 28, 0.88)';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
+  const riderGlow = ctx.createRadialGradient(sx, sy + 7.5, 2, sx, sy + 7.5, 20);
+  riderGlow.addColorStop(0, 'rgba(218, 174, 92, 0.42)');
+  riderGlow.addColorStop(0.6, 'rgba(168, 36, 28, 0.18)');
+  riderGlow.addColorStop(1, 'rgba(168, 36, 28, 0)');
+  ctx.fillStyle = riderGlow;
+  ctx.fillRect(sx - 20, sy + 7.5 - 20, 40, 40);
 
   if (atlasReady && isoFrames?.unit_player_cavalry) {
     const f = isoFrames.unit_player_cavalry;
@@ -793,17 +792,23 @@ export class WorldScrollCanvas {
       }
 
       if (isSelected || isHovered) {
-        ctx.beginPath();
-        ctx.ellipse(pos.sx, pos.sy + 5, isSelected ? 28 : 24, isSelected ? 12 : 10, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isVolumeSealed
-          ? 'rgba(168, 162, 148, 0.22)'
-          : (isSelected ? 'rgba(218, 176, 98, 0.28)' : 'rgba(226, 196, 136, 0.18)');
-        ctx.fill();
-        ctx.strokeStyle = isVolumeSealed
-          ? 'rgba(182, 174, 158, 0.65)'
-          : (isSelected ? 'rgba(222, 184, 112, 0.92)' : 'rgba(216, 180, 114, 0.68)');
-        ctx.lineWidth = isSelected ? 1.8 : 1.2;
-        ctx.stroke();
+        const selRad = isSelected ? 34 : 28;
+        const selGlow = ctx.createRadialGradient(pos.sx, pos.sy + 4, 4, pos.sx, pos.sy + 4, selRad);
+        selGlow.addColorStop(
+          0,
+          isVolumeSealed
+            ? 'rgba(168, 162, 148, 0.30)'
+            : (isSelected ? 'rgba(222, 184, 112, 0.44)' : 'rgba(77, 112, 106, 0.26)')
+        );
+        selGlow.addColorStop(
+          0.62,
+          isVolumeSealed
+            ? 'rgba(168, 162, 148, 0.12)'
+            : (isSelected ? 'rgba(77, 112, 106, 0.18)' : 'rgba(216, 180, 114, 0.12)')
+        );
+        selGlow.addColorStop(1, 'rgba(216, 180, 114, 0)');
+        ctx.fillStyle = selGlow;
+        ctx.fillRect(pos.sx - selRad, pos.sy + 4 - selRad, selRad * 2, selRad * 2);
       }
 
       // 仅在近景放大 (>=1.0x) 时于城外平畴退后轻绘农田地景，杜绝远景小菱形叠压城墙

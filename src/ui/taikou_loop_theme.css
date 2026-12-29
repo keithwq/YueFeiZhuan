@@ -198,20 +198,21 @@
 .era-hanging-seal {
   position: relative;
   z-index: 2;
-  padding: 3px 9px;
-  border-radius: 2px;
-  background: var(--cinnabar, #a63226);
-  border: 1px solid rgba(250, 244, 232, 0.72);
+  padding: 5px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: url('../../assets/ui/ui_rect_seal_cinnabar.png') 24 28 24 28 fill / 8px 10px / 0 stretch;
   font-family: var(--font-display, serif);
   font-size: 12px;
+  font-weight: 700;
   letter-spacing: 2px;
   color: #faf4e8;
-  box-shadow: 0 3px 8px rgba(52, 40, 26, 0.22);
+  text-shadow: 0 1px 1px rgba(68, 16, 12, 0.45);
+  filter: drop-shadow(0 3px 6px rgba(52, 40, 26, 0.22));
 }
 
 .era-hanging-scroll.is-sealed .era-hanging-seal {
-  background: var(--ink-muted, #635749);
-  border-color: rgba(243, 236, 224, 0.52);
+  border-image: url('../../assets/ui/ui_seal_muted.png') 22 fill / 8px / 0 stretch;
 }
 
 .era-hanging-title {
@@ -604,38 +605,39 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 3px;
-  border: 1px solid var(--border-ink, rgba(92, 72, 48, 0.34));
-  background: var(--silk-paper, #f3ece0);
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-image: url('../../assets/ui/ui_btn_silk_plaque.png') 26 26 26 26 fill / 7px 8px / 0 stretch;
   color: var(--ink-primary, #2a231c);
   font-family: var(--font-serif);
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: filter 0.15s ease, color 0.15s ease;
 }
 
 .song-plaque-option:hover {
-  background: var(--celadon-mist, #dde7e4);
-  border-color: var(--celadon, #4d706a);
+  color: var(--celadon-deep, #395853);
+  filter: brightness(1.03);
 }
 
 .song-plaque-option.is-picked {
-  background: linear-gradient(180deg, #4d706a 0%, #395853 100%);
-  border-color: #2f4944;
+  border-image: url('../../assets/ui/ui_btn_celadon_plaque.png') 26 26 26 26 fill / 7px 8px / 0 stretch;
   color: #faf4e8;
+  text-shadow: 0 1px 1px rgba(24, 44, 40, 0.42);
 }
 
 .plaque-opt-dot {
-  width: 5px;
-  height: 5px;
-  transform: rotate(45deg);
-  background: var(--ochre, #8c6239);
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  background: transparent url('../../assets/ui/ui_ornament_gold.png') center / contain no-repeat;
 }
 
 .song-plaque-option.is-picked .plaque-opt-dot {
-  background: #dde7e4;
+  background-image: url('../../assets/ui/ui_ornament_gold.png');
+  filter: brightness(1.18);
 }
 
 /* ==================== 卷宗簿、群英宝鉴与真 2:3 竖札牌匣整备台 ==================== */
@@ -837,12 +839,13 @@
   bottom: 24px;
   right: 5px;
   z-index: 4;
-  padding: 1px 5px;
-  border-radius: 2px;
-  background: var(--cinnabar, #a63226);
-  border: 1px solid rgba(250, 244, 232, 0.8);
+  padding: 3px 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: url('../../assets/ui/ui_rect_seal_cinnabar.png') 24 28 24 28 fill / 6px 8px / 0 stretch;
   font-family: var(--font-display, serif);
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #faf4e8;
 }
@@ -991,16 +994,16 @@
   position: absolute;
   right: 1px;
   bottom: 1px;
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 9.5px;
+  font-weight: 700;
   font-family: var(--font-display, serif);
   color: #faf4e8;
-  background: linear-gradient(145deg, #b5382b 0%, #8b241a 100%);
-  border: 1px solid #f3ece0;
+  background: transparent url('../../assets/ui/ui_seal_gold.png') center / contain no-repeat;
 }
 
 .compendium-card-meta {
@@ -1099,13 +1102,15 @@
 }
 
 .golden-chop-seal {
-  padding: 2px 10px;
+  padding: 4px 14px;
   font-family: var(--font-display, serif);
   font-size: 12px;
+  font-weight: 700;
   letter-spacing: 2px;
   color: #faf4e8;
-  background: var(--cinnabar, #a63226);
-  border: 1px solid rgba(250, 244, 232, 0.72);
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: url('../../assets/ui/ui_rect_seal_cinnabar.png') 24 28 24 28 fill / 7px 9px / 0 stretch;
 }
 
 .golden-hero-name {
@@ -1124,9 +1129,10 @@
 }
 
 .golden-card-banner {
-  padding: 6px 12px;
-  border-left: 3px solid var(--cinnabar, #a63226);
-  background: linear-gradient(90deg, rgba(221, 231, 228, 0.85) 0%, transparent 100%);
+  padding: 7px 12px;
+  border: 1px solid rgba(166, 50, 38, 0.34);
+  background: linear-gradient(90deg, rgba(221, 231, 228, 0.85) 0%, rgba(243, 236, 224, 0.45) 100%);
+  box-shadow: inset 0 0 0 2px rgba(243, 236, 224, 0.65);
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ink-primary, #2a231c);
@@ -1154,13 +1160,14 @@
 .hero-frameless-portrait.is-locked-tier-4 img { filter: grayscale(0.1) brightness(0.99); }
 
 .golden-unlocked-badge {
-  padding: 2px 8px;
+  padding: 4px 12px;
   font-size: 11px;
   letter-spacing: 1px;
   color: #faf4e8;
   font-weight: 700;
-  background: linear-gradient(145deg, #966d34 0%, #7b5625 100%);
-  border: 1px solid rgba(250, 244, 232, 0.72);
+  background: transparent;
+  border: 1px solid transparent;
+  border-image: url('../../assets/ui/ui_rect_seal_gold.png') 24 28 24 28 fill / 7px 9px / 0 stretch;
 }
 
 .hero-locked-taste-hint {
@@ -1208,15 +1215,15 @@
   position: absolute;
   right: 1px;
   bottom: 1px;
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 9.5px;
   color: #faf4e8;
   font-weight: 700;
-  background: var(--cinnabar, #a63226);
+  background: transparent url('../../assets/ui/ui_seal_gold.png') center / contain no-repeat;
 }
 
 .filmstrip-tier-dots {

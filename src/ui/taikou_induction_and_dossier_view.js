@@ -708,22 +708,41 @@ export function renderInWorldCutsceneStage(container, sceneSpec, beatIndex, mani
     `;
     typeTargetSelector = '#beat-type-target';
   } else if (beat.kind === 'choice') {
+    const prevBeat = idx > 0 ? beats[idx - 1] : null;
+    const retainedPromptText = beat.promptText || (prevBeat && prevBeat.kind === 'dialogue' && !prevBeat.isSelf ? prevBeat.text : '');
+    const retainedSpeaker = beat.promptSpeaker || (prevBeat && prevBeat.kind === 'dialogue' && !prevBeat.isSelf ? prevBeat.speaker : '');
     midChoiceHtml = renderSongChoiceRibbonGroupHtml(beat.choices || [], {
       ariaLabel: '立志抉择',
+      variant: 'dialogue',
       buttonAttrsFn: (ch) => `data-cutscene-choice="${escapeHtml(ch.id)}"`
     });
-    bottomDialogueHtml = `
-      <div class="theatrical-subtitle-bar choice-minimal-bar">
-        <div class="subtitle-inner-frame"><div class="choice-whisper-floor">${escapeHtml(beat.choicePromptText || '择一心念回应')}</div></div>
-      </div>
-    `;
+    bottomDialogueHtml = retainedPromptText
+      ? `
+        <div class="theatrical-subtitle-bar dialogue-scroll-panel is-choice-prompt-bar">
+          <div class="dialogue-scroll-box from-right">
+            ${retainedSpeaker ? `
+              <div class="subtitle-speaker-row speaker-align-right">
+                <span class="subtitle-speaker">${escapeHtml(retainedSpeaker)}</span>
+                <span class="subtitle-speaker-rule"></span>
+              </div>
+            ` : ''}
+            <p class="subtitle-text spoken-dialogue-text">${escapeHtml(retainedPromptText)}</p>
+          </div>
+        </div>
+      `
+      : `
+        <div class="theatrical-subtitle-bar choice-minimal-bar">
+          <div class="subtitle-inner-frame"><div class="choice-whisper-floor">${escapeHtml(beat.choicePromptText || '择一言以应')}</div></div>
+        </div>
+      `;
   } else {
     const dirClass = beat.focusSide === 'right' ? 'from-right' : 'from-left';
     const sideHint = beat.focusSide === 'right' ? 'speaker-align-right' : 'speaker-align-left';
     const cueText = isLastBeat && sceneSpec.endCueLabel ? sceneSpec.endCueLabel : '继续';
+    const selfLineClass = beat.isSelf ? 'is-self-line' : '';
     bottomDialogueHtml = `
       <div class="theatrical-subtitle-bar dialogue-scroll-panel">
-        <div class="dialogue-scroll-box ${dirClass}">
+        <div class="dialogue-scroll-box ${dirClass} ${selfLineClass}">
           ${beat.isSelf ? '' : `
             <div class="subtitle-speaker-row ${sideHint}">
               <span class="subtitle-speaker">${escapeHtml(beat.speaker || '')}</span>

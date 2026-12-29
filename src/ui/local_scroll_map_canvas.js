@@ -17,55 +17,41 @@ import {
   sampleEdgePathPoint
 } from './song_scroll_map_core.js';
 
-function drawTravelerFootMarker(ctx, sx, sy, { walking = false, bobPhase = 0, headingX = 1 } = {}) {
-  const bob = walking ? Math.abs(Math.sin(bobPhase)) * 3.8 : 0;
+function drawTravelerFootMarker(ctx, sx, sy, { walking = false, bobPhase = 0, headingX = 1, spriteImg = null } = {}) {
+  const bob = walking ? Math.abs(Math.sin(bobPhase)) * 4.2 : 0;
   ctx.save();
 
   if (walking) {
     for (let i = 1; i <= 2; i += 1) {
-      const dx = sx - headingX * (8 + i * 6.5);
-      const dy = sy + 6 - (i % 2) * 1.4;
-      const r = Math.max(2.2, 5.2 - i * 1.2);
+      const dx = sx - headingX * (10 + i * 7);
+      const dy = sy + 8 - (i % 2) * 1.4;
+      const r = Math.max(2.6, 5.8 - i * 1.2);
       const g = ctx.createRadialGradient(dx, dy, 0.5, dx, dy, r);
-      g.addColorStop(0, `rgba(128, 102, 66, ${(0.34 - i * 0.09).toFixed(2)})`);
+      g.addColorStop(0, `rgba(128, 102, 66, ${(0.30 - i * 0.08).toFixed(2)})`);
       g.addColorStop(1, 'rgba(128, 102, 66, 0)');
       ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(dx, dy, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(dx - r, dy - r, r * 2, r * 2);
     }
   }
 
-  // 熟绢泥金地晕
-  ctx.beginPath();
-  ctx.ellipse(sx, sy + 7, 15, 6.8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(218, 174, 92, 0.34)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(166, 50, 38, 0.78)';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
+  // 柔和熟绢泥金接地墨晕（彻底废除生硬红描边椭圆圈与红圆圈文字假冒图标）
+  const footGrad = ctx.createRadialGradient(sx, sy + 8, 2, sx, sy + 8, 22);
+  footGrad.addColorStop(0, 'rgba(104, 78, 46, 0.34)');
+  footGrad.addColorStop(0.55, 'rgba(208, 166, 86, 0.20)');
+  footGrad.addColorStop(1, 'rgba(208, 166, 86, 0)');
+  ctx.fillStyle = footGrad;
+  ctx.fillRect(sx - 22, sy - 14, 44, 44);
 
-  // 宋风朱砂天青行客立标（无框高雅，辨识度极佳）
-  const py = sy - 7 - bob;
-  ctx.beginPath();
-  ctx.arc(sx, py, 10.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#a63226';
-  ctx.fill();
-  ctx.strokeStyle = '#f3ece0';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(sx, py, 7.6, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(243, 236, 224, 0.55)';
-  ctx.lineWidth = 0.75;
-  ctx.stroke();
-
-  ctx.fillStyle = '#f8f2e6';
-  ctx.font = 'bold 10.5px "Songti SC", "Noto Serif SC", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('岳', sx, py + 0.5);
+  if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0 && typeof ctx.drawImage === 'function') {
+    const drawH = 66;
+    const drawW = Math.round((spriteImg.naturalWidth / Math.max(1, spriteImg.naturalHeight)) * drawH);
+    ctx.translate(sx, sy + 10 - bob);
+    ctx.scale(headingX < 0 ? -1 : 1, 1);
+    ctx.shadowColor = 'rgba(42, 35, 28, 0.42)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+    ctx.drawImage(spriteImg, -drawW * 0.5, -drawH, drawW, drawH);
+  }
   ctx.restore();
 }
 
@@ -98,13 +84,21 @@ export class LocalScrollMapCanvas {
 
     this.mapLoaded = false;
     this.mapImg = null;
-    if (typeof Image !== 'undefined' && mapImageSrc) {
-      this.mapImg = new Image();
-      this.mapImg.onload = () => {
-        this.mapLoaded = true;
+    this.travelerImg = null;
+    if (typeof Image !== 'undefined') {
+      if (mapImageSrc) {
+        this.mapImg = new Image();
+        this.mapImg.onload = () => {
+          this.mapLoaded = true;
+          if (this.lastViewModel) this.render(this.lastViewModel);
+        };
+        this.mapImg.src = mapImageSrc;
+      }
+      this.travelerImg = new Image();
+      this.travelerImg.onload = () => {
         if (this.lastViewModel) this.render(this.lastViewModel);
       };
-      this.mapImg.src = mapImageSrc;
+      this.travelerImg.src = './assets/map/sprite_song_traveler.png';
     }
 
     this.camX = mapDimensions.width / 2;
@@ -352,13 +346,13 @@ export class LocalScrollMapCanvas {
     const maxY = Math.max(...ys);
     const hasNorthExit = vis.some((n) => n.isWorldExit);
 
-    const spanX = Math.max(880, maxX - minX + 460);
-    const spanY = Math.max(700, maxY - minY + 420);
-    const fitZoom = Math.min((w - 56) / spanX, (h - 96) / spanY);
+    const spanX = Math.max(920, maxX - minX + 360);
+    const spanY = Math.max(760, maxY - minY + 300);
+    const fitZoom = Math.min((w - 44) / spanX, (h - 76) / spanY);
     this.zoom = Number(Math.max(minOverview, Math.min(0.84, fitZoom)).toFixed(3));
 
     const midX = (minX + maxX) / 2;
-    const bottomReserveBias = hasNorthExit ? 18 : 34;
+    const bottomReserveBias = hasNorthExit ? 12 : 20;
     const midY = (minY + maxY) / 2 + bottomReserveBias;
     const focusNode = focusNodeId ? this.nodeMap[focusNodeId] : null;
     this.camX = focusNode ? Math.round(midX * 0.94 + focusNode.x * 0.06) : Math.round(midX);
@@ -615,20 +609,6 @@ export class LocalScrollMapCanvas {
       });
     }
 
-    // 主角当前驻点标 / 步行途中标
-    if (this._walkMarker) {
-      const wp = this.worldToScreen(this._walkMarker.wx, this._walkMarker.wy);
-      drawTravelerFootMarker(ctx, wp.sx, wp.sy, {
-        walking: true,
-        bobPhase: this._walkMarker.bobPhase,
-        headingX: this._walkMarker.headingX
-      });
-    } else if (this.currentNodeId && this.nodeMap[this.currentNodeId]) {
-      const curNode = this.nodeMap[this.currentNodeId];
-      const cp = this.worldToScreen(curNode.x, curNode.y);
-      drawTravelerFootMarker(ctx, cp.sx - 34 * zoomScale, cp.sy + 8 * zoomScale, { walking: false });
-    }
-
     // 零碰撞仿古熟绢暖宣八角折角题签
     ctx.font = 'bold 12.5px "Songti SC", "Noto Serif SC", serif';
     const labelAnchorPrefs = Object.fromEntries(visNodes.map((n) => [n.id, n.labelPref || { ox: 0, side: 'below' }]));
@@ -649,6 +629,26 @@ export class LocalScrollMapCanvas {
         isPrimary: m.isPrimary,
         isClosed: m.isClosed,
         isWorldExit: m.isWorldExit
+      });
+    }
+
+    // 主角当前驻点手绘行客精灵 / 步行途中行客精灵（绘制于题签之后并立于院门前方空地，杜绝被屋顶与题签压盖）
+    if (this._walkMarker) {
+      const wp = this.worldToScreen(this._walkMarker.wx, this._walkMarker.wy);
+      drawTravelerFootMarker(ctx, wp.sx, wp.sy, {
+        walking: true,
+        bobPhase: this._walkMarker.bobPhase,
+        headingX: this._walkMarker.headingX,
+        spriteImg: this.travelerImg
+      });
+    } else if (this.currentNodeId && this.nodeMap[this.currentNodeId]) {
+      const curNode = this.nodeMap[this.currentNodeId];
+      const cp = this.worldToScreen(curNode.x, curNode.y);
+      const standOx = curNode.id === 'cottage' ? 46 : -38;
+      const standOy = curNode.id === 'cottage' ? 28 : 16;
+      drawTravelerFootMarker(ctx, cp.sx + standOx * zoomScale, cp.sy + standOy * zoomScale, {
+        walking: false,
+        spriteImg: this.travelerImg
       });
     }
 

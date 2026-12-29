@@ -252,6 +252,7 @@ function renderFullInteriorStageHtml({
 
         ${renderSongChoiceRibbonGroupHtml(choices, {
           ariaLabel: `${title}要务`,
+          variant: 'interior',
           buttonAttrsFn: (ch) => ch.attrs || ''
         })}
 

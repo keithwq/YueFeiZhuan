@@ -370,7 +370,11 @@ export function getTangyinVillageSpots(prologueState, gameState = null) {
         name: '周同草堂',
         spriteSrc: './assets/city/bldg_barracks.png',
         posClass: 'spot-zhoutong',
-        badge: isNight ? '入夜休馆' : (f.zhouTongCleared ? '绝技已传 · 温桩' : (f.zhouTongSummoned ? '恩师内堂考校' : '外院王贵喂招')),
+        badge: isNight
+          ? '入夜休馆'
+          : (!f.visitedZhouTongMorning
+            ? '首赴草堂 · 点卯'
+            : (f.zhouTongCleared ? '绝技已传 · 温桩' : (f.zhouTongSummoned ? '恩师内堂考校' : '外院王贵喂招'))),
         note: '外院同门喂招结交，熟稔达标后王贵通禀入内堂拜见周同'
       },
       {
@@ -569,7 +573,178 @@ export function getTangyinVillageSpots(prologueState, gameState = null) {
 }
 
 /**
- * 玩家在汤阴新手村自主步入实景地标，按多日生活进度与真实时辰作息返回契合当下心境的场景
+ * SPEC-154: 太阁 3 式汤阴三重剧情/作息门前挡驾判定
+ * 1. 揭榜未刺字（edictRead && !tattooCompleted）-> 拦逛镇劝归岳家茅舍
+ * 2. 子夜打烊（phase === 'night'）-> 5 处日间设施门前挡驾劝归或赴老酒肆
+ * 3. 初出茅舍未赴周同草堂点卯（!visitedZhouTongMorning）-> 其余 6 处设施人物立绘门前挡驾劝先赴周同草堂
+ */
+export function evaluateTangyinGateAccess(prologueState, gameState, rawLocationId) {
+  const isSandbox = Boolean(prologueState?.taikouSandbox);
+  const normId = normalizeTangyinLocationId(rawLocationId, isSandbox);
+  if (!isSandbox) return { allowed: true };
+
+  const f = prologueState?.flags || {};
+  const phase = gameState?.world?.phase || 'dawn';
+  const chars = gameState?.roster?.characters || {};
+
+  // 1) 揭榜后待归茅舍刺字：不可再流连镇市
+  if (f.edictRead && !f.tattooCompleted && normId !== 'cottage') {
+    return {
+      allowed: false,
+      bounced: true,
+      closedAtNight: false,
+      gateType: 'story_tattoo_return',
+      locationId: normId,
+      sealChar: '止',
+      title: '募兵皇榜已揭 · 慈母豆灯待归',
+      badgeText: '临行辞母 · 切莫耽搁',
+      speakerName: '岳飞',
+      speakerChar: chars[gameState?.playerId || 'yue_fei'] || { id: 'yue_fei', name: '岳飞' },
+      customImg: './assets/prologue/portrait_yue_fei_youth.jpg',
+      quote: '「募兵皇榜既已揭下，母亲还在岳家茅舍豆灯下等我辞行，此刻怎能再去镇上流连？」',
+      reason: '募兵皇榜既已揭下，母亲还在岳家茅舍豆灯下等你辞行，先归茅舍辞母刺字吧。',
+      targetSpotId: 'cottage',
+      targetActionLabel: '速归岳家茅舍'
+    };
+  }
+
+  // 2) 子夜掩门打烊门禁
+  if (phase === 'night' && !TANGYIN_NIGHT_OPEN_LOCATIONS.includes(normId)) {
+    const nightGates = {
+      zhoutong_yard: {
+        title: '周同草堂 · 入夜落门',
+        badgeText: '外院休馆 · 明日再练',
+        speakerName: '王贵',
+        speakerChar: chars.wang_gui || { id: 'wang_gui', name: '王贵', title: '同门二师兄' },
+        quote: '「鹏举，天都黑透了！师父早已安歇，外院雪坪也收桩落锁了，先回茅舍睡一宿，明早天亮再来喂招！」',
+        reason: '周同草堂子夜已落门休馆，明日晨曦再来练桩吧'
+      },
+      market: {
+        title: '汤阴米行 · 卸秤打烊',
+        badgeText: '粮肆熄灯 · 晨市再开',
+        speakerName: '粮行张掌柜',
+        speakerChar: { id: 'tangyin_merchant', name: '粮行张掌柜', portraitId: 'arch_merchant_tycoon' },
+        quote: '「小哥，铺板早上了插销啦！入夜街市不挂秤，要么往村口老酒肆烤火喝盅酒，要么回茅舍安歇吧。」',
+        reason: '汤阴米行入夜已卸秤打烊，且往村口老酒肆小酌或回茅舍安歇'
+      },
+      smithy: {
+        title: '打铁兵器作 · 熄炉收锤',
+        badgeText: '炭炉封灰 · 天明开锻',
+        speakerName: '鲁老铁匠',
+        speakerChar: { id: 'tangyin_blacksmith', name: '鲁老铁匠', portraitId: 'arch_master_artisan' },
+        quote: '「子夜封炉啦，炭火都压了灰！黑灯瞎火打铁易伤手，快回岳家茅舍歇足气力，明早再来拉风箱！」',
+        reason: '打铁兵器作子夜已熄炉收锤，明日天明再来打铁锻刃吧'
+      },
+      clinic: {
+        title: '杏林药铺 · 掩门歇业',
+        badgeText: '药堂熄烛 · 明日抓药',
+        speakerName: '孙郎中',
+        speakerChar: { id: 'tangyin_apothecary', name: '孙郎中', portraitId: 'arch_medical_saint' },
+        quote: '「夜寒露重，药柜已落锁熄烛。若非急症跌打，先回茅舍饮碗热姜汤安歇，明日晨曦再来炮药习医。」',
+        reason: '杏林药铺入夜掩门歇业，明日晨曦再来抓药习医吧'
+      },
+      city_gate: {
+        title: '永和私塾 · 宵禁换岗',
+        badgeText: '学堂下学 · 戍楼戒严',
+        speakerName: '梁兴',
+        speakerChar: chars.liang_xing || { id: 'liang_xing', name: '梁兴', title: '太行义士' },
+        quote: '「私塾早已下学，北道戍楼入夜也改了双岗宵禁。今夜风紧，不妨去村口老酒肆听听过客风声，或先归家歇宿。」',
+        reason: '永和私塾已下学、北道戍楼宵禁换岗，明日天明再来读经巡哨吧'
+      }
+    };
+    const meta = nightGates[normId] || nightGates.market;
+    return {
+      allowed: false,
+      bounced: true,
+      closedAtNight: true,
+      gateType: 'night_closed',
+      locationId: normId,
+      sealChar: '闭',
+      title: meta.title,
+      badgeText: meta.badgeText,
+      speakerName: meta.speakerName,
+      speakerChar: meta.speakerChar,
+      customImg: meta.customImg || null,
+      quote: meta.quote,
+      reason: meta.reason,
+      targetSpotId: 'cottage',
+      targetActionLabel: '归岳家茅舍安歇'
+    };
+  }
+
+  // 3) 第一重主线剧情门禁：初出茅舍（日间）尚未赴周同草堂点卯前，其余 6 处设施皆由人物门前劝返
+  if (phase !== 'night' && f.receivedCoins && !f.visitedZhouTongMorning && normId !== 'zhoutong_yard') {
+    const morningGates = {
+      smithy: {
+        title: '打铁兵器作 · 炉火未透',
+        badgeText: '鲁老铁匠门前拦驾',
+        speakerName: '鲁老铁匠',
+        speakerChar: { id: 'tangyin_blacksmith', name: '鲁老铁匠', portraitId: 'arch_master_artisan' },
+        quote: '「这大清早才刚生炉，风箱还没拉热呢——你不是跟周老先生习枪么？先去草堂点卯练完晨桩，回头再来帮俺锻铁！」'
+      },
+      clinic: {
+        title: '杏林药铺 · 晨露初启',
+        badgeText: '孙郎中门前相劝',
+        speakerName: '孙郎中',
+        speakerChar: { id: 'tangyin_apothecary', name: '孙郎中', portraitId: 'arch_medical_saint' },
+        quote: '「药帘才刚掀开，晨露未散。鹏举既是周老先生门下，先往草堂把晨课报了到，午后再来帮老夫分拣草药。」'
+      },
+      market: {
+        title: '汤阴米行 · 尚未挂秤',
+        badgeText: '张掌柜门前婉拒',
+        speakerName: '粮行张掌柜',
+        speakerChar: { id: 'tangyin_merchant', name: '粮行张掌柜', portraitId: 'arch_merchant_tycoon' },
+        quote: '「早市还没开秤呢，铺板才卸到一半！周老先生院里规矩最严，你先去草堂走一趟，回头再来米行盘账不迟。」'
+      },
+      tavern: {
+        title: '村口老酒肆 · 发小拦驾',
+        badgeText: '牛皋笑拦柴门前',
+        speakerName: '牛皋',
+        speakerChar: chars.niu_gao || { id: 'niu_gao', name: '牛皋', title: '汤阴结义发小' },
+        customImg: './assets/prologue/portrait_niu_gao_youth.jpg',
+        quote: '「好小子，天刚亮就往酒肆里钻？王贵师兄准在周同草堂雪坪上候着你呢，先去报完晨卯，回头哥俩再痛饮！」'
+      },
+      city_gate: {
+        title: '永和私塾 · 未鸣晨钟',
+        badgeText: '梁兴倚枪提醒',
+        speakerName: '梁兴',
+        speakerChar: chars.liang_xing || { id: 'liang_xing', name: '梁兴', title: '太行义士' },
+        quote: '「私塾尚未鸣钟，北道也刚换过早岗。你先去周同草堂向师门露个面，稍后再来读经巡哨、探听北情。」'
+      },
+      cottage: {
+        title: '岳家茅舍 · 慈母催行',
+        badgeText: '母亲姚氏隔窗叮嘱',
+        speakerName: '母亲',
+        speakerChar: { id: 'yao_shi', name: '母亲', courtesy: '姚氏' },
+        customImg: './assets/portraits/heroes/hero_song_wusao.webp',
+        quote: '「才刚出门怎么又折回来了？莫让周老先生和王贵师兄久等，先去草堂点过晨卯，家里有娘照应着。」'
+      }
+    };
+    const meta = morningGates[normId] || morningGates.market;
+    return {
+      allowed: false,
+      bounced: true,
+      closedAtNight: false,
+      gateType: 'story_zhoutong_first',
+      locationId: normId,
+      sealChar: '止',
+      title: meta.title,
+      badgeText: meta.badgeText,
+      speakerName: meta.speakerName,
+      speakerChar: meta.speakerChar,
+      customImg: meta.customImg || null,
+      quote: meta.quote,
+      reason: meta.quote.replace(/[「」]/g, ''),
+      targetSpotId: 'zhoutong_yard',
+      targetActionLabel: '先赴周同草堂'
+    };
+  }
+
+  return { allowed: true };
+}
+
+/**
+ * 玩家在汤阴新手村自主步入实景地标，按多日生活进度、剧情门禁与真实时辰作息返回契合当下心境的场景
  */
 export function enterTangyinLocation(prologueState, gameState, locationId) {
   const isSandbox = Boolean(prologueState?.taikouSandbox);
@@ -582,21 +757,22 @@ export function enterTangyinLocation(prologueState, gameState, locationId) {
   prologueState.openMarketShelf = false;
 
   if (isSandbox && f.receivedCoins) {
-    const phase = gameState?.world?.phase || 'dawn';
-    if (phase === 'night' && !TANGYIN_NIGHT_OPEN_LOCATIONS.includes(normId)) {
-      const closedNames = {
-        zhoutong_yard: '周同草堂子夜已落门休馆，明日晨曦再来练桩吧',
-        market: '汤阴米行入夜已卸秤打烊，且往村口老酒肆小酌或回茅舍安歇',
-        smithy: '打铁兵器作子夜已熄炉收锤，明日天明再来打铁锻刃吧',
-        clinic: '杏林药铺入夜掩门歇业，明日晨曦再来抓药习医吧',
-        city_gate: '永和私塾已下学、北道戍楼宵禁换岗，明日天明再来读经巡哨吧'
-      };
+    const gate = evaluateTangyinGateAccess(prologueState, gameState, normId);
+    if (!gate.allowed) {
+      prologueState.tangyinGateBounce = gate;
       return {
         ok: false,
-        closedAtNight: true,
+        bounced: true,
+        closedAtNight: Boolean(gate.closedAtNight),
+        gateType: gate.gateType,
         locationId: normId,
-        reason: closedNames[normId] || '子夜已深，此间早已掩门打烊，请先回岳家茅舍安歇至次日晨曦。'
+        gateBounce: gate,
+        reason: gate.reason
       };
+    }
+    prologueState.tangyinGateBounce = null;
+    if (normId === 'zhoutong_yard') {
+      f.visitedZhouTongMorning = true;
     }
     prologueState.currentLocation = normId;
     const interior = resolveTangyinSandboxInterior(prologueState, gameState, normId);
@@ -718,7 +894,7 @@ export function resolveHudVisibility(prologueState, careerTier = 1, isDevMode = 
     };
   }
 
-  if (act === 'cottage_dawn' && !prologueState.moneyReceived) {
+  if (act === 'cottage_dawn') {
     return {
       showTopPlaque: false,
       showPublicTreasury: false,
@@ -756,26 +932,52 @@ export function resolveHudVisibility(prologueState, careerTier = 1, isDevMode = 
 }
 
 /**
- * 开篇寒晨茅舍：收下慈母三百文青铜钱袋，立即交还行动权步入相州汤阴新手村
+ * SPEC-154: 寒晨茅舍亲手接过慈母铜钱袋（幂等真实入账，支撑飞钱入囊互动动效）
  */
-export function advanceCottageChoice(prologueState, gameState, choiceId = 'filial_vow') {
-  prologueState.cottageDone = true;
-  prologueState.moneyReceived = true;
-  prologueState.cottageChoice = choiceId;
+export function receiveMotherCoins(prologueState, gameState) {
   prologueState.flags = prologueState.flags || {};
-  prologueState.flags.receivedCoins = true;
   const isSandbox = Boolean(prologueState.taikouSandbox);
-  if (isSandbox) {
+  const amountGuan = isSandbox ? 0.12 : 0.3;
+  const amountWen = isSandbox ? 120 : 300;
+  const formattedAmount = formatSongCurrency(amountGuan);
+  if (prologueState.flags.receivedCoins && prologueState.moneyReceived) {
+    return {
+      ok: true,
+      alreadyReceived: true,
+      amountGuan,
+      amountWen,
+      formattedAmount
+    };
+  }
+  prologueState.moneyReceived = true;
+  prologueState.flags.receivedCoins = true;
+  if (isSandbox && gameState) {
     prologueState.cabinetUnlocked = true;
     prologueState.sandboxDaysElapsed = Number(prologueState.sandboxDaysElapsed) || 0;
     ensurePouchState(gameState);
   }
-  prologueState.act = 'tangyin_hub';
-
   if (gameState?.ledger) {
-    gameState.ledger.personalPurse = isSandbox ? 0.12 : 0.3; // 沙盒慢节奏寒门 120 文起步；非沙盒兼容 300 文
+    gameState.ledger.personalPurse = amountGuan;
     gameState.ledger.publicTreasury = 0;
   }
+  return {
+    ok: true,
+    alreadyReceived: false,
+    amountGuan,
+    amountWen,
+    formattedAmount
+  };
+}
+
+/**
+ * 开篇寒晨茅舍：收下慈母起步铜钱袋，完成母子深谈后交还行动权步入相州汤阴新手村
+ */
+export function advanceCottageChoice(prologueState, gameState, choiceId = 'filial_vow') {
+  receiveMotherCoins(prologueState, gameState);
+  prologueState.cottageDone = true;
+  prologueState.cottageChoice = choiceId;
+  const isSandbox = Boolean(prologueState.taikouSandbox);
+  prologueState.act = 'tangyin_hub';
   if (gameState?.world) {
     gameState.world.phaseIndex = 0;
     gameState.world.phase = 'dawn';
@@ -794,7 +996,10 @@ export function advanceCottageChoice(prologueState, gameState, choiceId = 'filia
     player.skills.espionage = Math.min(player.skills.espionage || 46, 46);
   }
   const outcomes = [{ label: isSandbox ? '铜钱 +120文' : '铜钱 +300文', tone: 'gold' }];
-  if (choiceId === 'provide_vow') {
+  if (choiceId === 'border_vow') {
+    if (player?.skills) player.skills.martial = Math.min(120, (player.skills.martial || 68) + 2);
+    outcomes.push({ label: '锋芒初露 · 武艺 +2', tone: 'jade' });
+  } else if (choiceId === 'provide_vow') {
     if (player?.skills) player.skills.commerce = Math.min(120, (player.skills.commerce || 44) + 2);
     outcomes.push({ label: '商算 +2', tone: 'jade' });
   } else {

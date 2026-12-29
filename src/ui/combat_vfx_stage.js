@@ -25,6 +25,12 @@ const VFX_BRUSH_PATHS = Object.freeze({
   impact: './assets/vfx/vfx_brush_impact_burst.png'
 });
 
+const VFX_ALPHA_SPRITE_PATHS = Object.freeze({
+  sealCinnabar: './assets/ui/ui_seal_cinnabar.png',
+  sealGold: './assets/ui/ui_seal_gold.png',
+  debateScroll: './assets/vfx/vfx_debate_scroll.png'
+});
+
 /**
  * Color-to-Alpha 宣纸无损去底纯函数
  */
@@ -66,6 +72,7 @@ export function extractInkPaperAlpha(imageData) {
 const brushSpriteCache = {
   started: false,
   canvases: {},
+  alphaSprites: {},
   skillArtImgs: {}
 };
 
@@ -89,6 +96,14 @@ function ensureBrushSpritesLoaded() {
       } catch {
         brushSpriteCache.canvases[key] = img;
       }
+    };
+    img.src = src;
+  }
+
+  for (const [key, src] of Object.entries(VFX_ALPHA_SPRITE_PATHS)) {
+    const img = new Image();
+    img.onload = () => {
+      brushSpriteCache.alphaSprites[key] = img;
     };
     img.src = src;
   }
@@ -156,11 +171,20 @@ function fillSoftInkMist(ctx, cx, cy, radius, r, g, b, alpha) {
 
 function fillRingShockwave(ctx, cx, cy, radius, bandWidth, r, g, b, alpha) {
   if (alpha <= 0.008 || radius <= 4) return;
-  const inner = Math.max(0, radius - bandWidth);
-  const outer = radius + bandWidth * 0.6;
-  const grad = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer);
-  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-  grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+  const wardSprite = brushSpriteCache.canvases.steady || brushSpriteCache.canvases.impact;
+  if (wardSprite && typeof ctx.drawImage === 'function') {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.72));
+    ctx.translate(cx, cy);
+    ctx.rotate(radius * 0.012);
+    const sz = radius * 2.1;
+    ctx.drawImage(wardSprite, -sz * 0.5, -sz * 0.5, sz, sz);
+    ctx.restore();
+  }
+  const outer = radius + bandWidth * 0.55;
+  const grad = ctx.createRadialGradient(cx, cy, Math.max(2, radius * 0.25), cx, cy, outer);
+  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.34).toFixed(2)})`);
+  grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.18).toFixed(2)})`);
   grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
   ctx.fillStyle = grad;
   ctx.fillRect(cx - outer, cy - outer, outer * 2, outer * 2);
@@ -184,13 +208,17 @@ function fillCarvedSealStamp(ctx, cx, cy, size, text, alpha, rot = 0, bgRgba = '
   ctx.translate(cx, cy);
   ctx.rotate(rot);
   const half = size * 0.5;
-  ctx.fillStyle = bgRgba;
-  ctx.fillRect(-half, -half, size, size);
-  ctx.fillStyle = 'rgba(255, 240, 214, 0.24)';
-  ctx.fillRect(-half + 3, -half + 3, size - 6, 2);
-  ctx.fillRect(-half + 3, half - 5, size - 6, 2);
+  const isGoldTone = /182|176,\s*124|196,\s*148/.test(String(bgRgba));
+  const sealSprite = isGoldTone
+    ? (brushSpriteCache.alphaSprites.sealGold || brushSpriteCache.alphaSprites.sealCinnabar)
+    : brushSpriteCache.alphaSprites.sealCinnabar;
+  if (sealSprite && sealSprite.complete && sealSprite.naturalWidth > 0 && typeof ctx.drawImage === 'function') {
+    ctx.drawImage(sealSprite, -half, -half, size, size);
+  } else {
+    fillSoftInkMist(ctx, 0, 0, half * 1.1, isGoldTone ? 178 : 166, isGoldTone ? 128 : 50, isGoldTone ? 46 : 38, 0.78);
+  }
   ctx.fillStyle = '#fff5df';
-  ctx.font = `bold ${Math.round(size * (text.length > 1 ? 0.36 : 0.56))}px "STKaiti", "KaiTi", "Songti SC", serif`;
+  ctx.font = `bold ${Math.round(size * (text.length > 1 ? 0.34 : 0.52))}px "STKaiti", "KaiTi", "Songti SC", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 0, 1);
@@ -465,15 +493,22 @@ export function createStageVfxDirector(canvas, { atmosphereMode = 'snow_frost' }
   function drawDebateProfileVfx(c, w, h, { startX, startY, targetX, targetY, dir, prog, easeOut, hitProg, hitEase, fade }) {
     const prof = c.vfxProfile;
     if (prof === 'debate_canon') {
-      // 经史大义：青玉书香云雾 + 竹简竖影稳固前推
+      // 经史大义：青玉书香云雾 + 北宋手绘竹简奏疏实绘贴图前推（废除程序矩形条）
       fillSoftInkMist(ctx, targetX - dir * 32, targetY, 138 + easeOut * 34, 58, 168, 142, fade * 0.52);
-      for (let i = 0; i < 6; i += 1) {
-        const bx = startX + (targetX - startX) * (0.28 + i * 0.11) * easeOut;
-        const by = targetY + Math.sin(i * 1.3 + prog * 4) * 26;
-        ctx.fillStyle = `rgba(218, 198, 152, ${fade * 0.72})`;
-        ctx.fillRect(bx - 4, by - 26, 8, 52);
-        ctx.fillStyle = `rgba(54, 146, 124, ${fade * 0.52})`;
-        ctx.fillRect(bx - 4, by - 10, 8, 3);
+      const scrollSprite = brushSpriteCache.alphaSprites.debateScroll;
+      if (scrollSprite && scrollSprite.complete && scrollSprite.naturalWidth > 0 && typeof ctx.drawImage === 'function') {
+        for (let i = 0; i < 3; i += 1) {
+          const u = Math.max(0, Math.min(1, easeOut * (1.12 - i * 0.14)));
+          const sx = startX + (targetX - startX) * (0.28 + u * 0.64);
+          const sy = targetY + (i - 1) * 44 + Math.sin(i * 1.4 + prog * 4) * 16;
+          const sz = (96 - i * 10) * (0.85 + u * 0.24);
+          ctx.save();
+          ctx.globalAlpha = fade * (0.90 - i * 0.16);
+          ctx.translate(sx, sy);
+          ctx.rotate(dir * (-0.12 + i * 0.1));
+          ctx.drawImage(scrollSprite, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
       }
       if (hitProg > 0) fillRingShockwave(ctx, targetX, targetY, 24 + hitEase * 125, 22, 74, 186, 158, fade * 0.68);
       return;

@@ -103,6 +103,8 @@ export async function runTests({ pass }) {
     assert.ok(interior.gradeClass, `沙盒 ${item.loc} 须提供动态色阶 gradeClass`);
   }
 
+  // 先按太阁 3 剧情赴周同草堂点卯，解锁汤阴全镇六坊室内检验
+  enterTangyinLocation(gs.prologue, gs, 'zhoutong_yard');
   // 同室内重复渲染不得重播 stage-ink-fade-in 闪暗动画，并挂载 vfx-clash-canvas
   enterTangyinLocation(gs.prologue, gs, 'smithy');
   const stageDom = makeStatefulMockContainer();

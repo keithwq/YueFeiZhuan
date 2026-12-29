@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "岳飞传：千里江山（2026 宋代立志传）",
   "styleAnchor": "宋画厚涂 · 活绢江山（Neo-Song Ink-Impasto × Living Scroll）",
-  "updatedAt": "2026-12-28T13:10:00+08:00",
+  "updatedAt": "2026-12-29T00:05:00+08:00",
   "stage1Status": "complete",
   "totalFactionCostumeSets": 24,
   "factionsCovered": [
@@ -1499,5 +1499,305 @@
     }
   ],
   "wave1StaticStatus": "complete",
-  "wave4HeroesStatus": "complete"
+  "wave4HeroesStatus": "complete",
+  "wave42UiSprites": [
+    {
+      "id": "ui_seal_cinnabar",
+      "path": "assets/ui/ui_seal_cinnabar.png",
+      "mimeType": "image/png",
+      "width": 128,
+      "height": 128,
+      "bytes": 24646,
+      "sha256": "1752f9e46d7fc788ce40353f09e9a6236fc4eaea12f8b185c80bb0d54e126652",
+      "description": "朱砂斑驳金石方印底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_seal_celadon",
+      "path": "assets/ui/ui_seal_celadon.png",
+      "mimeType": "image/png",
+      "width": 128,
+      "height": 128,
+      "bytes": 22538,
+      "sha256": "bf5baeda43ad15c45cf2af3b6e3016b5a1445f5ce79338a0aba2998a0d897698",
+      "description": "汝窑天青开片石方印底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_seal_gold",
+      "path": "assets/ui/ui_seal_gold.png",
+      "mimeType": "image/png",
+      "width": 128,
+      "height": 128,
+      "bytes": 24388,
+      "sha256": "a20eeca9ec267185de287836ccbe81c38f14a03e02708df3fe246ce7ea66017d",
+      "description": "宋代鎏金铜方印底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_seal_muted",
+      "path": "assets/ui/ui_seal_muted.png",
+      "mimeType": "image/png",
+      "width": 128,
+      "height": 128,
+      "bytes": 22227,
+      "sha256": "b7a8fbe3cb67a0d28b7f6fd279180005f9907ff0d58df61c0e0fe2ca9486cfc1",
+      "description": "古墨灰石方印底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_rect_seal_cinnabar",
+      "path": "assets/ui/ui_rect_seal_cinnabar.png",
+      "mimeType": "image/png",
+      "width": 264,
+      "height": 107,
+      "bytes": 47765,
+      "sha256": "5211bf002a70a9d5ec8cb699ee8baf45603090a521830aa141afd9bc646eb887",
+      "description": "横长斑驳朱砂石印 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_rect_seal_celadon",
+      "path": "assets/ui/ui_rect_seal_celadon.png",
+      "mimeType": "image/png",
+      "width": 264,
+      "height": 106,
+      "bytes": 46088,
+      "sha256": "c5c6cb27ba215d83822f5e86c37691b9abef86a37ef7253d6de89e0d0423098f",
+      "description": "横长汝窑天青石印 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_rect_seal_gold",
+      "path": "assets/ui/ui_rect_seal_gold.png",
+      "mimeType": "image/png",
+      "width": 264,
+      "height": 107,
+      "bytes": 53931,
+      "sha256": "c71d667bf70268b94797d13b13f4aad78e07a941262e5af3964eec215301f310",
+      "description": "横长宋代鎏金官印 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_brush_skip_stroke",
+      "path": "assets/ui/ui_brush_skip_stroke.png",
+      "mimeType": "image/png",
+      "width": 328,
+      "height": 106,
+      "bytes": 42863,
+      "sha256": "e5b90b7070ce56c0989bd9be88edb802a8bd3459c4a859b9b59f1f7b0d7229fa",
+      "description": "飞白宣纸水墨笔触跳过按钮底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_btn_silk_plaque",
+      "path": "assets/ui/ui_btn_silk_plaque.png",
+      "mimeType": "image/png",
+      "width": 269,
+      "height": 122,
+      "bytes": 39530,
+      "sha256": "32dc4de89590e9ce013ba4403da6fd7bb9b65103f8b7c3348e2ee1e8f3f342ce",
+      "description": "北宋包角素绢木牌按钮 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_btn_celadon_plaque",
+      "path": "assets/ui/ui_btn_celadon_plaque.png",
+      "mimeType": "image/png",
+      "width": 269,
+      "height": 122,
+      "bytes": 33394,
+      "sha256": "e47b5225027d2d0be8f4234e2bbde66dc118c6697dee598f33e5f6e08f63411c",
+      "description": "北宋汝窑天青包角按钮 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_btn_cinnabar_plaque",
+      "path": "assets/ui/ui_btn_cinnabar_plaque.png",
+      "mimeType": "image/png",
+      "width": 271,
+      "height": 124,
+      "bytes": 37135,
+      "sha256": "deba9bd560a8845ae986012e6447227ed106d0ffcd753969e6169b04191d3614",
+      "description": "北宋朱漆鎏金包角按钮 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_btn_gold_plaque",
+      "path": "assets/ui/ui_btn_gold_plaque.png",
+      "mimeType": "image/png",
+      "width": 272,
+      "height": 125,
+      "bytes": 37634,
+      "sha256": "d8817570ca0823b660520f0fb5fd7c6eb26fec30b096ce60224605c12536207d",
+      "description": "北宋泥金檀木包角按钮 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_choice_scroll_slip",
+      "path": "assets/ui/ui_choice_scroll_slip.png",
+      "mimeType": "image/png",
+      "width": 544,
+      "height": 116,
+      "bytes": 84134,
+      "sha256": "5092803794fe35ac67d4157e972da1993f1125879e649215ae3c2a293994bc7b",
+      "description": "北宋双头檀木云头轴手卷横签 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_choice_scroll_slip_priority",
+      "path": "assets/ui/ui_choice_scroll_slip_priority.png",
+      "mimeType": "image/png",
+      "width": 544,
+      "height": 117,
+      "bytes": 86747,
+      "sha256": "5264463f17410bdcef58036fa1ef5daa1f8ad09517529a9ccabc2fe86868e5a3",
+      "description": "北宋朱漆云头轴主线手卷横签 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_frame_song_scroll",
+      "path": "assets/ui/ui_frame_song_scroll.png",
+      "mimeType": "image/png",
+      "width": 360,
+      "height": 360,
+      "bytes": 153039,
+      "sha256": "523e76a3bce09f2753cc4475cc1cd3d268905b9cff46b5fcd0ed781a895587f4",
+      "description": "北宋锦绫回纹包角书画卷轴大框 9-Slice 底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_ornament_celadon",
+      "path": "assets/ui/ui_ornament_celadon.png",
+      "mimeType": "image/png",
+      "width": 96,
+      "height": 96,
+      "bytes": 16853,
+      "sha256": "2e546a970b536e7a989fdf5adfebca8515f9cdfbb6412ca6e2432b6617be6297",
+      "description": "青瓷云纹玉珏微标",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_ornament_cinnabar",
+      "path": "assets/ui/ui_ornament_cinnabar.png",
+      "mimeType": "image/png",
+      "width": 96,
+      "height": 96,
+      "bytes": 12030,
+      "sha256": "b823e0779dfacbcf3f27df04664cc835992248a4789e087af2eb3ab27048f6cf",
+      "description": "朱砂祥云盘长微标",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_ornament_gold",
+      "path": "assets/ui/ui_ornament_gold.png",
+      "mimeType": "image/png",
+      "width": 96,
+      "height": 96,
+      "bytes": 18659,
+      "sha256": "e3e3377be25dea1aa55a7f97caac3a1b92fadd6508dfcdc5c84a30f256b8d48e",
+      "description": "泥金宋式五瓣梅花微标",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_lamp_dim",
+      "path": "assets/ui/ui_lamp_dim.png",
+      "mimeType": "image/png",
+      "width": 80,
+      "height": 80,
+      "bytes": 12083,
+      "sha256": "01e1e1ba3b5c8e69fda2acc939a7540d1a3eda0b2f2f48fa41480096029a0f66",
+      "description": "素陶未燃莲苞灯珠",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_lamp_celadon",
+      "path": "assets/ui/ui_lamp_celadon.png",
+      "mimeType": "image/png",
+      "width": 80,
+      "height": 80,
+      "bytes": 12070,
+      "sha256": "480ddcc40be5ed0d4422c1ee5739aee5917279fa0d5d5ef555de14d5d5e16620",
+      "description": "天青釉点亮莲苞灯珠",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_lamp_gold",
+      "path": "assets/ui/ui_lamp_gold.png",
+      "mimeType": "image/png",
+      "width": 80,
+      "height": 80,
+      "bytes": 12554,
+      "sha256": "dda3208aa8af1da85afbe197f076a1acd483130f846040bf3bbaea2c505d0427",
+      "description": "鎏金朱砂满阶莲珠",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_lantern_warm",
+      "path": "assets/ui/ui_lantern_warm.png",
+      "mimeType": "image/png",
+      "width": 96,
+      "height": 96,
+      "bytes": 7435,
+      "sha256": "a53a157e67da07c312fefbdf623d1b5ef069ed0b509aa23514c02fa58ef17d19",
+      "description": "暖光宋式六角小宫灯微标",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_lantern_alert",
+      "path": "assets/ui/ui_lantern_alert.png",
+      "mimeType": "image/png",
+      "width": 96,
+      "height": 96,
+      "bytes": 6946,
+      "sha256": "11eafb48136cd0c30f8a1e5d95363d98153cc8869256ad111ab3143b9beb3971",
+      "description": "朱砂急报宫灯微标",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_jade_octagon_plate",
+      "path": "assets/ui/ui_jade_octagon_plate.png",
+      "mimeType": "image/png",
+      "width": 480,
+      "height": 480,
+      "bytes": 256531,
+      "sha256": "128594df336b08320166cfb90011bf71555e4c43cbefa77749710711f60c0859",
+      "description": "汝窑天青开片正八边形玉盘底图",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "ui_tactical_order_token",
+      "path": "assets/ui/ui_tactical_order_token.png",
+      "mimeType": "image/png",
+      "width": 101,
+      "height": 256,
+      "bytes": 38695,
+      "sha256": "b7fb31c56b33de3225d836826b9fcc43d1e97021e7b4c472f386b11979761481",
+      "description": "北宋鎏金双龙兵符令牌精灵",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "sprite_song_traveler",
+      "path": "assets/map/sprite_song_traveler.png",
+      "mimeType": "image/png",
+      "width": 169,
+      "height": 220,
+      "bytes": 33786,
+      "sha256": "654499eba9ac0f337ed2420540deaee434c69c08cad1da84aa6fecda7880e9e1",
+      "description": "北宋工笔少年岳飞执白蜡木枪行客精灵",
+      "status": "verified_rgba"
+    },
+    {
+      "id": "vfx_debate_scroll",
+      "path": "assets/vfx/vfx_debate_scroll.png",
+      "mimeType": "image/png",
+      "width": 340,
+      "height": 340,
+      "bytes": 155797,
+      "sha256": "cfbdc3eb4de0683b38f8d729ea869c04ca4d5fcda0e4d961614c6e6e828c1620",
+      "description": "北宋编联竹简与素绢奏疏文战特效精灵",
+      "status": "verified_rgba"
+    }
+  ],
+  "wave42UiSpritesStatus": "complete"
 }

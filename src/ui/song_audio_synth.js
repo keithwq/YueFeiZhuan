@@ -11,7 +11,9 @@ export const SUPPORTED_AUDIO_CUES = Object.freeze([
   'blade_cavalry_clash',
   'shenbi_crossbow_volley',
   'fire_oil_roar',
-  'pilipao_ice_shatter'
+  'pilipao_ice_shatter',
+  'copper_coin_clink',
+  'gong_deny'
 ]);
 
 const CUE_SET = new Set(SUPPORTED_AUDIO_CUES);
@@ -157,6 +159,12 @@ export class SongAudioSynth {
           break;
         case 'pilipao_ice_shatter':
           this._synthPilipaoIceShatter(ctx, output, now, volume);
+          break;
+        case 'copper_coin_clink':
+          this._synthCopperCoinClink(ctx, output, now, volume);
+          break;
+        case 'gong_deny':
+          this._synthGongDeny(ctx, output, now, volume);
           break;
         default:
           return { played: false, reason: 'unknown_cue' };
@@ -393,6 +401,55 @@ export class SongAudioSynth {
   // -------------------------------------------------------------------------
   // 7 类宋金战场实时合成音效 Cue
   // -------------------------------------------------------------------------
+
+  _synthCopperCoinClink(ctx, output, now, vol) {
+    // 北宋青铜方孔钱分拍落袋清脆金属连音
+    const coins = [
+      { dt: 0.0, f0: 2349, f1: 2320, dur: 0.16, gain: 0.24 * vol },
+      { dt: 0.075, f0: 2793, f1: 2760, dur: 0.17, gain: 0.26 * vol },
+      { dt: 0.155, f0: 2093, f1: 2070, dur: 0.18, gain: 0.22 * vol },
+      { dt: 0.23, f0: 3136, f1: 3090, dur: 0.21, gain: 0.27 * vol },
+      { dt: 0.32, f0: 2637, f1: 2600, dur: 0.24, gain: 0.23 * vol }
+    ];
+    for (const c of coins) {
+      this._playOscTone(ctx, output, {
+        type: 'sine',
+        startFreq: c.f0,
+        endFreq: c.f1,
+        startTime: now + c.dt,
+        duration: c.dur,
+        peakGain: c.gain
+      });
+      this._playOscTone(ctx, output, {
+        type: 'triangle',
+        startFreq: c.f0 * 1.502,
+        endFreq: c.f1 * 1.495,
+        startTime: now + c.dt,
+        duration: c.dur * 0.72,
+        peakGain: c.gain * 0.42
+      });
+    }
+  }
+
+  _synthGongDeny(ctx, output, now, vol) {
+    // 太阁式门前挡驾：沉稳木梆伴低铜收止
+    this._playOscTone(ctx, output, {
+      type: 'triangle',
+      startFreq: 196,
+      endFreq: 146.83,
+      startTime: now,
+      duration: 0.28,
+      peakGain: 0.34 * vol
+    });
+    this._playOscTone(ctx, output, {
+      type: 'sine',
+      startFreq: 146.83,
+      endFreq: 110,
+      startTime: now + 0.08,
+      duration: 0.36,
+      peakGain: 0.28 * vol
+    });
+  }
 
   _synthWarDrumMuster(ctx, output, now, vol) {
     // 升帐聚军三连击大鼓

@@ -16,6 +16,7 @@ import {
 import {
   INTRO_REEL_BEATS,
   PACE_PROFILES,
+  PROLOGUE_TIMELINES,
   TATTOO_RITUAL_STEPS,
   createTimelineCursor,
   getCurrentBeat,
@@ -154,24 +155,178 @@ function resolvePrologueActorImg(roleKey, stateKey) {
   return map[stateKey] || Object.values(map)[0];
 }
 
-function renderPropCutInHtml(propKey, positionClass = '', isSandbox = false) {
+function renderPropCutInHtml(propKey, positionClass = '', isSandbox = false, { interactiveReceive = false, amountWen = 120 } = {}) {
   const baseProp = PROLOGUE_PROP_CUTINS[propKey];
   if (!baseProp) return '';
   const prop = (propKey === 'copper_coin_pouch' && isSandbox)
     ? { ...baseProp, title: '一百二十文粗布钱袋', caption: '寒门慈母积攒的百二十文北宋铜钱' }
     : baseProp;
   return `
-    <figure class="prop-cutin-frame ${escapeHtml(positionClass)}">
+    <figure class="prop-cutin-frame ${escapeHtml(positionClass)} ${interactiveReceive ? 'is-interactive-prop' : ''}" ${interactiveReceive ? 'id="interactive-coin-pouch" role="button" tabindex="0" aria-label="双手接过慈母铜钱袋"' : ''}>
       <div class="prop-cutin-img-wrap">
         <img class="prop-cutin-img" src="${escapeHtml(prop.src)}" alt="${escapeHtml(prop.title)}" />
       </div>
       <figcaption class="prop-cutin-caption">
-        <span class="prop-cutin-seal">${escapeHtml(prop.seal)}</span>
         <span class="prop-cutin-title">${escapeHtml(prop.title)}</span>
-        <span class="prop-cutin-sub">${escapeHtml(prop.caption)}</span>
       </figcaption>
+      ${interactiveReceive ? `
+        <button type="button" class="song-btn song-btn-gold coin-receive-btn" id="btn-receive-mother-coins" data-p-act="receive-coins">
+          双手接过钱袋（${amountWen}文）
+        </button>
+      ` : ''}
     </figure>
   `;
+}
+
+function renderCoinReceivePurseDockHtml({ received = false, amountWen = 120, justSettled = false } = {}) {
+  return `
+    <div class="coin-receive-purse-dock ${received ? 'is-settled' : 'is-awaiting'} ${justSettled ? 'is-just-settled' : ''}" id="coin-receive-purse-dock" aria-live="polite">
+      <span class="coin-purse-pip" aria-hidden="true"></span>
+      <span class="coin-purse-label">私囊</span>
+      <strong class="coin-purse-val" id="coin-purse-val">${received ? `${amountWen}文` : '0文'}</strong>
+      <span class="coin-purse-confirm" id="coin-purse-confirm">${received ? '已入囊' : ''}</span>
+    </div>
+  `;
+}
+
+function renderTangyinGateBounceHtml(gateBounce, manifestIndex) {
+  if (!gateBounce) return '';
+  const speakerChar = gateBounce.speakerChar || { id: 'tangyin_guard', name: gateBounce.speakerName || '乡邻' };
+  const portraitHtml = renderActorPortraitHtml(speakerChar, manifestIndex, gateBounce.customImg || null);
+  return `
+    <div class="gate-bounce-overlay tangyin-gate-bounce-overlay" role="dialog" aria-label="${escapeHtml(gateBounce.title || '门前挡驾')}">
+      <div class="gate-bounce-stage">
+        <div class="gate-bounce-actor">
+          ${portraitHtml}
+        </div>
+        <div class="gate-bounce-card">
+          <div class="gate-bounce-head">
+            <span class="gate-bounce-seal">${escapeHtml(gateBounce.sealChar || '止')}</span>
+            <div class="gate-bounce-titles">
+              <strong>${escapeHtml(gateBounce.title || '门前挡驾')}</strong>
+              <span>${escapeHtml(gateBounce.speakerName || '乡邻')} · ${escapeHtml(gateBounce.badgeText || '暂缓入内')}</span>
+            </div>
+          </div>
+          <p class="gate-bounce-quote">${escapeHtml(gateBounce.quote || gateBounce.reason || '请先办妥眼下要紧事再往此间。')}</p>
+          <div class="gate-bounce-actions">
+            ${gateBounce.targetSpotId ? `
+              <button type="button" class="song-btn song-btn-gold song-btn-sm" data-tangyin-bounce-goto="${escapeHtml(gateBounce.targetSpotId)}">
+                ${escapeHtml(gateBounce.targetActionLabel || '前往正途')}
+              </button>
+            ` : ''}
+            <button type="button" class="song-btn song-btn-cinnabar song-btn-sm" data-tangyin-bounce-dismiss="1">退回村巷</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function playCoinArcFlightAnimation(stageEl, pouchEl, dockEl, valEl, confirmEl, targetWen, onComplete) {
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const canAnimate = !reducedMotion && typeof requestAnimationFrame === 'function' && stageEl && pouchEl && dockEl;
+
+  if (!canAnimate) {
+    if (valEl) valEl.textContent = `${targetWen}文`;
+    if (confirmEl) confirmEl.textContent = '已收入私囊';
+    dockEl?.classList.remove('is-awaiting', 'is-receiving');
+    dockEl?.classList.add('is-settled', 'is-just-settled');
+    setTimeout(() => onComplete?.(), 260);
+    return;
+  }
+
+  const stageRect = stageEl.getBoundingClientRect();
+  const pouchRect = pouchEl.getBoundingClientRect();
+  const dockRect = dockEl.getBoundingClientRect();
+  const sx = pouchRect.left - stageRect.left + pouchRect.width * 0.5;
+  const sy = pouchRect.top - stageRect.top + pouchRect.height * 0.42;
+  const tx = dockRect.left - stageRect.left + dockRect.width * 0.5;
+  const ty = dockRect.top - stageRect.top + dockRect.height * 0.5;
+
+  dockEl.classList.remove('is-awaiting');
+  dockEl.classList.add('is-receiving');
+
+  const coinCount = 7;
+  const coins = [];
+  for (let i = 0; i < coinCount; i += 1) {
+    const coin = document.createElement('span');
+    coin.className = 'flying-song-coin';
+    coin.innerHTML = '<span class="coin-square-hole"></span>';
+    stageEl.appendChild(coin);
+    const delay = i * 62;
+    const duration = 560 + (i % 3) * 34;
+    const arcLift = 76 + (i % 4) * 26;
+    const spreadX = (i - 3) * 14;
+    coins.push({ el: coin, delay, duration, arcLift, spreadX, landed: false });
+  }
+
+  const startTs = performance.now();
+  const totalAnimMs = 960;
+  let settledTriggered = false;
+
+  const tick = (now) => {
+    const elapsed = now - startTs;
+    let activeCount = 0;
+    let landedCount = 0;
+
+    for (const c of coins) {
+      const local = elapsed - c.delay;
+      if (local < 0) {
+        c.el.style.opacity = '0';
+        activeCount += 1;
+        continue;
+      }
+      const rawT = Math.min(1, local / c.duration);
+      const t = 1 - Math.pow(1 - rawT, 2.2);
+      const cx = (sx + tx) * 0.5 + c.spreadX;
+      const cy = Math.min(sy, ty) - c.arcLift;
+      const omt = 1 - t;
+      const x = omt * omt * (sx + c.spreadX * 0.35) + 2 * omt * t * cx + t * t * tx;
+      const y = omt * omt * sy + 2 * omt * t * cy + t * t * ty;
+      const scale = 1.08 - 0.36 * t;
+      const rot = rawT * 420;
+      c.el.style.transform = `translate3d(${(x - 12).toFixed(1)}px, ${(y - 12).toFixed(1)}px, 0) scale(${scale.toFixed(2)}) rotate(${rot.toFixed(0)}deg)`;
+      c.el.style.opacity = rawT < 0.86 ? '1' : String(Math.max(0, (1 - rawT) / 0.14));
+
+      if (rawT >= 1) {
+        landedCount += 1;
+        if (!c.landed) {
+          c.landed = true;
+          c.el.remove();
+          dockEl.classList.remove('coin-dock-bump');
+          void dockEl.offsetWidth;
+          dockEl.classList.add('coin-dock-bump');
+        }
+      } else {
+        activeCount += 1;
+      }
+    }
+
+    // 随铜钱陆续落袋，顺滑滚动私囊计数
+    if (valEl) {
+      const rollProgress = Math.max(0, Math.min(1, (elapsed - 180) / 680));
+      const eased = 1 - Math.pow(1 - rollProgress, 3);
+      const shownWen = Math.round(targetWen * eased);
+      valEl.textContent = `${shownWen}文`;
+    }
+
+    if (activeCount > 0 && elapsed < totalAnimMs + 180) {
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    if (!settledTriggered) {
+      settledTriggered = true;
+      for (const c of coins) c.el.remove();
+      if (valEl) valEl.textContent = `${targetWen}文`;
+      if (confirmEl) confirmEl.textContent = '已收入私囊';
+      dockEl.classList.remove('is-receiving', 'coin-dock-bump');
+      dockEl.classList.add('is-settled', 'is-just-settled');
+      setTimeout(() => onComplete?.(), 650);
+    }
+  };
+
+  requestAnimationFrame(tick);
 }
 
 function renderTangyinFiveSealsHtml(readiness, variant = 'interior') {
@@ -409,29 +564,56 @@ export function renderTitleScroll(container, manifestIndex, actions) {
 }
 
 export function renderChronicleStartChoiceModalHtml() {
-  const choicesHtml = renderSongChoiceRibbonGroupHtml(
-    [
-      {
-        id: 'prologue',
-        priority: 'primary',
-        seal: '乡',
-        intentTitle: '自汤阴寒晨启卷',
-        subNote: '靖康元年冬永和乡 · 晨课试枪、乡里营造与慈母刺字完整开篇'
-      },
-      {
-        id: 'vol1_direct',
-        seal: '行',
-        intentTitle: '越序章直赴磁相道',
-        subNote: '携白蜡木枪自相州拔足南下 · 直入卷一《靖康雪 · 初入辕门》'
-      }
-    ],
+  const chapters = [
     {
-      ariaLabel: '本传起手择章',
-      groupClass: 'stage-choice-constellation chronicle-entry-choice-group',
-      itemClass: 'dialogue-ink-ribbon',
-      buttonAttrsFn: (ch) => `data-chronicle-entry="${escapeHtml(ch.id)}"`
+      id: 'prologue',
+      priority: true,
+      seal: '乡',
+      sealClass: 'is-cinnabar-seal',
+      eraLabel: '序章 · 永和乡',
+      title: '自汤阴寒晨启卷',
+      tagline: '晨课试枪 · 乡里营造 · 慈母刺字',
+      artSrc: './assets/prologue/bg_tangyin_frost_lane.jpg',
+      artAlt: '靖康元年冬相州汤阴雪晨村巷'
+    },
+    {
+      id: 'vol1_direct',
+      priority: false,
+      seal: '行',
+      sealClass: 'is-celadon-seal',
+      eraLabel: '卷一 · 靖康雪',
+      title: '越序章直赴磁相道',
+      tagline: '白蜡木枪 · 拔足南下 · 初入辕门',
+      artSrc: './assets/scenes/scene_kaifeng_shuaitang.jpg',
+      artAlt: '东京汴梁留守司风雪帅堂'
     }
-  );
+  ];
+
+  const portalsHtml = `
+    <div class="chronicle-portal-grid" role="group" aria-label="本传起手择章">
+      ${chapters.map((ch) => `
+        <button
+          type="button"
+          class="chronicle-portal-card ${ch.priority ? 'is-primary-portal' : 'is-direct-portal'}"
+          data-chronicle-entry="${escapeHtml(ch.id)}"
+        >
+          <span class="chronicle-portal-art-wrap">
+            <img class="chronicle-portal-art" src="${escapeHtml(ch.artSrc)}" alt="${escapeHtml(ch.artAlt)}" />
+            <span class="chronicle-portal-mist" aria-hidden="true"></span>
+            <span class="chronicle-portal-era">${escapeHtml(ch.eraLabel)}</span>
+          </span>
+          <span class="chronicle-portal-folio">
+            <span class="chronicle-portal-head">
+              <span class="dialogue-ribbon-seal ${ch.sealClass}" aria-hidden="true">${escapeHtml(ch.seal)}</span>
+              <strong class="chronicle-portal-title">${escapeHtml(ch.title)}</strong>
+            </span>
+            <span class="chronicle-portal-tagline">${escapeHtml(ch.tagline)}</span>
+          </span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
   return renderSongModalShellHtml({
     seal: '传',
     title: '岳飞传 · 本传启卷',
@@ -439,8 +621,7 @@ export function renderChronicleStartChoiceModalHtml() {
     actionsHtml: '<button type="button" class="song-btn song-btn-sm" data-close-chronicle-entry="1">合卷</button>',
     bodyHtml: `
       <div class="chronicle-entry-modal-body">
-        <p class="node-dossier-poetic">初展长卷宜自永和乡寒晨慢品家国底色；熟谙枪谱者亦可越过汤阴日常，径自提枪踏上赴京风雪路。</p>
-        ${choicesHtml}
+        ${portalsHtml}
       </div>
     `
   });
@@ -499,9 +680,11 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
       ? '子夜霜深，米行、铁匠作、药铺、草堂与私塾均已掩门歇业；可往村口老酒肆听河朔风声，或回岳家茅舍饮热姜汤安歇至次日晨曦。'
       : f.edictRead
         ? '募兵皇榜既已揭阅，快回岳家茅舍向慈母辞行刺字，踏上万里山河。'
-        : latestChronicle?.body
-          ? `${latestChronicle.headline}：${latestChronicle.body}`
-          : `汤阴七处町屋各司其职（已历第 ${dayNum} 日）：习枪、打铁、炮药、盘账、读经、把酒皆推一时辰，一步一印攒足根基。`)
+        : !f.visitedZhouTongMorning
+          ? '腰间揣着娘亲攒下的铜钱——趁天色尚早，先去周同草堂向王贵师兄与恩师报到，莫误了晨桩。'
+          : latestChronicle?.body
+            ? `${latestChronicle.headline}：${latestChronicle.body}`
+            : `汤阴七处町屋各司其职（已历第 ${dayNum} 日）：习枪、打铁、炮药、盘账、读经、把酒皆推一时辰，一步一印攒足根基。`)
     : (f.spearEntrusted && f.edictRead
       ? '雪夜风紧，背枪看过募兵榜——茅舍豆灯未熄，该回去亲口禀明慈母了。'
       : f.spearEntrusted
@@ -671,6 +854,7 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
 
       ${growthBannerHtml}
       ${workshopDrawerHtml}
+      ${renderTangyinGateBounceHtml(p.tangyinGateBounce, manifestIndex)}
 
       <div class="theatrical-subtitle-bar dialogue-scroll-panel tangyin-hub-whisper">
         <div class="dialogue-scroll-box from-left">
@@ -787,6 +971,15 @@ export function renderTangyinHubStage(container, gameState, manifestIndex, actio
       e.stopPropagation();
       actions.buildVillageProject?.(btn.dataset.villageProject);
     });
+  });
+  container.querySelector('[data-tangyin-bounce-dismiss]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    actions.dismissTangyinGateBounce?.();
+  });
+  container.querySelector('[data-tangyin-bounce-goto]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const targetId = e.currentTarget?.dataset?.tangyinBounceGoto;
+    if (targetId) actions.gotoTangyinGateTarget?.(targetId);
   });
   container.querySelectorAll('[data-tangyin-spot]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -999,6 +1192,7 @@ function renderTangyinSandboxInteriorStage(container, gameState, manifestIndex, 
         ${readinessHtml}
         ${renderSongChoiceRibbonGroupHtml(interior.allowedActions, {
           ariaLabel: '起心动念',
+          variant: 'interior',
           buttonAttrsFn: (ch) => ch.attrs || ''
         })}
       </div>
@@ -1099,7 +1293,10 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
     ? beat.backdropOverride
     : (PROLOGUE_BACKDROPS[sceneKey] ? sceneKey : 'cottage_dawn');
   const bgCfg = PROLOGUE_BACKDROPS[effectiveBackdropKey] || PROLOGUE_BACKDROPS.cottage_dawn;
-  const canClickAdvance = isAutoAdvanceableBeat(beat);
+  const coinsReceived = Boolean(p.flags?.receivedCoins);
+  const isCoinReceiveBeat = beat.interactiveProp === 'receive_coins';
+  const needInteractiveCoinReceive = Boolean(isCoinReceiveBeat && !coinsReceived);
+  const canClickAdvance = isAutoAdvanceableBeat(beat, { coinsReceived });
 
   const hasSpear = Boolean(p.flags?.zhouTongCleared);
   const defaultLeftPose = hasSpear ? 'spear' : 'unarmed';
@@ -1149,6 +1346,7 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
     const actAttr = `data-p-act="${escapeHtml(beat.actionType || 'cottage')}"`;
     midStageChoiceHtml = renderSongChoiceRibbonGroupHtml(beat.choices || [], {
       ariaLabel: '起心动念',
+      variant: 'dialogue',
       groupClass: 'stage-choice-constellation',
       itemClass: 'dialogue-ink-ribbon',
       buttonAttrsFn: (ch) => `${actAttr} data-choice="${escapeHtml(ch.id)}" data-path="${escapeHtml(ch.id)}"`
@@ -1169,12 +1367,20 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
   let typeFullText = '';
 
   const isSandboxMode = Boolean(p.taikouSandbox);
+  const coinAmountWen = isSandboxMode ? 120 : 300;
   const resolvedBeatText = (isSandboxMode && beat.id === 'mother_stitch_coins')
-    ? '母亲就着豆灯，把一百二十文铜钱装进粗布钱袋，轻轻推到我手边。'
+    ? '母亲默不作声，将攒了一冬的一百二十文铜钱系紧布袋，重重按进我掌心。'
     : (beat.text || '');
   const hasPropCutIn = Boolean(beat.propCutIn && PROLOGUE_PROP_CUTINS[beat.propCutIn]);
   const propCenterHtml = hasPropCutIn && !isThoughtChannel
-    ? renderPropCutInHtml(beat.propCutIn, 'prop-in-center', isSandboxMode)
+    ? renderPropCutInHtml(beat.propCutIn, 'prop-in-center', isSandboxMode, {
+        interactiveReceive: needInteractiveCoinReceive,
+        amountWen: coinAmountWen
+      })
+    : '';
+  const showCottagePurseDock = Boolean(sceneKey === 'cottage_dawn' && (isCoinReceiveBeat || coinsReceived));
+  const cottagePurseDockHtml = showCottagePurseDock
+    ? renderCoinReceivePurseDockHtml({ received: coinsReceived, amountWen: coinAmountWen })
     : '';
 
   if (beat.kind === 'curtain') {
@@ -1200,9 +1406,11 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
         <div class="narration-floating-stage ${hasAnyActor ? 'above-actors' : 'center-frame'}">
           <div class="narration-floating-ribbon">
             <div class="subtitle-narration-aside floating-caption-text" id="beat-type-target"></div>
-            <div class="beat-advance-cue narration-cue" id="beat-cue-el" style="opacity:0;">
-              <span class="beat-cue-diamond"></span>
-            </div>
+            ${canClickAdvance ? `
+              <div class="beat-advance-cue narration-cue" id="beat-cue-el" style="opacity:0;">
+                <span class="beat-cue-diamond"></span>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -1226,9 +1434,10 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
     } else if (isSpokenChannel) {
       const dirClass = beat.focusSide === 'right' ? 'from-right' : 'from-left';
       const sideHintClass = beat.focusSide === 'right' ? 'speaker-align-right' : 'speaker-align-left';
+      const selfLineClass = hideSpeaker ? 'is-self-line' : '';
       bottomBarHtml = `
         <div class="theatrical-subtitle-bar dialogue-scroll-panel">
-          <div class="dialogue-scroll-box ${dirClass}">
+          <div class="dialogue-scroll-box ${dirClass} ${selfLineClass}">
             ${hideSpeaker ? '' : `
               <div class="subtitle-speaker-row ${sideHintClass}">
                 <span class="subtitle-speaker">${escapeHtml(beat.speaker)}</span>
@@ -1248,13 +1457,33 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
       typeTargetSelector = '#beat-type-target';
       typeFullText = resolvedBeatText;
     } else if (beat.kind === 'choice') {
-      bottomBarHtml = `
-        <div class="theatrical-subtitle-bar choice-minimal-bar">
-          <div class="subtitle-inner-frame">
-            <div class="choice-whisper-floor">择一心念应答</div>
+      const sceneList = PROLOGUE_TIMELINES[sceneKey] || [];
+      const prevBeat = cursor.beatIndex > 0 ? sceneList[cursor.beatIndex - 1] : null;
+      const retainedPromptText = beat.promptText || (prevBeat && prevBeat.kind === 'dialogue' && !prevBeat.isSelf ? prevBeat.text : '');
+      const retainedSpeaker = beat.promptSpeaker || (prevBeat && prevBeat.kind === 'dialogue' && !prevBeat.isSelf ? prevBeat.speaker : '');
+      if (retainedPromptText) {
+        bottomBarHtml = `
+          <div class="theatrical-subtitle-bar dialogue-scroll-panel is-choice-prompt-bar">
+            <div class="dialogue-scroll-box from-right">
+              ${retainedSpeaker ? `
+                <div class="subtitle-speaker-row speaker-align-right">
+                  <span class="subtitle-speaker">${escapeHtml(retainedSpeaker)}</span>
+                  <span class="subtitle-speaker-rule"></span>
+                </div>
+              ` : ''}
+              <p class="subtitle-text spoken-dialogue-text">${escapeHtml(retainedPromptText)}</p>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      } else if ((beat.choices || []).length > 1) {
+        bottomBarHtml = `
+          <div class="theatrical-subtitle-bar choice-minimal-bar">
+            <div class="subtitle-inner-frame">
+              <div class="choice-whisper-floor">择一言以应</div>
+            </div>
+          </div>
+        `;
+      }
     }
 
     const layoutClass = beat.showEdictBanner
@@ -1295,7 +1524,8 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
         ${p.flags?.receivedCoins && sceneKey !== 'tattoo_night' && sceneKey !== 'cottage_dawn' ? `<button class="ink-skip-link" id="btn-back-tangyin-hub">回汤阴村巷</button>` : ''}
         <button class="ink-skip-link" id="btn-skip-prologue">略过序章</button>
       </div>
-      ${renderOutcomeRibbonHtml(p.activeOutcomes)}
+      ${cottagePurseDockHtml}
+      ${sceneKey === 'cottage_dawn' ? '' : renderOutcomeRibbonHtml(p.activeOutcomes)}
       ${stageBodyHtml}
     </div>
   `;
@@ -1327,9 +1557,52 @@ export function renderPrologueStage(container, gameState, manifestIndex, actions
       if (finishActiveTypewriter()) return;
       actions.advanceBeat?.();
     });
+  } else {
+    container.querySelector('.theatrical-stage')?.addEventListener('click', (e) => {
+      if (e.target.closest('button') || e.target.closest('#interactive-coin-pouch')) return;
+      finishActiveTypewriter();
+    });
+  }
+
+  if (needInteractiveCoinReceive) {
+    let coinReceiveFired = false;
+    const handleReceiveCoins = (e) => {
+      e?.stopPropagation?.();
+      if (coinReceiveFired) return;
+      coinReceiveFired = true;
+      finishActiveTypewriter();
+      const stageEl = container.querySelector('.theatrical-stage');
+      const pouchEl = container.querySelector('#interactive-coin-pouch');
+      const btnEl = container.querySelector('#btn-receive-mother-coins');
+      const dockEl = container.querySelector('#coin-receive-purse-dock');
+      const valEl = container.querySelector('#coin-purse-val');
+      const confirmEl = container.querySelector('#coin-purse-confirm');
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '已收入私囊…';
+      }
+      pouchEl?.classList.add('is-collected');
+
+      const res = actions.receiveMotherCoins?.();
+      const targetWen = res?.amountWen || coinAmountWen;
+      playCoinArcFlightAnimation(stageEl, pouchEl, dockEl, valEl, confirmEl, targetWen, () => {
+        actions.advanceBeatAfterCoins?.();
+      });
+    };
+
+    container.querySelector('#btn-receive-mother-coins')?.addEventListener('click', handleReceiveCoins);
+    container.querySelector('#interactive-coin-pouch')?.addEventListener('click', handleReceiveCoins);
+    container.querySelector('#interactive-coin-pouch')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleReceiveCoins(e);
+      }
+    });
   }
 
   container.querySelectorAll('[data-p-act]').forEach((btn) => {
+    if (btn.dataset.pAct === 'receive-coins') return;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       clearBeatTypewriter();
