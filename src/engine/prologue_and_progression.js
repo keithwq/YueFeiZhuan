@@ -375,7 +375,7 @@ export function getTangyinVillageSpots(prologueState, gameState = null) {
           : (!f.visitedZhouTongMorning
             ? '首赴草堂 · 点卯'
             : (f.zhouTongCleared ? '绝技已传 · 温桩' : (f.zhouTongSummoned ? '恩师内堂考校' : '外院王贵喂招'))),
-        note: '外院同门喂招结交，熟稔达标后王贵通禀入内堂拜见周同'
+        note: '外院同门喂招结交，相熟达标后王贵通禀入内堂拜见周同'
       },
       {
         id: 'market',
@@ -393,7 +393,7 @@ export function getTangyinVillageSpots(prologueState, gameState = null) {
         spriteSrc: './assets/city/bldg_farm.png',
         posClass: 'spot-smithy',
         badge: isNight ? '入夜熄炉' : (f.smithyCommissionDone ? '炉火淬锋 · 锻刃' : '鲁匠招徒 · 寻炭'),
-        note: '鲁老铁匠拉风箱打铁挣铜钱、接太行寻炭委托并精锻随身精钢短刃'
+        note: '鲁老铁匠拉风箱打铁挣铜钱、接太行寻炭委托并精锻《河朔百炼横刀》'
       },
       {
         id: 'clinic',
@@ -775,6 +775,17 @@ export function enterTangyinLocation(prologueState, gameState, locationId) {
       f.visitedZhouTongMorning = true;
     }
     prologueState.currentLocation = normId;
+    if (normId === 'cottage' && f.marketResolved && !f.motherRepliedSalt) {
+      prologueState.act = 'scene_active';
+      prologueState.activeSceneKey = 'cottage_mother_salt_reply';
+      return {
+        ok: true,
+        mode: 'dialogue',
+        sceneKey: 'cottage_mother_salt_reply',
+        locationId: normId,
+        returnToInterior: 'cottage'
+      };
+    }
     const interior = resolveTangyinSandboxInterior(prologueState, gameState, normId);
     prologueState.act = 'tangyin_interior';
     prologueState.activeSceneKey = null;
@@ -860,11 +871,7 @@ export function enterTangyinLocation(prologueState, gameState, locationId) {
   if (locationId === 'city_gate') {
     prologueState.act = 'scene_active';
     if (f.spearEntrusted && !f.edictRead) {
-      if (gameState?.world && (gameState.world.phaseIndex || 0) < 2) {
-        gameState.world.phaseIndex = 2;
-        gameState.world.phase = 'dusk';
-      }
-      prologueState.activeSceneKey = 'edict_dusk';
+      startEdictReading(prologueState, gameState);
       return { ok: true, mode: 'dialogue', sceneKey: 'edict_dusk', locationId };
     }
     const sceneKey = f.edictRead ? 'city_gate_after_edict' : 'city_gate_early';
@@ -1106,6 +1113,9 @@ export function completeSpearEntrustment(prologueState, gameState, choiceId = 'a
       gameState.heirlooms.push('周同所赠白蜡木枪');
     }
     addTreasureToPouch(gameState, 'white_wax_spear', { qty: 1, source: '恩师周同赠枪', markUnseen: true, unique: true });
+    if (!gameState.pouch?.equipped?.weapon) {
+      equipTreasure(gameState, 'white_wax_spear');
+    }
     if (gameState.world && options.advanceToDusk !== false) {
       gameState.world.phaseIndex = 2;
       gameState.world.phase = 'dusk';
@@ -1343,7 +1353,23 @@ export function resolveTangyinMarketChoice(prologueState, gameState, pathId, opt
 export const resolveTangyinMarketOutcome = resolveTangyinMarketChoice;
 
 /**
- * 相州土城门阅榜立志：记录真实表态差异并返回汤阴村巷，自然沉入子夜（night）准备归家刺字
+ * SPEC-158: 统一进入「揭阅《大宋募敢战士榜》」并强制同步世界时辰至暮色（残阳烽烟）
+ */
+export function startEdictReading(prologueState, gameState) {
+  prologueState.openMarketShelf = false;
+  prologueState.activeOutcomes = [];
+  prologueState.act = 'scene_active';
+  prologueState.activeSceneKey = 'edict_dusk';
+  if (gameState?.world) {
+    gameState.world.phaseIndex = 2;
+    gameState.world.phase = 'dusk';
+    gameState.world.timeOfDay = 'dusk';
+  }
+  return { ok: true, sceneKey: 'edict_dusk', phase: 'dusk' };
+}
+
+/**
+ * 相州土城门阅榜立志：记录真实表态差异并返回汤阴村巷，统一沉入子夜（night）无缝衔接茅舍刺字
  */
 export function resolveEdictChoice(prologueState, gameState, resolveId = 'vow_north', options = {}) {
   const f = prologueState.flags || (prologueState.flags = {});
@@ -1358,13 +1384,69 @@ export function resolveEdictChoice(prologueState, gameState, resolveId = 'vow_no
     if (player?.skills) player.skills.arts = Math.min(120, (player.skills.arts || 64) + 2);
     outcomes.push({ label: '忠孝系心 · 心境 +2', tone: 'jade' });
   }
-  if (gameState?.world && options.advanceToNight !== false && f.spearEntrusted) {
+  if (gameState?.world && options.advanceToNight !== false) {
     gameState.world.phaseIndex = 3;
     gameState.world.phase = 'night';
+    gameState.world.timeOfDay = 'night';
   }
   prologueState.lastOutcomes = outcomes;
   prologueState.activeOutcomes = outcomes;
   return { ok: true, resolveId, outcomes };
+}
+
+/**
+ * SPEC-158: 四针落定后推进至次日晨曦，转入「次日晨雪 · 汤阴村口辞乡」收官短剧（彻底消灭一帧硬切）
+ */
+export function finishTattooAndStartFarewell(prologueState, gameState) {
+  const f = prologueState.flags || (prologueState.flags = {});
+  f.tattooCompleted = true;
+  prologueState.tattooRitualIndex = 4;
+  prologueState.stage = 'dawn_farewell';
+  prologueState.act = 'scene_active';
+  prologueState.activeSceneKey = 'tangyin_dawn_farewell';
+  prologueState.activeOutcomes = [];
+  if (gameState?.world) {
+    if (!f.farewellDayAdvanced) {
+      gameState.world.day = (Number(gameState.world.day) || 1) + 1;
+      gameState.world.totalDaysElapsed = (Number(gameState.world.totalDaysElapsed) || 0) + 1;
+      f.farewellDayAdvanced = true;
+    }
+    gameState.world.phaseIndex = 0;
+    gameState.world.phase = 'dawn';
+    gameState.world.timeOfDay = 'dawn';
+  }
+  return {
+    ok: true,
+    stage: 'dawn_farewell',
+    sceneKey: 'tangyin_dawn_farewell',
+    villageLevel: prologueState.villageLevel || 1,
+    phase: 'dawn'
+  };
+}
+
+/**
+ * SPEC-158: 按玩家实际「乡里营造」村貌与师友结交状态动态解析晨雪辞乡文案（绝不写死“焕然一新”）
+ */
+export function resolveDawnFarewellBeatText(prologueState, gameState, beat) {
+  if (!beat) return '';
+  const vLevel = Number(prologueState?.villageLevel) || 1;
+  if (beat.id === 'farewell_dawn_bridge') {
+    if (vLevel >= 3) {
+      return '次日晨雾初散，汤阴村口石桥积雪映着早炊与义粥棚的腾腾热气，乡勇守望的木栅旁已站满了来送行的街坊。';
+    }
+    if (vLevel === 2) {
+      return '次日晨雾初散，汤阴村口石桥积雪映着修缮一新的屋檐炊烟，三两乡邻拢着袖口站在雪道旁目送远行。';
+    }
+    return '次日晨雾初散，汤阴村口石桥覆着一层薄雪，冷清的雪道尽头几缕孤烟缓缓升起，风里满是故乡盼归的寂静。';
+  }
+  if (beat.id === 'farewell_comrades_sendoff') {
+    const liangMet = Boolean(gameState?.roster?.characters?.liang_xing?.met);
+    if (liangMet) {
+      return '「鹏举，王贵师兄、梁兴兄弟与乡亲们凑足了干粮！你先一步赴东京留守司投效，等我安顿妥当、太行义众整好，咱们在汴京与河朔前线再会！」';
+    }
+    return '「鹏举，王贵师兄与乡亲们凑足了干粮！你先一步赴东京留守司投效，等我安顿妥当，咱们兄弟定在汴京与河朔前线再会！」';
+  }
+  return beat.text || '';
 }
 
 /**
@@ -1402,7 +1484,7 @@ export function applyPrologueSelfUpgrade(prologueState, gameState, upgradeId) {
   }
   const curRenown = prologueState.villageRenown || 0;
   if (curRenown < def.costRenown) {
-    return { ok: false, reason: `乡望尚欠（需 ${def.costRenown}，当前 ${curRenown}），多历村中世事与对局即可积攒。` };
+    return { ok: false, reason: `乡望尚欠（需 ${def.costRenown}，现积 ${curRenown}），多历村中世事与对局即可积攒。` };
   }
   const curPurse = gameState?.ledger?.personalPurse || 0;
   if (def.costCopper > 0 && curPurse < def.costCopper) {
@@ -1475,7 +1557,7 @@ export function buildTangyinVillageProject(prologueState, gameState, projectId) 
   }
   const curRenown = prologueState.villageRenown || 0;
   if (curRenown < proj.costRenown) {
-    return { ok: false, reason: `乡望尚欠（需 ${proj.costRenown}，当前 ${curRenown}），完成对局或助邻即可积攒。` };
+    return { ok: false, reason: `乡望尚欠（需 ${proj.costRenown}，现积 ${curRenown}），完成对局或助邻即可积攒。` };
   }
   const curPurse = gameState?.ledger?.personalPurse || 0;
   if (proj.costCopper > 0 && curPurse < proj.costCopper) {
@@ -1564,6 +1646,9 @@ export function completeTattooAndDepart(prologueState, gameState) {
       gameState.heirlooms.push('慈母粗布钱袋与背上四字');
     }
     addTreasureToPouch(gameState, 'white_wax_spear', { qty: 1, source: '恩师周同赠枪', markUnseen: false, unique: true });
+    if (!gameState.pouch?.equipped?.weapon) {
+      equipTreasure(gameState, 'white_wax_spear');
+    }
     addTreasureToPouch(gameState, 'heshuo_dried_ration', { qty: 2, source: '汤阴乡亲送行干粮', markUnseen: true });
     if (vUpgrades.length > 0 && !gameState.heirlooms.includes('汤阴乡亲同心干粮与乡望')) {
       gameState.heirlooms.push('汤阴乡亲同心干粮与乡望');
@@ -1588,7 +1673,11 @@ export function completeTattooAndDepart(prologueState, gameState) {
       gameState.world.playerLocation = { nodeId: 'xiangzhou', inTransit: false };
       gameState.world.phaseIndex = 0;
       gameState.world.phase = 'dawn';
-      gameState.world.day += 1;
+      gameState.world.timeOfDay = 'dawn';
+      if (!prologueState.flags.farewellDayAdvanced) {
+        gameState.world.day += 1;
+        prologueState.flags.farewellDayAdvanced = true;
+      }
     }
   }
 
@@ -1596,10 +1685,12 @@ export function completeTattooAndDepart(prologueState, gameState) {
     ok: true,
     suggestedTargetNodeId: 'kaifeng',
     narrative: vLevel >= 2
-      ? `晨曦微露，焕然一新的汤阴村口人声暖热，王贵与牛皋带着乡亲凑齐的干粮送行。前路直指南方汴京——东京留守司老帅宗泽正望北长叹。`
-      : '晨曦微露，王贵与牛皋带着乡亲凑齐的干粮候在村口。前路直指南方汴京——东京留守司老帅宗泽正望北长叹。'
+      ? '晨雪初霁，暖烟萦绕的汤阴村口石桥仍在身后；王贵与牛皋带着乡亲干粮相送，前路直指南方汴京东京留守司。'
+      : '晨雪初霁，汤阴村口石桥渐渐远去；背上四字温热犹存，前路直指南方汴京东京留守司。'
   };
 }
+
+export const completePrologueToChapterOne = completeTattooAndDepart;
 
 /**
  * 老玩家随时轻巧「略过序章」直入相州汤阴大地图
@@ -1610,6 +1701,8 @@ export function skipPrologueToWorld(prologueState, gameState) {
   }
   return completeTattooAndDepart(prologueState, gameState);
 }
+
+export const skipPrologueDirectly = skipPrologueToWorld;
 
 /**
  * 随真实事功晋升五阶人生身份（白身初入行伍获授 3 贯安家犒赏与公差军费）
@@ -1666,14 +1759,108 @@ export const TANGYIN_MARKET_GOODS = Object.freeze([
   }
 ]);
 
+export const TANGYIN_ACTION_COSTS_WEN = Object.freeze({
+  smithy_forge_blade: 240,
+  clinic_buy_tonic: 120,
+  clinic_rest_brew: 50,
+  share_drink_with_char: 80
+});
+
+/**
+ * SPEC-155: 汤阴行动费用单一真相源（UI 按钮副题与扣款实算 100% 消费同一元数据，杜绝静默暗扣）
+ */
+export function getTangyinActionMeta(actionId, { gameState = null, targetId = null } = {}) {
+  if (actionId === 'share_drink_with_char') {
+    const preferItemId = targetId === 'zhou_tong' ? 'bianjing_longjing_tea' : 'fanlou_aged_wine';
+    const preferItemName = targetId === 'zhou_tong' ? '龙团茶' : '陈酿';
+    const pouch = gameState ? ensurePouchState(gameState) : null;
+    const hasPreferItem = Boolean(pouch?.items?.some((x) => x.itemId === preferItemId && (x.qty || 0) > 0));
+    const baseWen = TANGYIN_ACTION_COSTS_WEN.share_drink_with_char;
+    const costWen = hasPreferItem ? 0 : baseWen;
+    return {
+      actionId,
+      targetId,
+      preferItemId,
+      preferItemName,
+      usesPouchItem: hasPreferItem,
+      baseCostWen: baseWen,
+      costWen,
+      costGuan: roundSongGuan(costWen / 1000),
+      costLabel: hasPreferItem ? `奉${preferItemName}×1（免 ${baseWen} 文）` : `耗 ${baseWen} 文`
+    };
+  }
+  const costWen = Number(TANGYIN_ACTION_COSTS_WEN[actionId]) || 0;
+  return {
+    actionId,
+    targetId,
+    preferItemId: null,
+    preferItemName: '',
+    usesPouchItem: false,
+    baseCostWen: costWen,
+    costWen,
+    costGuan: roundSongGuan(costWen / 1000),
+    costLabel: costWen > 0 ? `耗 ${costWen} 文` : ''
+  };
+}
+
+/**
+ * SPEC-155: 汤阴序章「已历日数」唯一计算口径（村地图、茅舍抬头、立志契印、晨闻共用，根治第 5 日卡 4/5 off-by-one）
+ */
+export function getTangyinElapsedDays(prologueState, gameState) {
+  const worldDay = Math.max(1, Number(gameState?.world?.day) || 1);
+  const sandboxDay = (Number(prologueState?.sandboxDaysElapsed) || 0) + 1;
+  const totalDay = (Number(gameState?.world?.totalDaysElapsed) || 0) + 1;
+  return Math.max(worldDay, sandboxDay, totalDay);
+}
+
+/**
+ * SPEC-155: 师门/乡里关系称谓格式化（恩师周同绝不标为冷冰冰的「初识」）
+ */
+export function formatTangyinRelationLabel(charId, rel) {
+  const tier = Number(rel?.relationTier) || 0;
+  if (charId === 'zhou_tong') {
+    if (tier >= 5) return '恩师 · 衣钵亲传';
+    if (tier >= 4) return '恩师 · 情同父子';
+    if (tier >= 3) return '授业恩师 · 知交';
+    return '授业恩师 · 相熟';
+  }
+  return rel?.tierLabel || '初识';
+}
+
+function buildRelationTransition(label, relRes, charId = null) {
+  const beforeLabel = charId === 'zhou_tong'
+    ? formatTangyinRelationLabel(charId, { relationTier: relRes.oldTier, tierLabel: relRes.oldTierLabel })
+    : (relRes.oldTierLabel || '初识');
+  const afterLabel = charId === 'zhou_tong'
+    ? formatTangyinRelationLabel(charId, { relationTier: relRes.newTier, tierLabel: relRes.newTierLabel })
+    : (relRes.newTierLabel || relRes.tierLabel || '初识');
+  if (relRes.newTier > relRes.oldTier) {
+    return { label, before: beforeLabel, after: afterLabel, tone: 'jade' };
+  }
+  if (Number.isFinite(relRes.bondBefore) && Number.isFinite(relRes.bondAfter) && relRes.bondAfter !== relRes.bondBefore) {
+    return {
+      label,
+      before: `${beforeLabel} ${relRes.bondBefore}`,
+      after: `${afterLabel} ${relRes.bondAfter}`,
+      tone: 'jade'
+    };
+  }
+  return { label, before: beforeLabel, after: `${afterLabel} · 情谊渐厚`, tone: 'jade' };
+}
+
 function touchTangyinAcquaintance(gameState, charId) {
   const ch = gameState?.roster?.characters?.[charId];
   if (!ch) return null;
   const rel = ensureCharacterRelationState(ch);
   if (!rel.met) {
     ch.met = true;
-    ch.bondPoints = Math.max(22, Number(ch.bondPoints) || 22);
-    advanceCharacterRelation(gameState, charId, 0, { reason: '汤阴乡里初识', allowGoldenUnlock: false });
+    // SPEC-155: 恩师周同与少年岳飞素有师徒之谊，入内堂拜见即立于师门「相熟」(40点)，不再冷标「初识」
+    const minInitBond = charId === 'zhou_tong' ? 40 : 22;
+    ch.bondPoints = Math.max(minInitBond, Number(ch.bondPoints) || minInitBond);
+    advanceCharacterRelation(gameState, charId, 0, {
+      reason: charId === 'zhou_tong' ? '师门授业之谊' : '汤阴乡里初识',
+      allowGoldenUnlock: false
+    });
   }
   return ensureCharacterRelationState(ch);
 }
@@ -1696,7 +1883,7 @@ export const TANGYIN_DAILY_CHRONICLES = Object.freeze({
   3: {
     seal: '流民',
     headline: '十一月初三 · 真定乡亲南逃',
-    body: '晨雾未散，河北真定一带南逃的百姓陆续经过汤阴北道；杏林药铺孙郎中急寻柴胡寒草济贫，老酒肆中尽是河朔传闻。'
+    body: '寒暑已历三日，河北真定一带南逃的百姓陆续经过汤阴北道；杏林药铺孙郎中急寻柴胡寒草济贫，相州州衙亦传出募兵风声。'
   },
   4: {
     seal: '驿警',
@@ -1705,57 +1892,176 @@ export const TANGYIN_DAILY_CHRONICLES = Object.freeze({
   },
   5: {
     seal: '将榜',
-    headline: '十一月初五 · 募兵风声渐近',
-    body: '寒暑已历五日，相州州衙传出将贴《大宋募敢战士榜》的风声——备齐师友、绝技、资装与八艺根基，便可赴北道戍楼揭榜！'
+    headline: '十一月初五 · 募兵鼓角逼河朔',
+    body: '北道风雪渐急，相州州衙募兵文书已传遍永和乡——备齐师门绝技、乡里实事、同袍情谊与行装盘缠，便可赴北道戍楼揭榜！'
   }
 });
 
-export function getTangyinMorningChronicle(day, prologueState, gameState) {
-  const d = Math.max(1, Number(day) || Number(gameState?.world?.day) || 1);
-  if (TANGYIN_DAILY_CHRONICLES[d]) {
-    return { day: d, ...TANGYIN_DAILY_CHRONICLES[d] };
+function formatNextPhaseCue(phase) {
+  if (phase === 'dawn') return '转入午时';
+  if (phase === 'day') return '转入暮色';
+  if (phase === 'dusk') return '转入子夜';
+  return '转入次晨';
+}
+
+function buildVernacularReadinessHint(readiness) {
+  const ck = readiness?.checks || {};
+  if (!ck.trumpReady) return '可先赴周同草堂练桩求师，把师门枪绝学成傍身';
+  if (!ck.deedsReady) return '不妨多替乡里办妥实事，攒下口碑再图远行';
+  if (!ck.socialReady) return '多往草堂、酒肆与戍楼走动，与恩师同袍处熟照应';
+  if (!ck.purseReady) return '还须攒足远行盘缠，并备好趁手兵刃或金疮伤药';
+  return '寒暑历练将满，不妨打点行囊静候募兵皇榜';
+}
+
+function buildLiangXingCounselLine(readiness) {
+  const ck = readiness?.checks || {};
+  if (!ck.trumpReady) {
+    return '「在下太行梁兴，常借永和私塾书斋与北道戍楼探看河朔军情。听闻你师从周老先生，上阵杀敌须有压箱绝艺傍身，快先往草堂把师门枪法学透罢。」';
   }
-  const rd = gameState ? evaluateTangyinDepartureReadiness(prologueState, gameState) : { ready: false, missingReasons: [] };
+  if (!ck.deedsReady) {
+    return '「在下太行梁兴。乱世带兵先得民心，镇上米行恶差、鲁匠缺炭、孙郎中采药都是乡亲急难——你且先替乡里办妥两桩实事，声望立住了再谈揭榜。」';
+  }
+  if (!ck.socialReady) {
+    return '「在下太行梁兴。单丝不成线，出乡投军最忌孤身寡援——多往草堂、老酒肆与戍楼走动，同恩师与众家兄弟处熟了，日后沙场方有照应。」';
+  }
+  if (!ck.purseReady) {
+    return '「在下太行梁兴。千里赴汴京盘缠药石万不可缺，先去坊铺攒足路费、配口趁手兵刃或金疮伤药，莫叫自己空手上路。」';
+  }
+  return '「在下太行梁兴。募兵文书已在相州递送途中，不日便要张贴戍楼——你且趁这几日把身手与乡里俗务再打点妥当。」';
+}
+
+/**
+ * SPEC-157: 状态驱动动态河朔晨闻（严禁重复播报已完成委办）
+ */
+export function buildMorningNewsForDay(prologueState, gameState, explicitDay = null) {
+  const d = Math.max(1, Number(explicitDay) || getTangyinElapsedDays(prologueState, gameState));
+  const f = prologueState?.flags || {};
+  const coalDone = Boolean(f.smithyCommissionDone || f.coalEscortDone);
+  const herbDone = Boolean(f.clinicCommissionDone || f.herbGatherDone);
+  const marketDone = Boolean(f.marketResolved || f.marketBailiffDone);
+  const rd = gameState ? evaluateTangyinDepartureReadiness(prologueState, gameState) : null;
   const zhDays = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
     '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
     '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
   const dStr = zhDays[Math.min(30, d)] || `${d}日`;
-  if (rd.ready) {
+
+  if (d === 2) {
+    if (!coalDone) {
+      return {
+        day: 2,
+        seal: '炭荒',
+        headline: '十一月初二 · 太行雪封炭道',
+        body: '昨夜大雪封住太行炭窑，打铁兵器作鲁老铁匠急缺硬焦炭；村口亦有河北行商言道北边军情渐紧。'
+      };
+    }
+    if (f.coalEscortChoice === 'share_refugees') {
+      return {
+        day: 2,
+        seal: '口碑',
+        headline: '十一月初二 · 雪道分炭传街巷',
+        body: !herbDone
+          ? '鲁氏炉坊一早红炉冲天，街坊都在称赞你太行雪道分炭暖流民的义举；北道南逃百姓渐多，杏林药铺孙郎中正愁缺些柴胡寒草煎药。'
+          : '鲁氏炉坊炉火正旺、孙氏药堂寒草也已入库，满街都在夸岳家少年古道热肠；昨夜北道行商急传，金骑前锋已逼近真定外围。'
+      };
+    }
+    return {
+      day: 2,
+      seal: '炉旺',
+      headline: '十一月初二 · 鲁坊炉旺北风紧',
+      body: !herbDone
+        ? '鲁老铁匠得了满车太行硬焦炭，五更便叮当开炉锻兵；北道南逃乡亲渐多，杏林药铺孙郎中正愁寻些柴胡寒草济贫。'
+        : '鲁氏炉坊炉旺炭足、孙氏药堂寒草满架，乡邻皆赞你办事沉稳；北道过客低声相告，河朔军情已比昨日更紧。'
+    };
+  }
+
+  if (d === 3) {
+    if (rd?.ready) {
+      return {
+        day: 3,
+        seal: '皇榜',
+        headline: '十一月初三 · 戍楼募兵榜已贴',
+        body: '寒暑已历三日，师门绝技、乡里实事、同袍情谊与远行资装悉数齐备——北道戍楼刚贴出《大宋募敢战士榜》，正待你前去揭榜立志！'
+      };
+    }
+    if (!herbDone) {
+      return {
+        day: 3,
+        seal: '流民',
+        headline: '十一月初三 · 真定乡亲南逃',
+        body: '寒暑已历三日，河北真定一带南逃的百姓陆续经过汤阴北道；杏林药铺孙郎中急寻柴胡寒草济贫，相州州衙亦传出将贴募兵皇榜的风声。'
+      };
+    }
+    if (f.herbGatherChoice === 'scout_tracks') {
+      return {
+        day: 3,
+        seal: '警报',
+        headline: '十一月初三 · 北坡蹄印惊戍楼',
+        body: `寒暑已历三日，你在雪坡暗记的金探游骑去向已传至北道戍楼，孙郎中也借寒草熬药稳住了流民病势；相州募兵风声渐近，${buildVernacularReadinessHint(rd)}。`
+      };
+    }
+    return {
+      day: 3,
+      seal: '义声',
+      headline: '十一月初三 · 汤阴义声闻四乡',
+      body: `寒暑已历三日，孙氏药堂煎出的柴胡汤药救下不少真定逃难父老，满镇都在传扬你的仁义；相州募兵风声日近，${buildVernacularReadinessHint(rd)}。`
+    };
+  }
+
+  if (d === 4) {
+    if (rd?.ready) {
+      return {
+        day: 4,
+        seal: '皇榜',
+        headline: '十一月初四 · 急脚递至募榜高悬',
+        body: '相州急脚递快马冲雪过境，传闻宗泽老帅正急赴东京留守司；你从军诸事已然周全，北道戍楼募兵榜下正候你揭榜赴难！'
+      };
+    }
+    const localEcho = marketDone
+      ? '街坊犹在感念你米行平恶差的担当，'
+      : '汤阴米行近日常有恶差借军需克扣乡邻，';
+    return {
+      day: 4,
+      seal: '驿警',
+      headline: '十一月初四 · 急脚递驰过相州',
+      body: `寅时已有相州急脚递快马冲雪过境，传闻宗泽老帅正急赴东京留守司；${localEcho}${buildVernacularReadinessHint(rd)}。`
+    };
+  }
+
+  if (rd?.ready) {
     return {
       day: d,
       seal: '皇榜',
       headline: `十一月${dStr} · 戍楼募兵榜已贴`,
-      body: '五大从军根基悉数齐备，北道戍楼下已聚满观榜乡亲，正待你前去揭榜立志。'
+      body: '立志诸般根基悉数齐备，北道戍楼下已聚满观榜乡亲，正待你前去揭榜立志。'
     };
   }
   return {
     day: d,
-    seal: '霜警',
-    headline: `十一月${dStr} · 河朔北风愈紧`,
-    body: `边报日急，出乡前仍须补齐：${rd.missingReasons[0] || '各处修行历练'}。`
+    seal: d === 5 ? '将榜' : '霜警',
+    headline: d === 5 ? '十一月初五 · 募兵鼓角逼河朔' : `十一月${dStr} · 河朔北风愈紧`,
+    body: `北道风雪日急，州衙募兵令已遍传永和乡，出乡前${buildVernacularReadinessHint(rd)}。`
   };
+}
+
+export function getTangyinMorningChronicle(day, prologueState, gameState) {
+  return buildMorningNewsForDay(prologueState, gameState, day);
 }
 
 export function evaluateTangyinDepartureReadiness(prologueState, gameState) {
   const f = prologueState?.flags || {};
   const chars = gameState?.roster?.characters || {};
-  const player = chars[gameState?.playerId || 'yue_fei'];
   const wangRel = ensureCharacterRelationState(chars.wang_gui);
   const niuRel = ensureCharacterRelationState(chars.niu_gao);
   const liangRel = ensureCharacterRelationState(chars.liang_xing);
   const zhouRel = ensureCharacterRelationState(chars.zhou_tong);
   const pouch = ensurePouchState(gameState);
 
-  const daysElapsed = Math.max(
-    Number(prologueState?.sandboxDaysElapsed) || 0,
-    Number(gameState?.world?.totalDaysElapsed) || 0,
-    Math.max(0, (Number(gameState?.world?.day) || 1) - 1)
-  );
-  const daysReady = daysElapsed >= 5;
+  const daysElapsed = getTangyinElapsedDays(prologueState, gameState);
+  const daysReady = daysElapsed >= 3;
 
   const comradeFamiliarCount = [wangRel, niuRel, liangRel].filter((r) => (r?.relationTier || 0) >= 2).length;
   const socialReady = Boolean(
-    wangRel.met && niuRel.met && zhouRel.met &&
+    zhouRel.met &&
     zhouRel.relationTier >= 2 &&
     comradeFamiliarCount >= 2
   );
@@ -1764,6 +2070,13 @@ export function evaluateTangyinDepartureReadiness(prologueState, gameState) {
     ? bag.has('liquan_dragon_break')
     : (Array.isArray(bag) && bag.includes('liquan_dragon_break'));
   const trumpReady = Boolean(f.zhouTongCleared && hasLiquanTrump);
+
+  const marketDone = Boolean(f.marketResolved || f.marketBailiffDone);
+  const coalDone = Boolean(f.smithyCommissionDone || f.coalEscortDone);
+  const herbDone = Boolean(f.clinicCommissionDone || f.herbGatherDone);
+  const deedsDoneCount = [marketDone, coalDone, herbDone].filter(Boolean).length;
+  const deedsReady = deedsDoneCount >= 2;
+  const commissionReady = Boolean(coalDone || herbDone);
 
   const purse = Number(gameState?.ledger?.personalPurse) || 0;
   const hasGearOrMed = Boolean(
@@ -1775,79 +2088,242 @@ export function evaluateTangyinDepartureReadiness(prologueState, gameState) {
       return cat === 'weapon_armor' || cat === 'medicine_ration' || cat === 'consumable';
     })
   );
-  const commissionReady = Boolean(f.smithyCommissionDone || f.clinicCommissionDone);
-  const purseAndMarketReady = Boolean(f.marketResolved && commissionReady && purse >= 0.8 && hasGearOrMed);
-
-  const martial = Number(player?.skills?.martial) || 0;
-  const strategy = Number(player?.skills?.strategy) || 0;
-  const rhetoric = Number(player?.skills?.rhetoric) || 0;
-  const craftMed = Number(player?.skills?.craftMed) || 0;
-  const commerce = Number(player?.skills?.commerce) || 0;
-  const artsReady = Boolean(
-    martial >= 78 &&
-    strategy >= 64 &&
-    rhetoric >= 58 &&
-    (craftMed >= 48 || commerce >= 52)
-  );
+  const purseReady = Boolean(purse >= 0.45 && hasGearOrMed);
+  const purseAndMarketReady = Boolean(purseReady && deedsReady);
 
   const missingReasons = [];
-  if (!daysReady) missingReasons.push(`寒暑历练尚浅（须在汤阴扎实修行满 5 日，现已历 ${daysElapsed} 日）`);
-  if (!socialReady) missingReasons.push('师友人脉未熟（须结识王贵、牛皋、周同，且恩师与至少两位同袍达「熟稔」）');
-  if (!trumpReady) missingReasons.push('师门绝技未成（须经师兄引见通过周同试枪点拨，习得《沥泉龙吟斩旗》）');
-  if (!purseAndMarketReady) missingReasons.push(`家底行装未齐（须平定恶差、办妥铁匠/药铺委办、备妥兵刃或伤药且攒足八百文，现有 ${formatSongCurrency(purse)}）`);
-  if (!artsReady) missingReasons.push(`八艺根基尚浅（需武艺78/兵略64/辩才58且医工48或商算52，当前 ${martial}/${strategy}/${rhetoric}）`);
+  if (!daysReady) missingReasons.push('在汤阴寒暑历练满三日');
+  if (!trumpReady) missingReasons.push('拜入周同寒梅内堂习得师门绝技《沥泉龙吟斩旗》');
+  if (!deedsReady) missingReasons.push('办妥至少两桩汤阴乡里实事（米行平恶差、太行押焦炭、雪坡采寒草三选二）');
+  if (!socialReady) missingReasons.push('与恩师周同及至少两位乡里同袍结下深厚交情');
+  if (!purseReady) missingReasons.push('备齐四百五十文远行盘缠与一件随身兵刃或金疮伤药');
 
+  const zhouStatusText = zhouRel.met ? formatTangyinRelationLabel('zhou_tong', zhouRel) : '待入内堂拜见';
   const sealItems = [
     {
       id: 'days',
       sealChar: '历',
-      shortTitle: '寒暑五日',
+      shortTitle: '寒暑三日',
       ok: daysReady,
-      progressText: `${Math.min(5, daysElapsed)}/5日`,
-      detail: `寒暑历练：已在汤阴修行 ${daysElapsed}/5 日`
-    },
-    {
-      id: 'social',
-      sealChar: '谊',
-      shortTitle: '师友熟稔',
-      ok: socialReady,
-      progressText: socialReady ? '已熟' : `${comradeFamiliarCount}/2同袍`,
-      detail: `师友人脉：恩师周同(${zhouRel.tierLabel}) · 同袍熟稔 ${comradeFamiliarCount}/2（王贵/牛皋/梁兴）`
+      progressText: `${Math.min(3, daysElapsed)}/3日`,
+      detail: `寒暑历练：已在汤阴历练 ${daysElapsed}/3 日`
     },
     {
       id: 'trump',
       sealChar: '绝',
-      shortTitle: '师门绝技',
+      shortTitle: '拜师习绝',
       ok: trumpReady,
       progressText: trumpReady ? '已传' : '待传',
-      detail: trumpReady ? '已获周同亲传《沥泉龙吟斩旗》' : '待王贵引见周同，于寒梅内堂领悟《沥泉龙吟斩旗》'
+      detail: trumpReady ? '已获周同亲传《沥泉龙吟斩旗》' : '往草堂外院切磋请师兄引见，入寒梅内堂领悟《沥泉龙吟斩旗》'
+    },
+    {
+      id: 'deeds',
+      sealChar: '事',
+      shortTitle: '乡里实事',
+      ok: deedsReady,
+      progressText: `${Math.min(2, deedsDoneCount)}/2桩`,
+      detail: `乡里实事（三选二）：米行平恶差${marketDone ? '已成' : '待办'} · 太行押焦炭${coalDone ? '已成' : '待办'} · 雪坡采寒草${herbDone ? '已成' : '待办'}`
+    },
+    {
+      id: 'social',
+      sealChar: '谊',
+      shortTitle: '同袍定交',
+      ok: socialReady,
+      progressText: socialReady ? '已熟' : `${comradeFamiliarCount}/2同袍`,
+      detail: `师友深交：恩师周同(${zhouStatusText}) · 同袍相熟 ${comradeFamiliarCount}/2（王贵/牛皋/梁兴）`
     },
     {
       id: 'purse',
       sealChar: '资',
-      shortTitle: '盘缠行装',
-      ok: purseAndMarketReady,
-      progressText: purseAndMarketReady ? '已齐' : formatSongCurrency(purse),
-      detail: `资装委办：盘缠 ${formatSongCurrency(purse)}/800文 · ${f.marketResolved ? '恶差已平' : '待平恶差'} · ${commissionReady ? '委办已成' : '待办铁匠/药铺委办'} · ${hasGearOrMed ? '行装已备' : '待备兵刃或伤药'}`
-    },
-    {
-      id: 'arts',
-      sealChar: '艺',
-      shortTitle: '八艺根基',
-      ok: artsReady,
-      progressText: artsReady ? '已成' : `武${martial}/78`,
-      detail: `八艺根基：武艺 ${martial}/78 · 兵略 ${strategy}/64 · 辩才 ${rhetoric}/58 · 医工 ${craftMed}/48 或 商算 ${commerce}/52`
+      shortTitle: '行装盘缠',
+      ok: purseReady,
+      progressText: purseReady ? '已齐' : formatSongCurrency(purse),
+      detail: `远行资装：盘缠 ${formatSongCurrency(purse)}/450文 · ${hasGearOrMed ? '兵刃或伤药已备' : '待备兵刃或金疮伤药'}`
     }
   ];
 
   return {
-    ready: Boolean(daysReady && socialReady && trumpReady && purseAndMarketReady && artsReady),
+    ready: Boolean(daysReady && trumpReady && deedsReady && socialReady && purseReady),
     daysElapsed,
     litCount: sealItems.filter((s) => s.ok).length,
     sealItems,
-    checks: { daysReady, socialReady, trumpReady, purseAndMarketReady, commissionReady, hasGearOrMed, artsReady },
+    checks: {
+      daysReady,
+      trumpReady,
+      deedsReady,
+      deedsDoneCount,
+      socialReady,
+      purseReady,
+      purseAndMarketReady,
+      commissionReady,
+      hasGearOrMed,
+      targetDays: 3,
+      targetPurseWen: 450
+    },
     missingReasons
   };
+}
+
+/**
+ * SPEC-157: 押运焦炭 / 雪坡采寒草微型互动切片抉择结算（双分支差异化回响）
+ */
+export function resolveTangyinCommissionChoice(prologueState, gameState, commissionId, choiceId = null) {
+  const f = prologueState.flags || (prologueState.flags = {});
+  const chars = gameState?.roster?.characters || {};
+  const player = chars[gameState?.playerId || 'yue_fei'];
+  const curStamina = Number(gameState?.stamina) || 0;
+
+  if (commissionId === 'smithy_charcoal_commission' || commissionId === 'coal_escort') {
+    if (f.smithyCommissionDone || f.coalEscortDone) {
+      return { ok: false, reason: '太行押运硬焦炭委办已经办妥。' };
+    }
+    if (curStamina < 18) {
+      return { ok: false, reason: '气力已乏，请先回岳家茅舍饮热姜汤安歇，或往杏林药铺煎药调理。' };
+    }
+    gameState.stamina = Math.max(0, curStamina - 18);
+    const branch = choiceId === 'share_refugees' ? 'share_refugees' : 'rush_forge';
+    const bPurse = Number(gameState.ledger.personalPurse) || 0;
+    const bMart = player.skills.martial || 68;
+    const bStrat = player.skills.strategy || 56;
+    const bGov = player.skills.governance || 46;
+    const bRenown = prologueState.villageRenown || 0;
+
+    f.smithyCommissionDone = true;
+    f.coalEscortDone = true;
+    f.coalEscortChoice = branch;
+    advanceTangyinClock(prologueState, gameState, 1);
+
+    if (branch === 'share_refugees') {
+      gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.14);
+      player.skills.governance = Math.min(120, bGov + 3);
+      player.skills.martial = Math.min(120, bMart + 1);
+      prologueState.villageRenown = bRenown + 20;
+      const transitions = [
+        { label: '鲁匠酬资', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
+        { label: '恤民政事', before: `${bGov}`, after: `${player.skills.governance}`, tone: 'jade' },
+        { label: '汤阴乡望', before: `${bRenown}`, after: `${prologueState.villageRenown}`, tone: 'gold' }
+      ];
+      setCenterHarvestScroll(prologueState, '太行雪道分炭济民 · 乡里委办告成', transitions, '破庙流民围火得暖，鲁老铁匠听明原委深赞你的义气。');
+      const outcomes = [
+        { label: '铜钱 +140文', tone: 'gold' },
+        { label: '政事 +3 · 乡望 +20', tone: 'jade' }
+      ];
+      prologueState.lastOutcomes = outcomes;
+      prologueState.activeOutcomes = outcomes;
+      return { ok: true, commissionId: 'smithy_charcoal_commission', choiceId: branch, transitions, outcomes };
+    }
+
+    gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.19);
+    player.skills.martial = Math.min(120, bMart + 3);
+    player.skills.strategy = Math.min(120, bStrat + 2);
+    prologueState.villageRenown = bRenown + 12;
+    const transitions = [
+      { label: '鲁匠重谢', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
+      { label: '押运武艺', before: `${bMart}`, after: `${player.skills.martial}`, tone: 'cinnabar' },
+      { label: '行军兵略', before: `${bStrat}`, after: `${player.skills.strategy}`, tone: 'jade' }
+    ];
+    setCenterHarvestScroll(prologueState, '太行疾行交炭保炉 · 乡里委办告成', transitions, '满车硬焦炭如期入炉，鲁氏炉坊红火重燃。');
+    const outcomes = [
+      { label: '铜钱 +190文', tone: 'gold' },
+      { label: '武艺 +3 · 兵略 +2', tone: 'cinnabar' }
+    ];
+    prologueState.lastOutcomes = outcomes;
+    prologueState.activeOutcomes = outcomes;
+    return { ok: true, commissionId: 'smithy_charcoal_commission', choiceId: branch, transitions, outcomes };
+  }
+
+  if (commissionId === 'clinic_herb_commission' || commissionId === 'herb_gather') {
+    if (f.clinicCommissionDone || f.herbGatherDone) {
+      return { ok: false, reason: '雪坡采掘柴胡寒草委办已经办妥。' };
+    }
+    if (curStamina < 16) {
+      return { ok: false, reason: '气力已乏，请先回岳家茅舍饮热姜汤安歇，或往杏林药铺煎药调理。' };
+    }
+    gameState.stamina = Math.max(0, curStamina - 16);
+    const branch = choiceId === 'scout_tracks' ? 'scout_tracks' : 'gather_extra_herbs';
+    const bPurse = Number(gameState.ledger.personalPurse) || 0;
+    const bMed = player.skills.craftMed || 42;
+    const bGov = player.skills.governance || 46;
+    const bEsp = player.skills.espionage || 46;
+    const bStrat = player.skills.strategy || 56;
+    const bRenown = prologueState.villageRenown || 0;
+
+    f.clinicCommissionDone = true;
+    f.herbGatherDone = true;
+    f.herbGatherChoice = branch;
+    advanceTangyinClock(prologueState, gameState, 1);
+
+    if (branch === 'scout_tracks') {
+      touchTangyinAcquaintance(gameState, 'liang_xing');
+      gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.15);
+      player.skills.espionage = Math.min(120, bEsp + 3);
+      player.skills.strategy = Math.min(120, bStrat + 2);
+      player.skills.craftMed = Math.min(120, bMed + 2);
+      prologueState.villageRenown = bRenown + 14;
+      const liangRelRes = advanceCharacterRelation(gameState, 'liang_xing', 10, {
+        reason: '雪坡报送金探游骑蹄印',
+        allowGoldenUnlock: false
+      });
+      const transitions = [
+        { label: '药堂酬谢', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
+        { label: '斥候谍略', before: `${bEsp}`, after: `${player.skills.espionage}`, tone: 'cinnabar' },
+        buildRelationTransition('梁兴交谊', liangRelRes, 'liang_xing')
+      ];
+      setCenterHarvestScroll(prologueState, '雪坡采草识破金探 · 乡里委办告成', transitions, '柴胡寒草如约交与孙郎中，金探蹄印亦已密报北道戍楼梁兴。');
+      const outcomes = [
+        { label: '铜钱 +150文', tone: 'gold' },
+        { label: '谍略 +3 · 梁兴交谊增进', tone: 'cinnabar' }
+      ];
+      prologueState.lastOutcomes = outcomes;
+      prologueState.activeOutcomes = outcomes;
+      return { ok: true, commissionId: 'clinic_herb_commission', choiceId: branch, transitions, outcomes };
+    }
+
+    gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.17);
+    player.skills.craftMed = Math.min(120, bMed + 4);
+    player.skills.governance = Math.min(120, bGov + 3);
+    prologueState.villageRenown = bRenown + 20;
+    const transitions = [
+      { label: '药堂厚谢', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
+      { label: '岐黄医工', before: `${bMed}`, after: `${player.skills.craftMed}`, tone: 'jade' },
+      { label: '恤民政事', before: `${bGov}`, after: `${player.skills.governance}`, tone: 'gold' }
+    ];
+    setCenterHarvestScroll(prologueState, '雪坡满篓寒草济贫 · 乡里委办告成', transitions, '两大篓肥厚柴胡入锅煎药，救下数十口南逃风寒百姓。');
+    const outcomes = [
+      { label: '铜钱 +170文', tone: 'gold' },
+      { label: '医工 +4 · 政事 +3 · 乡望 +20', tone: 'jade' }
+    ];
+    prologueState.lastOutcomes = outcomes;
+    prologueState.activeOutcomes = outcomes;
+    return { ok: true, commissionId: 'clinic_herb_commission', choiceId: branch, transitions, outcomes };
+  }
+
+  return { ok: false, reason: `未知乡里委办: ${commissionId}` };
+}
+
+/**
+ * SPEC-157: 缝合米行平恶差后归家盐姜回应（母亲姚氏专属温情回响）
+ */
+export function completeMotherSaltReply(prologueState, gameState, choiceId = 'reassure_mother') {
+  const f = prologueState.flags || (prologueState.flags = {});
+  f.motherRepliedSalt = true;
+  f.deliveredSalt = true;
+  const player = gameState?.roster?.characters?.[gameState?.playerId || 'yue_fei'];
+  const outcomes = [];
+  if (choiceId === 'vow_protect') {
+    if (player?.skills) player.skills.governance = Math.min(120, (player.skills.governance || 46) + 2);
+    outcomes.push({ label: '护乡担当 · 政事 +2', tone: 'gold' });
+  } else {
+    if (player?.skills) player.skills.arts = Math.min(120, (player.skills.arts || 52) + 2);
+    outcomes.push({ label: '盐姜入灶 · 慈母宽慰', tone: 'jade' });
+  }
+  if (gameState) {
+    gameState.stamina = Math.min(100, (Number(gameState.stamina) || 0) + 15);
+    outcomes.push({ label: '热姜汤暖身 · 气力 +15', tone: 'jade' });
+  }
+  prologueState.lastOutcomes = outcomes;
+  prologueState.activeOutcomes = outcomes;
+  return { ok: true, choiceId, outcomes };
 }
 
 export function buyTangyinMarketGoods(prologueState, gameState, itemId) {
@@ -1865,8 +2341,8 @@ export function buyTangyinMarketGoods(prologueState, gameState, itemId) {
     { label: '购入随身行囊', before: '空置', after: def.name, artSrc: def.artSrc, tone: 'gold' },
     { label: '随身盘缠', before: formatSongCurrency(beforePurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'amber' }
   ];
-  if (def.category === 'weapon_armor' && added?.entry?.uid && !gameState.pouch?.equipped?.weapon) {
-    const eq = equipTreasure(gameState, added.entry.uid);
+  if (def.category === 'weapon_armor' && def.slot && !gameState.pouch?.equipped?.[def.slot]) {
+    const eq = equipTreasure(gameState, def.id);
     if (eq.ok && eq.transitions?.[0]) transitions.push(eq.transitions[0]);
   }
   setCenterHarvestScroll(prologueState, `置办乡市器物 · ${def.name}`, transitions);
@@ -1879,6 +2355,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
   const chars = gameState?.roster?.characters || {};
   const player = chars[gameState?.playerId || 'yue_fei'];
   const phase = gameState?.world?.phase || 'dawn';
+  const phaseStepCue = formatNextPhaseCue(phase);
   const readiness = evaluateTangyinDepartureReadiness(prologueState, gameState);
 
   if (locationId === 'zhoutong_yard') {
@@ -1898,33 +2375,37 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
           attrs: 'data-sandbox-act="summon_zhoutong_master"'
         });
       }
+      const wangDrinkMeta = getTangyinActionMeta('share_drink_with_char', { gameState, targetId: 'wang_gui' });
       actions.push(
         {
           id: 'yard_disciple_drill',
           priority: canSummon ? 'secondary' : 'primary',
           seal: canSummon ? '' : '武',
+          costWen: 0,
           intentTitle: '与王贵、汤怀对练外院桩步',
-          subNote: '耗气力 16 · 推进一时辰 · 武艺 +3 · 增进师兄亲密度',
+          subNote: `耗气力 16 · ${phaseStepCue} · 武艺 +3 · 增进师兄情谊`,
           attrs: 'data-sandbox-act="yard_disciple_drill"'
         },
         {
           id: 'drink_wang_gui',
+          costWen: wangDrinkMeta.costWen,
           intentTitle: '与王贵、小师弟汤怀温酒叙话',
-          subNote: `推进一时辰 · 当前：${wangRel?.tierLabel || '初识'}（优先奉陈酿或出80文）`,
+          subNote: `${wangDrinkMeta.costLabel} · ${phaseStepCue} · 师兄情谊：${wangRel?.tierLabel || '初识'}`,
           attrs: 'data-sandbox-act="share_drink_with_char" data-target="wang_gui"'
         },
         {
           id: 'gift_wang_gui',
+          costWen: 0,
           intentTitle: '自随身锦囊挑雅礼赠王贵',
-          subNote: '投其所好可速升五阶同门情谊',
+          subNote: '投其所好可厚结同门情谊',
           attrs: 'data-sandbox-act="open-tangyin-gift" data-cid="wang_gui"'
         }
       );
       const outerGreeting = canSummon
         ? '「鹏举，小师弟汤怀刚扫净内院梅雪！你如今下盘扎得极稳，俺这就进去请师父老人家出堂考校你！」'
         : phase === 'dusk'
-          ? `「暮色将沉，再喂几趟桩便要收杆了！师父规矩严，你把武艺练到七十四（当前 ${martial}）且与师兄弟喝熟了，俺便替你入堂通禀！」`
-          : `「鹏举来啦！小师弟汤怀正在雪地练桩，师父在里屋静养——老人家规矩严，你先多来几天跟俺喂桩把武艺练到七十四（当前 ${martial}），师兄弟喝盅热酒熟络了，俺便替你入堂通禀！」`;
+          ? '「暮色将沉，再喂几趟桩便要收杆了！师父规矩严，你且先把下盘桩功扎稳、同俺和汤怀喝熟络了，俺便替你入堂通禀！」'
+          : '「鹏举来啦！小师弟汤怀正在雪地练桩，师父在里屋静养——老人家规矩严，你先多来外院跟俺喂几天桩把下盘扎牢、师兄弟喝盅热酒熟络了，俺便替你入堂通禀！」';
       return {
         locationId,
         accessLevel: 'yard_outer_disciples',
@@ -1941,12 +2422,15 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
     }
 
     const zhouRel = touchTangyinAcquaintance(gameState, 'zhou_tong');
+    const zhouLabel = formatTangyinRelationLabel('zhou_tong', zhouRel);
+    const zhouTeaMeta = getTangyinActionMeta('share_drink_with_char', { gameState, targetId: 'zhou_tong' });
     const actions = [];
     if (!f.zhouTongCleared) {
       actions.push({
         id: 'start_zhoutong_trial',
         priority: 'primary',
         seal: '绝',
+        costWen: 0,
         intentTitle: '禀请恩师考校枪法',
         subNote: '雪院拆招领悟破防真谛，获传压箱绝技《沥泉龙吟斩旗》',
         attrs: 'data-sandbox-act="start-zhoutong-trial"'
@@ -1956,6 +2440,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         id: 'entrust_spear',
         priority: 'primary',
         seal: '枪',
+        costWen: 0,
         intentTitle: '拜受恩师白蜡木枪重托',
         subNote: '领受周老先生毕生珍藏白蜡木枪入囊',
         attrs: 'data-sandbox-act="entrust-white-wax-spear"'
@@ -1964,14 +2449,16 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
     actions.push(
       {
         id: 'tea_zhou_tong',
-        priority: f.zhouTongCleared && zhouRel.relationTier < 2 ? 'primary' : 'secondary',
-        seal: f.zhouTongCleared && zhouRel.relationTier < 2 ? '茶' : '',
+        priority: f.zhouTongCleared && zhouRel.relationTier < 3 ? 'primary' : 'secondary',
+        seal: f.zhouTongCleared && zhouRel.relationTier < 3 ? '茶' : '',
+        costWen: zhouTeaMeta.costWen,
         intentTitle: '奉清茶向恩师请益兵法枪理',
-        subNote: `推进一时辰 · 师徒情谊：${zhouRel?.tierLabel || '初识'}（优先奉龙团茶）`,
+        subNote: `${zhouTeaMeta.costLabel} · ${phaseStepCue} · 师徒情谊：${zhouLabel}`,
         attrs: 'data-sandbox-act="share_drink_with_char" data-target="zhou_tong"'
       },
       {
         id: 'gift_zhou_tong',
+        costWen: 0,
         intentTitle: '自随身锦囊奉雅物孝敬周同',
         subNote: '恩师雅好香茗兵书，情深则倾囊相授',
         attrs: 'data-sandbox-act="open-tangyin-gift" data-cid="zhou_tong"'
@@ -1982,7 +2469,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
       accessLevel: 'yard_inner_master',
       seal: '师',
       title: '周同草堂 · 寒梅内堂',
-      badgeText: `铁臂宗师周同 · ${zhouRel?.tierLabel || '初识'}`,
+      badgeText: `铁臂宗师周同 · ${zhouLabel}`,
       backdropSrc: './assets/prologue/bg_zhoutong_yard_snow.jpg',
       atmosphereMode: 'snow_frost',
       gradeClass: yardGrade,
@@ -2001,7 +2488,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         priority: f.smithyCommissionDone ? 'primary' : 'secondary',
         seal: '锻',
         intentTitle: '帮鲁老铁匠拉风箱锻铁',
-        subNote: '耗气力 16 · 推进一时辰 · +90文 · 武艺 +2 · 医工匠艺 +2',
+        subNote: `耗气力 16 · ${phaseStepCue} · +90文 · 武艺 +2 · 医工匠艺 +2`,
         attrs: 'data-sandbox-act="smithy_forge_work"'
       }
     ];
@@ -2011,21 +2498,25 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         priority: 'primary',
         seal: '委',
         intentTitle: '接办委办：协赴太行麓押运硬焦炭',
-        subNote: '耗气力 18 · 推进一时辰 · 谢资 +160文 · 武艺 +2 · 兵略 +2',
-        attrs: 'data-sandbox-act="smithy_charcoal_commission"'
+        subNote: `耗气力 18 · ${phaseStepCue} · 太行雪道风雪同行，择义而行`,
+        attrs: 'data-sandbox-act="start-coal-escort"'
       });
     }
+    const forgeBladeDef = TREASURE_BY_ID.heshuo_steel_blade;
+    const forgeBladeName = forgeBladeDef?.name || '河朔百炼横刀';
+    const forgeMeta = getTangyinActionMeta('smithy_forge_blade', { gameState });
     actions.push({
       id: 'smithy_forge_blade',
       seal: '刃',
-      intentTitle: '开炉精锻《河朔精钢短刃》',
-      subNote: '耗 240 文 · 推进一时辰 · 随身佩带永久增实战武艺',
+      costWen: forgeMeta.costWen,
+      intentTitle: `开炉精锻《${forgeBladeName}》`,
+      subNote: `${forgeMeta.costLabel} · ${phaseStepCue} · 随身佩带永久增实战武艺`,
       attrs: 'data-sandbox-act="smithy_forge_blade"'
     });
     const smithyGreeting = f.smithyCommissionDone
       ? (phase === 'dusk'
-        ? '「天色快暗了，趁炉火还旺再打最后一锤！攒够二百四十文俺亲手给你锻口精钢短刃！」'
-        : '「多亏鹏举替俺把太行硬焦炭押运回来！随时来拉风箱打铁挣工钱，攒够二百四十文俺亲手给你锻口精钢短刃！」')
+        ? `「天色快暗了，趁炉火还旺再打最后一锤！攒够二百四十文俺亲手给你锻口${forgeBladeName}！」`
+        : `「多亏鹏举替俺把太行硬焦炭押运回来！随时来拉风箱打铁挣工钱，攒够二百四十文俺亲手给你锻口${forgeBladeName}！」`)
       : (phase === 'dawn'
         ? '「一早刚生炉，大雪封了太行炭窑，炉里焦炭告急！鹏举若有空替俺押一趟炭车，重谢工钱，平时打铁锤炼筋骨也随你来！」'
         : '「大雪封了太行炭窑，炉里焦炭告急！鹏举若有空替俺押一趟炭车，重谢工钱，平时打铁锤炼筋骨也随你来！」');
@@ -2051,7 +2542,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         priority: f.clinicCommissionDone ? 'primary' : 'secondary',
         seal: '药',
         intentTitle: '帮孙郎中炮制分拣草药',
-        subNote: '耗气力 14 · 推进一时辰 · +95文 · 医工 +3',
+        subNote: `耗气力 14 · ${phaseStepCue} · +95文 · 医工 +3`,
         attrs: 'data-sandbox-act="clinic_herb_work"'
       }
     ];
@@ -2061,22 +2552,26 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         priority: 'primary',
         seal: '委',
         intentTitle: '接办委办：雪坡采掘柴胡寒草济贫',
-        subNote: '耗气力 16 · 推进一时辰 · 谢资 +150文 · 医工 +3 · 政事 +2',
-        attrs: 'data-sandbox-act="clinic_herb_commission"'
+        subNote: `耗气力 16 · ${phaseStepCue} · 寒坡踏雪采药，留心北道异动`,
+        attrs: 'data-sandbox-act="start-herb-gather"'
       });
     }
+    const tonicMeta = getTangyinActionMeta('clinic_buy_tonic', { gameState });
+    const brewMeta = getTangyinActionMeta('clinic_rest_brew', { gameState });
     actions.push(
       {
         id: 'clinic_buy_tonic',
         seal: '丸',
-        intentTitle: '配购《惠民和剂金疮丸》',
-        subNote: '耗 120 文 · 存入锦囊，战前服用立复气力振军心',
+        costWen: tonicMeta.costWen,
+        intentTitle: `配购《${TREASURE_BY_ID.huimin_tonic_pill?.name || '惠民局活血金疮散'}》`,
+        subNote: `${tonicMeta.costLabel} · 存入锦囊，战前服用立复气力振军心`,
         attrs: 'data-sandbox-act="clinic_buy_tonic"'
       },
       {
         id: 'clinic_rest_brew',
+        costWen: brewMeta.costWen,
         intentTitle: '饮温补活血汤药调养筋骨',
-        subNote: '耗 50 文 · 推进一时辰 · 气力 +50 · 医工 +1',
+        subNote: `${brewMeta.costLabel} · ${phaseStepCue} · 气力 +50 · 医工 +1`,
         attrs: 'data-sandbox-act="clinic_rest_brew"'
       }
     );
@@ -2102,6 +2597,11 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
 
   if (locationId === 'tavern') {
     const niuRel = touchTangyinAcquaintance(gameState, 'niu_gao');
+    const niuDrinkMeta = getTangyinActionMeta('share_drink_with_char', { gameState, targetId: 'niu_gao' });
+    const niuFavorUnlocked = Boolean(
+      (niuRel?.relationTier || 0) >= 2 ||
+      (prologueState.unlockedComradeFavors || []).includes('niu_gao')
+    );
     const tavernGreeting = phase === 'night'
       ? '「鹏举哥哥！镇上铺子都落锁了，就咱村口老酒肆灯还亮着！快坐下温壶浊酒，听过路镖客聊聊北边金骑的动静！」'
       : phase === 'dawn'
@@ -2124,25 +2624,29 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
           id: 'village_split_firewood',
           priority: 'primary',
           seal: '力',
+          costWen: 0,
           intentTitle: '搭手劈柴担酒切磋角力',
-          subNote: '耗气力 16 · 推进一时辰 · +80文 · 武艺 +2 · 牛皋亲密提升',
+          subNote: `耗气力 16 · ${phaseStepCue} · +80文 · 武艺 +2 · 增进牛皋情谊`,
           attrs: 'data-sandbox-act="village_split_firewood"'
         },
         {
           id: 'tavern_listen_rumors',
           seal: '闻',
+          costWen: 0,
           intentTitle: '温酒细听过客河朔军情风声',
-          subNote: '耗气力 10 · 推进一时辰 · 谍略 +2 · 兵略 +1',
+          subNote: `耗气力 10 · ${phaseStepCue} · 谍略 +2 · 兵略 +1`,
           attrs: 'data-sandbox-act="tavern_listen_rumors"'
         },
         {
           id: 'drink_niu_gao',
+          costWen: niuDrinkMeta.costWen,
           intentTitle: '提酒与牛皋灯下痛饮叙旧',
-          subNote: `推进一时辰 · 当前：${niuRel?.tierLabel || '初识'}（达「熟稔」获实战援护）`,
+          subNote: `${niuDrinkMeta.costLabel} · ${phaseStepCue} · 发小情谊：${niuRel?.tierLabel || '初识'}（${niuFavorUnlocked ? '已解锁牛皋实战援护' : '升至「相熟」解锁实战援护'}）`,
           attrs: 'data-sandbox-act="share_drink_with_char" data-target="niu_gao"'
         },
         {
           id: 'gift_niu_gao',
+          costWen: 0,
           intentTitle: '自随身锦囊挑礼赠牛皋',
           subNote: '好酒兵刃最投皋弟脾胃',
           attrs: 'data-sandbox-act="open-tangyin-gift" data-cid="niu_gao"'
@@ -2158,7 +2662,7 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
         priority: f.marketResolved ? 'primary' : 'secondary',
         seal: '钱',
         intentTitle: '帮汤阴米行盘账押脚',
-        subNote: '耗气力 16 · 推进一时辰 · +110文 · 商算 +2 · 辩才 +1',
+        subNote: `耗气力 16 · ${phaseStepCue} · +110文 · 商算 +2 · 辩才 +1`,
         attrs: 'data-sandbox-act="market_clerk_work"'
       },
       {
@@ -2202,37 +2706,42 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
 
   if (locationId === 'city_gate') {
     const liangRel = touchTangyinAcquaintance(gameState, 'liang_xing');
+    const liangDrinkMeta = getTangyinActionMeta('share_drink_with_char', { gameState, targetId: 'liang_xing' });
     const actions = [];
     if (readiness.ready && !f.edictRead) {
       actions.push({
         id: 'sandbox_read_edict',
         priority: 'primary',
         seal: '榜',
+        costWen: 0,
         intentTitle: '揭阅《大宋募敢战士榜》立誓从军',
-        subNote: '五大立志根基俱备，揭榜回茅舍禀明慈母出征',
+        subNote: '立志契印已齐，揭榜回茅舍禀明慈母出征',
         attrs: 'data-sandbox-act="sandbox-read-edict"'
       });
     }
     actions.push(
       {
         id: 'academy_study_classics',
-        priority: !readiness.checks.artsReady ? 'primary' : 'secondary',
+        priority: 'secondary',
         seal: '学',
+        costWen: 0,
         intentTitle: '于永和私塾研读《左氏春秋》与兵策',
-        subNote: '耗气力 14 · 推进一时辰 · 辩才 +3 · 政事 +2',
+        subNote: `耗气力 14 · ${phaseStepCue} · 辩才 +3 · 政事 +2`,
         attrs: 'data-sandbox-act="academy_study_classics"'
       },
       {
         id: 'city_gate_patrol_work',
         seal: '戍',
+        costWen: 0,
         intentTitle: '赴北道戍楼协修拒马巡哨',
-        subNote: '耗气力 16 · 推进一时辰 · +100文 · 兵略 +2 · 谍略 +2',
+        subNote: `耗气力 16 · ${phaseStepCue} · +100文 · 兵略 +2 · 谍略 +2`,
         attrs: 'data-sandbox-act="city_gate_patrol_work"'
       },
       {
         id: 'drink_liang_xing',
+        costWen: liangDrinkMeta.costWen,
         intentTitle: '与太行义士梁兴温酒论河朔军势',
-        subNote: `推进一时辰 · 当前：${liangRel?.tierLabel || '初识'}（结下太行忠义人脉）`,
+        subNote: `${liangDrinkMeta.costLabel} · ${phaseStepCue} · 故交情谊：${liangRel?.tierLabel || '初识'}（结下太行忠义人脉）`,
         attrs: 'data-sandbox-act="share_drink_with_char" data-target="liang_xing"'
       }
     );
@@ -2247,8 +2756,8 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
       gradeClass: phase === 'dusk' ? 'grade-dusk-wall' : (phase === 'day' ? 'grade-market-noon' : 'grade-frost-morning'),
       hostActor: chars.liang_xing || { id: 'liang_xing', name: '梁兴', title: '太行忠义豪杰' },
       greetingText: readiness.ready
-        ? '「鹏举兄弟！你历经寒暑磨砺，武艺绝技、委办盘缠与师友同袍皆已齐备——东京留守司刚快马贴出《募敢战士榜》，正是男儿提枪报国之时！」'
-        : `「在下太行梁兴，常借永和私塾书斋与北道戍楼探看河朔军情。从军非朝夕之功，你尚须备齐：${readiness.missingReasons[0] || '各处修行'}。」`,
+        ? '「鹏举兄弟！你历经寒暑磨砺，师门绝技、乡里实事、同袍情谊与远行资装皆已齐备——东京留守司刚快马贴出《募敢战士榜》，正是男儿提枪报国之时！」'
+        : buildLiangXingCounselLine(readiness),
       allowedActions: actions.slice(0, 4)
     };
   }
@@ -2271,13 +2780,13 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
       priority: ((gameState?.stamina ?? 100) <= 35 || phase === 'night') ? 'primary' : 'secondary',
       seal: '歇',
       intentTitle: '饮热姜汤安歇至次日晨曦',
-      subNote: `当前气力 ${gameState?.stamina ?? 100}/100 · 回满气力并迎次日河朔晨闻`,
+      subNote: `气力 ${gameState?.stamina ?? 100}/100 · 回满气力并迎次日河朔晨闻`,
       attrs: 'data-sandbox-act="cottage_rest_recover"'
     },
     {
       id: 'cottage_night_study',
       intentTitle: '豆灯下温读《左氏春秋》',
-      subNote: '耗气力 14 · 推进一时辰 · 辩才 +2 · 政事 +2',
+      subNote: `耗气力 14 · ${phaseStepCue} · 辩才 +2 · 政事 +2`,
       attrs: 'data-sandbox-act="cottage_night_study"'
     }
   );
@@ -2286,10 +2795,16 @@ export function resolveTangyinSandboxInterior(prologueState, gameState, rawLocat
     : phase === 'night'
       ? '「外头霜雪寒重，镇上铺子入夜都打烊了。做工练枪乏了便喝碗热姜汤睡一宿，明日天明再慢慢筹谋。」'
       : phase === 'dusk'
-        ? '「残阳西斜，镇上铺子快要卸板打烊了。若无要紧事，早些回来喝碗热姜汤安歇罢。」'
+        ? (f.motherRepliedSalt
+          ? '「灶上用你提回的姜枣熬了浓姜汤，快坐下趁热喝一碗，早些歇息莫着凉。」'
+          : '「残阳西斜，镇上铺子快要卸板打烊了。若无要紧事，早些回来喝碗热姜汤安歇罢。」')
         : phase === 'day'
-          ? '「午间日头稍暖，外头北风却紧。你练枪做工莫要逞强，乏了便回家喝口热茶歇歇脚。」'
-          : '「晨霜刚落，灶上还温着糙米粥。今日打算先往周老先生草堂练桩，还是去镇上米行、炉坊帮工攒些盘缠？」';
+          ? (f.motherRepliedSalt
+            ? '「午间风紧，你提回来的粗盐老姜娘都收妥了。在镇上办事练枪莫要逞强，乏了便回家歇歇脚。」'
+            : '「午间日头稍暖，外头北风却紧。你练枪做工莫要逞强，乏了便回家喝口热茶歇歇脚。」')
+          : (f.motherRepliedSalt
+            ? '「晨霜刚落，灶上用你换回的粗盐老姜煨着热粥。今日打算先往周老先生草堂练桩，还是去镇上坊铺走走？」'
+            : '「晨霜刚落，灶上还温着糙米粥。今日打算先往周老先生草堂练桩，还是去镇上米行、炉坊帮工攒些盘缠？」');
   return {
     locationId: 'cottage',
     accessLevel: 'yue_family_cottage',
@@ -2315,7 +2830,7 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
   const requireStamina = (cost) => {
     const cur = Number(gameState.stamina) || 0;
     if (cur < cost) {
-      return { ok: false, reason: `气力不足（需 ${cost}，当前 ${cur}），请先回岳家茅舍饮姜汤安歇，或去杏林药铺煎药调理。` };
+      return { ok: false, reason: '气力已乏，请先回岳家茅舍饮热姜汤安歇，或往杏林药铺煎药调理。' };
     }
     gameState.stamina = Math.max(0, cur - cost);
     return null;
@@ -2361,43 +2876,27 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
   }
 
   if (actionId === 'smithy_charcoal_commission') {
-    if (f.smithyCommissionDone) return { ok: false, reason: '太行寻炭委办已经办妥。' };
-    const blocked = requireStamina(18);
-    if (blocked) return blocked;
-    const bPurse = Number(gameState.ledger.personalPurse) || 0;
-    const bMart = player.skills.martial || 68;
-    const bStrat = player.skills.strategy || 56;
-    gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.16);
-    player.skills.martial = Math.min(120, bMart + 2);
-    player.skills.strategy = Math.min(120, bStrat + 2);
-    f.smithyCommissionDone = true;
-    prologueState.villageRenown = (prologueState.villageRenown || 0) + 12;
-    advanceTangyinClock(prologueState, gameState, 1);
-    const transitions = [
-      { label: '鲁匠重谢', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
-      { label: '押运武艺', before: `${bMart}`, after: `${player.skills.martial}`, tone: 'cinnabar' },
-      { label: '行军兵略', before: `${bStrat}`, after: `${player.skills.strategy}`, tone: 'jade' }
-    ];
-    setCenterHarvestScroll(prologueState, '太行押运焦炭 · 乡里委办告成', transitions);
-    return { ok: true, actionId, transitions };
+    return resolveTangyinCommissionChoice(prologueState, gameState, 'smithy_charcoal_commission', payload.choiceId || 'rush_forge');
   }
 
   if (actionId === 'smithy_forge_blade') {
+    const forgeMeta = getTangyinActionMeta('smithy_forge_blade', { gameState });
     const purse = Number(gameState.ledger.personalPurse) || 0;
-    if (purse < 0.24) return { ok: false, reason: '随身铜钱不足二百四十文，请先打铁或盘账攒足工料费。' };
+    if (purse < forgeMeta.costGuan) return { ok: false, reason: `随身铜钱不足 ${forgeMeta.costWen} 文，请先打铁或盘账攒足工料费。` };
     const bPurse = purse;
-    gameState.ledger.personalPurse = roundSongGuan(purse - 0.24);
+    gameState.ledger.personalPurse = roundSongGuan(purse - forgeMeta.costGuan);
     const def = TREASURE_BY_ID.heshuo_steel_blade;
-    const added = addTreasureToPouch(gameState, 'heshuo_steel_blade', { qty: 1, source: '汤阴打铁兵器作精锻', markUnseen: true });
-    if (added?.entry?.uid && !gameState.pouch?.equipped?.weapon) {
-      equipTreasure(gameState, added.entry.uid);
+    const prevWeaponDef = gameState.pouch?.equipped?.weapon ? TREASURE_BY_ID[gameState.pouch.equipped.weapon] : null;
+    addTreasureToPouch(gameState, 'heshuo_steel_blade', { qty: 1, source: '汤阴打铁兵器作精锻', markUnseen: true });
+    if (!gameState.pouch?.equipped?.weapon) {
+      equipTreasure(gameState, 'heshuo_steel_blade');
     }
     advanceTangyinClock(prologueState, gameState, 1);
     const transitions = [
-      { label: '炉火精锻', before: '白蜡木枪', after: def?.name || '河朔精钢短刃', artSrc: def?.artSrc, tone: 'gold' },
+      { label: '炉火精锻', before: prevWeaponDef?.name || '未佩兵刃', after: def?.name || '河朔百炼横刀', artSrc: def?.artSrc, tone: 'gold' },
       { label: '随身盘缠', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'amber' }
     ];
-    setCenterHarvestScroll(prologueState, '鲁老铁匠开炉精锻 · 利刃入囊', transitions);
+    setCenterHarvestScroll(prologueState, `鲁老铁匠开炉精锻 · ${def?.name || '河朔百炼横刀'}入囊`, transitions);
     return { ok: true, actionId, transitions };
   }
 
@@ -2418,25 +2917,7 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
   }
 
   if (actionId === 'clinic_herb_commission') {
-    if (f.clinicCommissionDone) return { ok: false, reason: '雪坡采寒草委办已经办妥。' };
-    const blocked = requireStamina(16);
-    if (blocked) return blocked;
-    const bPurse = Number(gameState.ledger.personalPurse) || 0;
-    const bMed = player.skills.craftMed || 42;
-    const bGov = player.skills.governance || 46;
-    gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.15);
-    player.skills.craftMed = Math.min(120, bMed + 3);
-    player.skills.governance = Math.min(120, bGov + 2);
-    f.clinicCommissionDone = true;
-    prologueState.villageRenown = (prologueState.villageRenown || 0) + 12;
-    advanceTangyinClock(prologueState, gameState, 1);
-    const transitions = [
-      { label: '药堂酬谢', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
-      { label: '岐黄医工', before: `${bMed}`, after: `${player.skills.craftMed}`, tone: 'jade' },
-      { label: '恤民政事', before: `${bGov}`, after: `${player.skills.governance}`, tone: 'gold' }
-    ];
-    setCenterHarvestScroll(prologueState, '雪坡采掘柴胡寒草 · 乡里委办告成', transitions);
-    return { ok: true, actionId, transitions };
+    return resolveTangyinCommissionChoice(prologueState, gameState, 'clinic_herb_commission', payload.choiceId || 'gather_extra_herbs');
   }
 
   if (actionId === 'clinic_buy_tonic') {
@@ -2445,11 +2926,12 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
   }
 
   if (actionId === 'clinic_rest_brew') {
+    const brewMeta = getTangyinActionMeta('clinic_rest_brew', { gameState });
     const purse = Number(gameState.ledger.personalPurse) || 0;
-    if (purse < 0.05) return { ok: false, reason: '随身不足五十文汤药钱。' };
+    if (purse < brewMeta.costGuan) return { ok: false, reason: `随身不足 ${brewMeta.costWen} 文汤药钱。` };
     const bStam = Number(gameState.stamina) || 0;
     const bMed = player.skills.craftMed || 42;
-    gameState.ledger.personalPurse = roundSongGuan(purse - 0.05);
+    gameState.ledger.personalPurse = roundSongGuan(purse - brewMeta.costGuan);
     gameState.stamina = Math.min(100, bStam + 50);
     player.skills.craftMed = Math.min(120, bMed + 1);
     advanceTangyinClock(prologueState, gameState, 1);
@@ -2524,11 +3006,17 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
     gameState.ledger.personalPurse = roundSongGuan(bPurse + 0.08);
     player.skills.martial = Math.min(120, bMart + 2);
     const relRes = advanceCharacterRelation(gameState, 'niu_gao', 12, { reason: '酒肆柴场劈柴角力', allowGoldenUnlock: false });
+    if (relRes.newTier >= 2) {
+      prologueState.unlockedComradeFavors = prologueState.unlockedComradeFavors || [];
+      if (!prologueState.unlockedComradeFavors.includes('niu_gao')) {
+        prologueState.unlockedComradeFavors.push('niu_gao');
+      }
+    }
     advanceTangyinClock(prologueState, gameState, 1);
     const transitions = [
       { label: '劈柴分钱', before: formatSongCurrency(bPurse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'gold' },
       { label: '武艺筋骨', before: `${bMart}`, after: `${player.skills.martial}`, tone: 'cinnabar' },
-      { label: '牛皋情谊', before: relRes.oldTierLabel || '初识', after: relRes.newTierLabel || '初识', tone: 'jade' }
+      buildRelationTransition('牛皋情谊', relRes, 'niu_gao')
     ];
     setCenterHarvestScroll(prologueState, '村口酒肆劈柴角力 · 收获入囊', transitions);
     return { ok: true, actionId, transitions };
@@ -2541,10 +3029,16 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
     const bMart = player.skills.martial || 68;
     player.skills.martial = Math.min(120, bMart + 3);
     const relRes = advanceCharacterRelation(gameState, 'wang_gui', 14, { reason: '外院对练桩步', allowGoldenUnlock: false });
+    if (relRes.newTier >= 2) {
+      prologueState.unlockedComradeFavors = prologueState.unlockedComradeFavors || [];
+      if (!prologueState.unlockedComradeFavors.includes('wang_gui')) {
+        prologueState.unlockedComradeFavors.push('wang_gui');
+      }
+    }
     advanceTangyinClock(prologueState, gameState, 1);
     const transitions = [
       { label: '枪桩武艺', before: `${bMart}`, after: `${player.skills.martial}`, tone: 'cinnabar' },
-      { label: '王贵情谊', before: relRes.oldTierLabel || '初识', after: relRes.newTierLabel || '初识', tone: 'jade' }
+      buildRelationTransition('王贵情谊', relRes, 'wang_gui')
     ];
     setCenterHarvestScroll(prologueState, '草堂外院喂招 · 桩功精进', transitions);
     return { ok: true, actionId, transitions };
@@ -2586,7 +3080,8 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
     const targetId = payload.targetId || 'wang_gui';
     touchTangyinAcquaintance(gameState, targetId);
     const target = chars[targetId];
-    const preferItemId = targetId === 'zhou_tong' ? 'bianjing_longjing_tea' : 'fanlou_aged_wine';
+    const drinkMeta = getTangyinActionMeta('share_drink_with_char', { gameState, targetId });
+    const preferItemId = drinkMeta.preferItemId;
     const pouchEntry = pouch?.items?.find((x) => x.itemId === preferItemId && x.qty > 0);
     let delta = 16;
     let costNote = null;
@@ -2599,27 +3094,21 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
       costNote = { label: '奉出雅物', before: TREASURE_BY_ID[preferItemId]?.name || '茶酒', after: '尽欢而散', tone: 'gold' };
     } else {
       const purse = Number(gameState?.ledger?.personalPurse) || 0;
-      if (purse < 0.08) {
-        return { ok: false, reason: '锦囊无茶酒且随身不足 80 文，请先去米行、铁匠作或药铺做工赚取铜钱。' };
+      if (purse < drinkMeta.costGuan) {
+        return { ok: false, reason: `锦囊无茶酒且随身不足 ${drinkMeta.costWen} 文，请先去米行、铁匠作或药铺做工赚取铜钱。` };
       }
-      gameState.ledger.personalPurse = roundSongGuan(purse - 0.08);
+      gameState.ledger.personalPurse = roundSongGuan(purse - drinkMeta.costGuan);
       costNote = { label: '茶酒花费', before: formatSongCurrency(purse), after: formatSongCurrency(gameState.ledger.personalPurse), tone: 'amber' };
     }
 
-    const beforeRel = ensureCharacterRelationState(target);
-    advanceCharacterRelation(gameState, targetId, delta, {
+    const relRes = advanceCharacterRelation(gameState, targetId, delta, {
       reason: targetId === 'zhou_tong' ? '草堂奉茶请益' : '乡里把酒言欢',
       allowGoldenUnlock: true
     });
     const afterRel = ensureCharacterRelationState(target);
     advanceTangyinClock(prologueState, gameState, 1);
     const transitions = [
-      {
-        label: `${target?.name || '故交'}亲密`,
-        before: `${beforeRel.tierLabel}`,
-        after: `${afterRel.tierLabel}`,
-        tone: 'jade'
-      },
+      buildRelationTransition(`${target?.name || '故交'}亲密`, relRes, targetId),
       costNote
     ].filter(Boolean);
 
@@ -2642,7 +3131,7 @@ export function runTangyinSandboxAction(prologueState, gameState, actionId, payl
     const wangRel = touchTangyinAcquaintance(gameState, 'wang_gui');
     const martial = Number(player?.skills?.martial) || 68;
     if ((wangRel?.relationTier || 0) < 2 || martial < 74) {
-      return { ok: false, reason: `尚需王贵亲密达「熟稔」且武艺达 74（当前武艺 ${martial}），师兄方可替你入堂通禀。` };
+      return { ok: false, reason: '尚须与王贵师兄处熟并多练几趟外院桩功，师兄方可替你入堂通禀。' };
     }
     f.zhouTongSummoned = true;
     touchTangyinAcquaintance(gameState, 'zhou_tong');

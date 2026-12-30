@@ -2419,7 +2419,7 @@ export function runTangyinHometownFacilityAction(gameState, actionId) {
     return {
       ok: true,
       actionId,
-      narrative: '鲁老铁匠拉风箱重淬枪锋甲叶，寒芒大盛！武艺 +2、医工匠艺 +1（耗八十文，推进一时辰）。'
+      narrative: '鲁老铁匠拉风箱重淬枪锋甲叶，寒芒大盛！武艺 +2、医工匠艺 +1（耗八十文，耗时半晌）。'
     };
   }
 
@@ -2447,7 +2447,7 @@ export function runTangyinHometownFacilityAction(gameState, actionId) {
     return {
       ok: true,
       actionId,
-      narrative: '饮罢孙郎中亲煎的温补汤药，通体舒泰！气力 +45、医工 +2（耗六十文，推进一时辰）。'
+      narrative: '饮罢孙郎中亲煎的温补汤药，通体舒泰！气力 +45、医工 +2（耗六十文，耗时半晌）。'
     };
   }
 
@@ -2475,7 +2475,7 @@ export function runTangyinHometownFacilityAction(gameState, actionId) {
     return {
       ok: true,
       actionId,
-      narrative: '与过路镖客温酒细谈，摸清河朔与太行山前最新动向！谍略 +2（耗四十文，推进一时辰）。'
+      narrative: '与过路镖客温酒细谈，摸清河朔与太行山前最新动向！谍略 +2（耗四十文，耗时半晌）。'
     };
   }
 

@@ -10,7 +10,8 @@ import {
   TASTE_LABELS_ZH,
   evaluateCharacterCompatibility,
   getRelationTierMeta,
-  resolveCharacterFavoriteTastes
+  resolveCharacterFavoriteTastes,
+  resolveRelationTierFromPoints
 } from '../data/song_treasures_and_affinity.js';
 import { APTITUDE_FOCUSES } from '../engine/character_career_and_ledger.js';
 import { TAIKOU_INTRO_REEL_BEATS } from '../engine/induction_cutscenes.js';
@@ -542,30 +543,64 @@ export function renderDossierBookModalHtml(slots, { canSaveCurrent = false, curr
  */
 export function renderCompendiumModalHtml(metaProfile, manifestIndex, {
   playerAffinityCode = 5,
-  filter = 'all'
+  filter = 'all',
+  runCharacters = null,
+  playerId = null
 } = {}) {
   const safeMeta = metaProfile || { unlockedCards: [], cardTierByChar: {}, completedBiographies: [] };
   const bios = safeMeta.completedBiographies || [];
   const actorStub = { affinityCode: playerAffinityCode };
+  const hasActiveRun = Boolean(runCharacters && typeof runCharacters === 'object');
 
   const cards = CHRONICLE_CHARACTERS.map((ch) => {
-    const prog = getCharacterCardProgress(safeMeta, ch.id);
+    const metaProg = getCharacterCardProgress(safeMeta, ch.id);
+    const isSelf = Boolean(hasActiveRun && playerId && ch.id === playerId);
+    const runChar = hasActiveRun ? runCharacters[ch.id] : null;
+    // SPEC-155: 局内查鉴严格区分「本局实交好感」与「跨周目自由行可选」，严禁将未谋面人物预置为满阶「亲爱 · 5/5」
+    let effectiveTier = metaProg.tier;
+    if (hasActiveRun) {
+      if (isSelf) {
+        effectiveTier = 0;
+      } else if (runChar) {
+        effectiveTier = runChar.met
+          ? resolveRelationTierFromPoints(
+              Number.isFinite(runChar.bondPoints) ? runChar.bondPoints : (Number(runChar.affinity) || 22),
+              true
+            )
+          : 0;
+      } else {
+        effectiveTier = 0;
+      }
+    }
+    const tierMeta = getRelationTierMeta(effectiveTier);
+    const prog = {
+      ...metaProg,
+      tier: effectiveTier,
+      tierLabel: isSelf ? '本尊' : tierMeta.label,
+      isSelf,
+      isMetaUnlocked: metaProg.isProtagonistUnlocked
+    };
     const compat = evaluateCharacterCompatibility(actorStub, ch);
     const tastes = resolveCharacterFavoriteTastes(ch);
     const topThree = pickTopThreeTalents(ch.skills);
     return { ch, prog, compat, tastes, topThree };
   });
 
-  cards.sort((a, b) => b.prog.tier - a.prog.tier);
+  cards.sort((a, b) => {
+    if (a.prog.isSelf !== b.prog.isSelf) return a.prog.isSelf ? -1 : 1;
+    if (b.prog.tier !== a.prog.tier) return b.prog.tier - a.prog.tier;
+    if (a.prog.isMetaUnlocked !== b.prog.isMetaUnlocked) return a.prog.isMetaUnlocked ? -1 : 1;
+    return 0;
+  });
 
-  const unlockedCount = cards.filter((x) => x.prog.tier >= 5).length;
-  const inProgressCount = cards.filter((x) => x.prog.tier > 0 && x.prog.tier < 5).length;
-  const unmetCount = cards.filter((x) => x.prog.tier === 0).length;
+  const unlockedCount = cards.filter((x) => x.prog.isMetaUnlocked).length;
+  const inProgressCount = cards.filter((x) => !x.prog.isSelf && x.prog.tier > 0 && x.prog.tier < 5).length;
+  const unmetCount = cards.filter((x) => !x.prog.isSelf && x.prog.tier === 0).length;
 
   const filteredCards = cards.filter(({ prog }) => {
-    if (filter === 'unlocked') return prog.tier >= 5;
-    if (filter === 'progress') return prog.tier > 0 && prog.tier < 5;
-    if (filter === 'unmet') return prog.tier === 0;
+    if (filter === 'unlocked') return prog.isMetaUnlocked;
+    if (filter === 'progress') return !prog.isSelf && prog.tier > 0 && prog.tier < 5;
+    if (filter === 'unmet') return !prog.isSelf && prog.tier === 0;
     return true;
   });
 
@@ -575,7 +610,7 @@ export function renderCompendiumModalHtml(metaProfile, manifestIndex, {
         <span class="plaque-opt-dot" aria-hidden="true"></span><span>全录 ${cards.length}</span>
       </button>
       <button type="button" class="song-plaque-option ${filter === 'unlocked' ? 'is-picked' : ''}" data-comp-filter="unlocked">
-        <span class="plaque-opt-dot" aria-hidden="true"></span><span>金印启封 ${unlockedCount}</span>
+        <span class="plaque-opt-dot" aria-hidden="true"></span><span>已启开局 ${unlockedCount}</span>
       </button>
       <button type="button" class="song-plaque-option ${filter === 'progress' ? 'is-picked' : ''}" data-comp-filter="progress">
         <span class="plaque-opt-dot" aria-hidden="true"></span><span>结交中 ${inProgressCount}</span>
@@ -590,8 +625,10 @@ export function renderCompendiumModalHtml(metaProfile, manifestIndex, {
         const t = prog.tier;
         const isMax = t >= 5;
         let revealLine = '';
-        if (t === 0) {
-          revealLine = '素昧平生';
+        if (prog.isSelf) {
+          revealLine = topThree.map((s) => `${s.label}${s.value}`).join(' · ');
+        } else if (t === 0) {
+          revealLine = prog.isMetaUnlocked ? '素昧平生 · 自由行可选' : '素昧平生';
         } else if (t === 1) {
           revealLine = `相性：${compat.label}`;
         } else if (t === 2) {
@@ -602,22 +639,24 @@ export function renderCompendiumModalHtml(metaProfile, manifestIndex, {
           revealLine = topThree.map((s) => `${s.label}${s.value}`).join(' · ');
         }
 
+        const badgeText = prog.isSelf ? '本尊' : `${prog.tierLabel} · ${t}/5`;
         return `
-          <div class="compendium-hero-card tier-${t} ${isMax ? 'is-golden-card' : ''}" title="${escapeHtml(t >= 3 ? (ch.unlockCardBio || '') : `${ch.name} · ${prog.tierLabel}`)}">
+          <div class="compendium-hero-card tier-${prog.isSelf ? 5 : t} ${isMax ? 'is-golden-card' : ''}" title="${escapeHtml(t >= 3 || prog.isSelf ? (ch.unlockCardBio || '') : `${ch.name} · ${prog.tierLabel}`)}">
             <div class="compendium-card-avatar">
-              ${t >= 1
+              ${(t >= 1 || prog.isSelf)
                 ? renderPortraitHtml(ch, manifestIndex, 'portrait-img')
                 : `<span class="compendium-unmet-crest">${escapeHtml(ch.name.slice(0, 1))}</span>`}
-              ${isMax ? '<span class="compendium-golden-seal">主</span>' : ''}
+              ${prog.isMetaUnlocked && !prog.isSelf ? '<span class="compendium-golden-seal" title="自由行可化身开局">主</span>' : ''}
             </div>
             <div class="compendium-card-meta">
               <div class="compendium-card-head">
                 <strong class="compendium-name">${escapeHtml(ch.name)}</strong>
-                <span class="compendium-tier-badge tier-${t}">${escapeHtml(prog.tierLabel)} · ${t}/5</span>
+                <span class="compendium-tier-badge tier-${prog.isSelf ? 5 : t}">${escapeHtml(badgeText)}</span>
               </div>
               <div class="compendium-lamps-wrap">
-                ${renderLampSealsHtml(t, { compact: true })}
-                ${t >= 1 ? `<span class="compendium-compat-ink tone-${escapeHtml(compat.tone)}">${escapeHtml(compat.label)}</span>` : ''}
+                ${prog.isSelf
+                  ? `<span class="compendium-compat-ink tone-gold">当世立志主角</span>`
+                  : `${renderLampSealsHtml(t, { compact: true })}${t >= 1 ? `<span class="compendium-compat-ink tone-${escapeHtml(compat.tone)}">${escapeHtml(compat.label)}</span>` : ''}`}
               </div>
               <div class="compendium-reveal-line">${escapeHtml(revealLine)}</div>
             </div>
@@ -636,7 +675,7 @@ export function renderCompendiumModalHtml(metaProfile, manifestIndex, {
   return renderSongModalShellHtml({
     seal: '鉴',
     title: '《群英宝鉴》',
-    subtitle: `金印启封 ${unlockedCount} / ${CHRONICLE_CHARACTERS.length} 席 · 满阶「亲爱」可化身新开局`,
+    subtitle: `已启开局 ${unlockedCount} / ${CHRONICLE_CHARACTERS.length} 席 · 局内结交满阶「亲爱」启封新主人公札`,
     actionsHtml: '<button class="song-btn song-btn-sm" id="btn-modal-ok">合卷</button>',
     bodyHtml
   });

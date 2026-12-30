@@ -200,7 +200,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       isSelf: true,
       hideSpeakerLabel: true,
       isInnerThought: true,
-      text: '昨夜听见官道上流民哭嚎，我攥着这根白蜡木枪，虎口勒得生疼。'
+      text: '昨夜听见官道上流民哭嚎，我攥着这根自削的练功旧木杆，虎口勒得生疼。'
     },
     {
       id: 'self_vow',
@@ -274,7 +274,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftPose: 'unarmed',
       rightExpr: 'calm',
       speaker: '母亲',
-      text: '「真到了山河倾覆那天，这根木枪你是打算留着看家，还是提着出乡？」'
+      text: '「真到了山河倾覆那天，这根练功木杆你是打算留着看家，还是提着出乡？」'
     },
     {
       id: 'cottage_choice',
@@ -290,7 +290,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       isSelf: true,
       hideSpeakerLabel: true,
       promptSpeaker: '母亲',
-      promptText: '「真到了山河倾覆那天，这根木枪你是打算留着看家，还是提着出乡？」',
+      promptText: '「真到了山河倾覆那天，这根练功木杆你是打算留着看家，还是提着出乡？」',
       actionType: 'cottage',
       choices: [
         {
@@ -672,7 +672,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       focusSide: 'none',
       leftVisible: false,
       rightVisible: false,
-      text: '一杆白蜡木枪磕飞恶差铁尺，街坊茶客齐声叫好；那县衙恶吏捂着手腕仓皇逃出长街，临走却阴狠记下了你的相貌。'
+      text: '一杆练武木枪磕飞恶差铁尺，街坊茶客齐声叫好；那县衙恶吏捂着手腕仓皇逃出长街，临走却阴狠记下了你的相貌。'
     },
     {
       id: 'mkt_duel_win_niu',
@@ -1199,7 +1199,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftPose: 'unarmed',
       propCutIn: 'white_wax_spear',
       speaker: '周同',
-      text: '「乱世从不等人长大。老夫这身骨头已上不得马背了——这杆白蜡木枪，今日正式传你。」'
+      text: '「你平日攥着那根自削旧木杆练桩，遇上金骑铁矛一碰便折。老夫这身骨头已上不得马背了——这杆伴我半生的白蜡木枪，今日正式传你。」'
     },
     {
       id: 'zt_entrust_choice',
@@ -1311,6 +1311,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftVisible: true,
       rightVisible: true,
       leftPose: 'spear',
+      rightActorRole: 'niu_gao',
       rightExpr: 'angry',
       showEdictBanner: true,
       speaker: '牛皋',
@@ -1340,6 +1341,7 @@ export const DIALOGUE_SCENES = Object.freeze({
       leftVisible: true,
       rightVisible: true,
       leftPose: 'fierce',
+      rightActorRole: 'niu_gao',
       rightExpr: 'angry',
       showEdictBanner: true,
       speaker: '牛皋',
@@ -1520,6 +1522,385 @@ export const DIALOGUE_SCENES = Object.freeze({
       rightExpr: 'solemn',
       speaker: '母亲',
       text: '「娘没怪你。国既不保，家何以存？褪去短褐转过身来，让娘在你背上亲手刺下四个字。」'
+    }
+  ],
+
+  // SPEC-157: 打铁兵器作「太行押运硬焦炭」风雪互动切片
+  tangyin_coal_escort: [
+    {
+      id: 'coal_escort_establish',
+      kind: 'narration',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      text: '太行麓风雪卷地。我帮鲁老铁匠推着满满一车硬焦炭刚出山口，官道破庙檐下忽然传来一阵压抑的咳喘。'
+    },
+    {
+      id: 'coal_escort_refugee',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'refugee',
+      speaker: '河北老流民',
+      text: '「小哥行行好……俺们从真定逃出来，怀里小孙子冻得嘴唇发紫，能不能讨两块炭引个火？」'
+    },
+    {
+      id: 'coal_escort_yue_look',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'refugee',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      text: '「天色眼看转暮，鲁老爹的铁炉还等着这车炭封火。可破庙里这群乡亲，真要捱过今夜怕是悬了……」'
+    },
+    {
+      id: 'coal_escort_choice',
+      kind: 'choice',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'refugee',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      promptSpeaker: '河北老流民',
+      promptText: '「小哥行行好……怀里小孙子冻得嘴唇发紫，能不能讨两块炭引个火？」',
+      actionType: 'coal-escort-choice',
+      choices: [
+        {
+          id: 'share_refugees',
+          priority: 'primary',
+          seal: '济民',
+          tone: 'jade',
+          intentTitle: '卸下一筐焦炭生火暖身',
+          subNote: '少挣些工钱，先救破庙里受冻的河北乡亲',
+          reply: '「老丈莫慌，这筐焦炭你们拿去架火，我这就替你们把湿柴引着！」',
+          followup: '破庙里很快燃起一蓬旺火，流民连声道谢；虽耽搁半晌少运了一筐，鲁老铁匠听明原委反倒竖起大拇指，照旧塞来一百四十文酬资。'
+        },
+        {
+          id: 'rush_forge',
+          seal: '践诺',
+          tone: 'gold',
+          intentTitle: '赠点零钱，疾行全车回炉',
+          subNote: '不误鲁匠封炉之约，足额交炭获重谢',
+          reply: '「这车炭是鲁匠赶制农具兵刃的急货，不能短斤两——这点散钱老丈拿去镇口粥棚先暖暖身子！」',
+          followup: '我顶着风雪一路疾推，赶在炉火将熄前将满满一车硬焦炭推进鲁氏炉坊；鲁老铁匠大喜过望，当场拍出一百九十文重谢！'
+        }
+      ]
+    },
+    {
+      id: 'coal_escort_yue_reply',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'refugee',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      dynamicText: 'reply'
+    },
+    {
+      id: 'coal_escort_aftermath',
+      kind: 'narration',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_smithy',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      dynamicText: 'followup'
+    }
+  ],
+
+  // SPEC-157: 杏林药铺「雪坡采掘柴胡寒草」风雪互动切片
+  tangyin_herb_gather: [
+    {
+      id: 'herb_gather_establish',
+      kind: 'narration',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      text: '背阴雪坡寒风割面。我刚采满半篓柴胡寒草，山脚官道忽然掠过几骑披毡黑马，马蹄在积雪里踏出凌乱蹄印。'
+    },
+    {
+      id: 'herb_gather_yue_spot',
+      kind: 'dialogue',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: false,
+      leftPose: 'fierce',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      isInnerThought: true,
+      text: '那毡帽短弓不是宋军装束——金人游骑竟已摸到汤阴北坡探路了！'
+    },
+    {
+      id: 'herb_gather_choice',
+      kind: 'choice',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: false,
+      leftPose: 'fierce',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      promptText: '北坡风雪迷眼，山脚游骑正缓缓折向相州官道。',
+      actionType: 'herb-gather-choice',
+      choices: [
+        {
+          id: 'scout_tracks',
+          priority: 'primary',
+          seal: '谍报',
+          tone: 'cinnabar',
+          intentTitle: '伏雪暗记金骑去向与蹄印',
+          subNote: '携寒草归堂后顺道向北道戍楼梁兴报信',
+          reply: '「且先按兵不动——看清他们人数、马蹄朝向与探道规律，回去立刻报与梁兴兄弟！」',
+          followup: '我伏在枯蒿后默记游骑人数与折返时辰，带回柴胡寒草交与孙郎中，又将绘下的蹄印去向递给梁兴，戍楼防务登时警醒三分。'
+        },
+        {
+          id: 'gather_extra_herbs',
+          seal: '济贫',
+          tone: 'jade',
+          intentTitle: '避开官道绕背坡多采两篓寒草',
+          subNote: '趁风雪遮掩满载回药堂，多救几户流民',
+          reply: '「单枪匹马难敌游骑，莫惊动他们——绕到东面雪坳多挖两篓柴胡，药堂里还有几十口伤病百姓等着下锅！」',
+          followup: '我借雪雾绕到背坡深坳，硬是挖满两大篓肥厚柴胡背回杏林药铺；孙郎中眼眶微红，连夜支起大锅煎药施救流民，厚谢一百七十文。'
+        }
+      ]
+    },
+    {
+      id: 'herb_gather_yue_reply',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_village',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: false,
+      leftPose: 'fierce',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      dynamicText: 'reply'
+    },
+    {
+      id: 'herb_gather_aftermath',
+      kind: 'narration',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_clinic',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      dynamicText: 'followup'
+    }
+  ],
+
+  // SPEC-157: 米行平恶差后归返岳家茅舍，母亲姚氏针对盐姜与恶差的专属温情回应
+  cottage_mother_salt_reply: [
+    {
+      id: 'mother_salt_establish',
+      kind: 'narration',
+      paceProfile: 'natural',
+      backdropOverride: 'cottage_dawn',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      text: '推开自家柴扉，灶膛正飘着暖烘烘的米香。母亲听见脚步声迎到门边，一眼便瞧见我手里提着的粗盐老姜与袖口沾上的雪泥。'
+    },
+    {
+      id: 'mother_salt_ask',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'cottage_dawn',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      speaker: '母亲',
+      text: '「鹏举回来啦？方才井边婶子急匆匆来说，你在米行替乡亲挡了县衙恶差……快让娘瞧瞧，没磕着碰着罢？」'
+    },
+    {
+      id: 'mother_salt_choice',
+      kind: 'choice',
+      paceProfile: 'natural',
+      backdropOverride: 'cottage_dawn',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      promptSpeaker: '母亲',
+      promptText: '「方才井边婶子来说你在米行挡了县衙恶差……快让娘瞧瞧，没磕着碰着罢？」',
+      actionType: 'mother-salt-reply',
+      choices: [
+        {
+          id: 'reassure_mother',
+          priority: 'primary',
+          seal: '宽慰',
+          tone: 'jade',
+          intentTitle: '递上盐姜笑着报平安',
+          subNote: '宽慰慈母自己毫发无伤，顺手把粗盐老姜归置上灶',
+          reply: '「娘放心，孩儿皮糙肉厚半点没伤着！您瞧，粗盐老姜都按足秤换回来了，还替街坊出了一口恶气。」',
+          followup: '「你呀，打小就见不得人受欺负……罢了，盐姜既买妥了，快喝碗灶上温着的姜汤暖暖身子，往后出门凡事留三分小心。」'
+        },
+        {
+          id: 'vow_protect',
+          seal: '担当',
+          tone: 'gold',
+          intentTitle: '坦言世道不平当护乡邻',
+          subNote: '表明既学武艺，便不能坐视恶吏鱼肉乡里',
+          reply: '「那恶差往官斗里灌铅克扣乡亲口粮，我若缩着头装看不见，怎对得起师父教的这一身本事？」',
+          followup: '「有骨气是好事，可乱世里小人记仇最狠。快把这碗热姜汤趁热喝了，娘在家里替你守着灶火。」'
+        }
+      ]
+    },
+    {
+      id: 'mother_salt_yue_reply',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'cottage_dawn',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      dynamicText: 'reply'
+    },
+    {
+      id: 'mother_salt_mother_close',
+      kind: 'dialogue',
+      paceProfile: 'solemn',
+      backdropOverride: 'cottage_dawn',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'unarmed',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      speaker: '母亲',
+      dynamicText: 'followup'
+    }
+  ],
+
+  // SPEC-158: 次日晨雪 · 汤阴村口辞乡收官短剧（彻底消灭一帧硬切）
+  tangyin_dawn_farewell: [
+    {
+      id: 'farewell_dawn_bridge',
+      kind: 'narration',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      text: '次日晨雾初散，汤阴村口石桥覆着一层薄雪，冷清的雪道尽头几缕孤烟缓缓升起，风里满是故乡盼归的寂静。'
+    },
+    {
+      id: 'farewell_mother_pack',
+      kind: 'dialogue',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'spear',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      speaker: '母亲',
+      text: '「钱袋和干粮娘都替你系牢在肩头了。到了汴京天冷路滑，打完仗莫忘往家里捎个平安信。」'
+    },
+    {
+      id: 'farewell_yue_bow',
+      kind: 'dialogue',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'spear',
+      rightActorRole: 'mother_yao',
+      rightExpr: 'calm',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      text: '「娘保重身子！待驱尽北虏、山河无恙，孩儿定披甲归来侍奉娘亲左右。」'
+    },
+    {
+      id: 'farewell_zhoutong_counsel',
+      kind: 'dialogue',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'spear',
+      rightActorRole: 'zhou_tong',
+      speaker: '周同',
+      text: '「枪道在稳，兵机在心。你既得老夫平生所学，往后临阵须沉得住气——河朔父老的命，如今系在你们这辈年轻人手里了。」'
+    },
+    {
+      id: 'farewell_yue_salute_master',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'left',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'spear',
+      rightActorRole: 'zhou_tong',
+      isSelf: true,
+      hideSpeakerLabel: true,
+      text: '「弟子谨遵恩师教诲！定不负周门枪法与这杆白蜡木枪！」'
+    },
+    {
+      id: 'farewell_comrades_sendoff',
+      kind: 'dialogue',
+      paceProfile: 'natural',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'right',
+      leftVisible: true,
+      rightVisible: true,
+      leftPose: 'spear',
+      rightActorRole: 'niu_gao',
+      rightExpr: 'cheerful',
+      speaker: '牛皋',
+      text: '「鹏举，王贵师兄与乡亲凑足了干粮！你先一步赴东京留守司投效，等我安顿妥当、梁兴整好太行义众，咱们在汴京与河朔前线再会！」'
+    },
+    {
+      id: 'farewell_chapter_curtain',
+      kind: 'curtain',
+      paceProfile: 'solemn',
+      backdropOverride: 'tangyin_dawn_farewell',
+      focusSide: 'none',
+      leftVisible: false,
+      rightVisible: false,
+      curtainSeal: '卷一',
+      curtainTitle: '卷一 · 靖康雪 · 初入辕门',
+      curtainSub: '晨雪漫过汤阴石桥，少年提枪南望，千里江山就此展卷。'
     }
   ]
 });

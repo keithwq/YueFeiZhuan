@@ -88,7 +88,7 @@ export const SONG_TREASURES = Object.freeze([
     sealChar: '刀',
     artSrc: './assets/items/item_steel_blade.webp',
     priceGuan: 0.85,
-    sellGuan: 0.42,
+    sellGuan: 0.16,
     tasteTag: 'military_arms',
     statBonuses: { martial: 3 },
     duelBonuses: { power: 4, posture: 4 },
@@ -352,7 +352,7 @@ export const SONG_TREASURES = Object.freeze([
     sealChar: '茶',
     artSrc: './assets/items/item_dragon_tea.webp',
     priceGuan: 0.75,
-    sellGuan: 0.4,
+    sellGuan: 0.1,
     tasteTag: 'tea_wine',
     description: '北苑贡焙龙团小片茶，清芳雅正，文臣名士与词宗尤爱点茶清谈。'
   },
@@ -364,7 +364,7 @@ export const SONG_TREASURES = Object.freeze([
     sealChar: '酒',
     artSrc: './assets/items/item_aged_wine.webp',
     priceGuan: 0.65,
-    sellGuan: 0.35,
+    sellGuan: 0.08,
     tasteTag: 'tea_wine',
     description: '东京樊楼地窖十载封泥陈酒，醇厚烈香，武将豪侠把盏最解豪情。'
   },
@@ -439,7 +439,7 @@ export const SONG_TREASURES = Object.freeze([
     sealChar: '散',
     artSrc: './assets/items/item_medicine_gourd.webp',
     priceGuan: 0.45,
-    sellGuan: 0.22,
+    sellGuan: 0.08,
     tasteTag: 'medicinal_herb',
     consumeEffects: { stamina: 45, nextDuelResolve: 10 },
     description: '太医局秘配行军散药，服之舒筋活血，更令下场阵前气势盈满。'

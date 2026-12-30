@@ -3,6 +3,7 @@
  * 零外部依赖，兼容浏览器 localStorage 与 Node 进程内内存回退存储
  */
 import { CHRONICLE_CHARACTERS, SCENARIO_DEFS, resolveCharacterForScenario } from '../data/chronicle_characters.js';
+import { NODE_MAP, resolveNodeMapName } from '../data/corridor_15_nodes.js';
 import { getRelationTierMeta } from '../data/song_treasures_and_affinity.js';
 import { deserializeSaveV1, serializeSaveV1 } from './legacy_succession_and_save.js';
 
@@ -122,23 +123,34 @@ export function loadMetaProfile(explicitStorage = null) {
     parsed = null;
   }
 
-  const rawTiers = parsed?.cardTierByChar && typeof parsed.cardTierByChar === 'object' ? parsed.cardTierByChar : {};
+  const hasExplicitTierMap = Boolean(parsed && parsed.cardTierByChar && typeof parsed.cardTierByChar === 'object');
+  const rawTiers = hasExplicitTierMap ? parsed.cardTierByChar : {};
   const cardTierByChar = {};
   for (const [cid, t] of Object.entries(rawTiers)) {
     if (!cid || String(cid).startsWith('custom_')) continue;
     cardTierByChar[cid] = Math.max(0, Math.min(5, Math.floor(Number(t) || 0)));
   }
 
+  const savedUnlocked = Array.isArray(parsed?.unlockedCards) ? parsed.unlockedCards : [];
   const unlockedSet = new Set([
     ...DEFAULT_STARTER_CARDS,
-    ...(Array.isArray(parsed?.unlockedCards) ? parsed.unlockedCards : [])
+    ...savedUnlocked
   ]);
   for (const [cid, t] of Object.entries(cardTierByChar)) {
     if (t >= 5) unlockedSet.add(cid);
   }
-  for (const cid of unlockedSet) {
-    if (cid && !String(cid).startsWith('custom_')) {
-      cardTierByChar[cid] = 5;
+  // SPEC-155: 保留旧版无 cardTierByChar 存档的无损迁移，但严禁把 DEFAULT_STARTER_CARDS 强行伪造成满阶「亲爱 5/5」
+  if (parsed && !hasExplicitTierMap) {
+    for (const cid of savedUnlocked) {
+      if (cid && !String(cid).startsWith('custom_')) {
+        cardTierByChar[cid] = 5;
+      }
+    }
+  } else {
+    for (const cid of savedUnlocked) {
+      if (cid && !String(cid).startsWith('custom_') && !DEFAULT_STARTER_CARDS.includes(cid)) {
+        cardTierByChar[cid] = 5;
+      }
     }
   }
 
@@ -164,8 +176,8 @@ export function saveMetaProfile(profile, explicitStorage = null) {
   for (const [cid, t] of Object.entries(cardTierByChar)) {
     if (t >= 5) unlockedSet.add(cid);
   }
-  for (const cid of unlockedSet) {
-    if (cid && !String(cid).startsWith('custom_')) {
+  for (const cid of profile?.unlockedCards || []) {
+    if (cid && !String(cid).startsWith('custom_') && !DEFAULT_STARTER_CARDS.includes(cid)) {
       cardTierByChar[cid] = 5;
     }
   }
@@ -236,15 +248,17 @@ export function recordCharacterCardTier(explicitStorage, charId, tier) {
 
 export function getCharacterCardProgress(metaProfile, charId) {
   const meta = metaProfile || loadMetaProfile();
-  const isUnlocked = Array.isArray(meta.unlockedCards) && meta.unlockedCards.includes(charId);
-  const rawTier = Number(meta.cardTierByChar?.[charId]) || 0;
-  const tier = isUnlocked ? 5 : Math.max(0, Math.min(5, rawTier));
+  const isStarter = DEFAULT_STARTER_CARDS.includes(charId);
+  const inUnlocked = Array.isArray(meta.unlockedCards) && meta.unlockedCards.includes(charId);
+  const rawTier = Math.max(0, Math.min(5, Number(meta.cardTierByChar?.[charId]) || 0));
+  const tier = (inUnlocked && !isStarter) ? 5 : rawTier;
   const tierMeta = getRelationTierMeta(tier);
   return {
     charId,
     tier,
     tierLabel: tierMeta.label,
-    isProtagonistUnlocked: tier >= 5,
+    isStarterProtagonist: isStarter,
+    isProtagonistUnlocked: Boolean(isStarter || inUnlocked || tier >= 5),
     remainingTiers: Math.max(0, 5 - tier)
   };
 }
@@ -433,6 +447,11 @@ export function saveGameToSlot(explicitStorage, slotId, gameState, summaryMeta =
   const saveEnvelopeStr = serializeSaveV1(snapshot);
 
   const scDef = SCENARIO_DEFS[snapshot.scenarioId] || SCENARIO_DEFS['1126_jingkang'];
+  const inPrologue = Boolean(snapshot.prologue && snapshot.prologue.act !== 'completed');
+  const locId = snapshot.world?.playerLocation?.nodeId || (inPrologue ? 'xiangzhou' : 'kaifeng');
+  const resolvedLocName = inPrologue
+    ? '汤阴'
+    : (NODE_MAP[locId] ? resolveNodeMapName(NODE_MAP[locId], snapshot.scenarioId) : locId);
   const record = {
     slotId,
     slotLabel: SAVE_SLOT_LABELS[slotId] || slotId,
@@ -440,7 +459,7 @@ export function saveGameToSlot(explicitStorage, slotId, gameState, summaryMeta =
     summary: {
       heroName: summaryMeta.heroName || snapshot.playerId,
       postTitle: summaryMeta.postTitle || '行脚入世',
-      nodeName: summaryMeta.nodeName || snapshot.world?.playerLocation?.nodeId || '中原',
+      nodeName: inPrologue ? '汤阴' : (summaryMeta.nodeName || resolvedLocName || '中原'),
       eraDateLabel: summaryMeta.eraDateLabel || `${snapshot.year}年`,
       scenarioTitle: scDef.title,
       careerTier: snapshot.careerTier

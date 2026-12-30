@@ -17,6 +17,52 @@ import {
   sampleEdgePathPoint
 } from './song_scroll_map_core.js';
 
+// SPEC-156: 汤阴三阶乡里营造实景手绘透明设施叠层（2000×1400 舆图世界坐标）
+const VILLAGE_UPGRADE_OVERLAYS = Object.freeze([
+  {
+    id: 'cottage_hearth',
+    minLevel: 2,
+    src: './assets/prologue/overlay_tangyin_cottage_hearth.png',
+    worldX: 315,
+    worldY: 1110,
+    worldH: 215,
+    lanternOffset: { dx: -8, dy: 14 },
+    glowRadius: 56
+  },
+  {
+    id: 'market_scale_shed',
+    minLevel: 2,
+    src: './assets/prologue/overlay_tangyin_market_shed.png',
+    worldX: 1122,
+    worldY: 778,
+    worldH: 168,
+    lanternOffset: { dx: -16, dy: -8 },
+    glowRadius: 48
+  },
+  {
+    id: 'village_watch_porridge',
+    minLevel: 3,
+    src: './assets/prologue/overlay_tangyin_watch_porridge.png',
+    worldX: 718,
+    worldY: 1146,
+    worldH: 176,
+    lanternOffset: { dx: -44, dy: -26 },
+    glowRadius: 54
+  }
+]);
+
+// SPEC-155: 贴合《汤阴永和乡舆图》实绘建筑本体包围区域（2000×1400 世界坐标偏移与半轴），确保点屋顶、院落与字牌 100% 热区合一
+const BUILDING_HIT_FOOTPRINTS = Object.freeze({
+  cottage: { ox: -10, oy: 12, rx: 165, ry: 125 },
+  zhoutong_yard: { ox: 0, oy: -12, rx: 160, ry: 120 },
+  market: { ox: 0, oy: -8, rx: 165, ry: 118 },
+  tavern: { ox: 0, oy: 8, rx: 122, ry: 102 },
+  clinic: { ox: 0, oy: 10, rx: 145, ry: 112 },
+  smithy: { ox: 0, oy: -6, rx: 155, ry: 118 },
+  city_gate: { ox: 20, oy: -28, rx: 185, ry: 128 },
+  north_road_exit: { ox: 0, oy: -8, rx: 105, ry: 88 }
+});
+
 function drawTravelerFootMarker(ctx, sx, sy, { walking = false, bobPhase = 0, headingX = 1, spriteImg = null } = {}) {
   const bob = walking ? Math.abs(Math.sin(bobPhase)) * 4.2 : 0;
   ctx.save();
@@ -85,6 +131,7 @@ export class LocalScrollMapCanvas {
     this.mapLoaded = false;
     this.mapImg = null;
     this.travelerImg = null;
+    this.overlayImgs = {};
     if (typeof Image !== 'undefined') {
       if (mapImageSrc) {
         this.mapImg = new Image();
@@ -99,6 +146,14 @@ export class LocalScrollMapCanvas {
         if (this.lastViewModel) this.render(this.lastViewModel);
       };
       this.travelerImg.src = './assets/map/sprite_song_traveler.png';
+      for (const ov of VILLAGE_UPGRADE_OVERLAYS) {
+        const img = new Image();
+        img.onload = () => {
+          if (this.lastViewModel) this.render(this.lastViewModel);
+        };
+        img.src = ov.src;
+        this.overlayImgs[ov.id] = img;
+      }
     }
 
     this.camX = mapDimensions.width / 2;
@@ -189,36 +244,82 @@ export class LocalScrollMapCanvas {
     return this.nodes;
   }
 
+  getNodeHitRegions(nodeId) {
+    const n = this.nodeMap[nodeId];
+    if (!n) return null;
+    const lb = (this.lastLabelBoxes || []).find((x) => x.nodeId === nodeId) || null;
+    const fp = BUILDING_HIT_FOOTPRINTS[nodeId] || {
+      ox: 0,
+      oy: -10,
+      rx: Math.max((n.hitRadius || 84) * 1.4, 124),
+      ry: Math.max((n.hitRadius || 84) * 1.15, 98)
+    };
+    const minRxWorld = 64 / Math.max(0.35, this.zoom);
+    const minRyWorld = 52 / Math.max(0.35, this.zoom);
+    const rx = Math.max(fp.rx, minRxWorld);
+    const ry = Math.max(fp.ry, minRyWorld);
+    const cx = n.x + (fp.ox || 0);
+    const cy = n.y + (fp.oy || 0);
+    return {
+      nodeId,
+      worldCenter: { x: cx, y: cy },
+      worldRadii: { rx, ry },
+      labelBox: lb
+        ? { x: lb.boxX - 8, y: lb.boxY - 8, w: lb.boxW + 16, h: lb.boxH + 16 }
+        : null
+    };
+  }
+
   _hitTestNode(sx, sy) {
     const vis = this._visibleNodes();
     const visSet = new Set(vis.map((n) => n.id));
 
-    // 先命中题签文字框（方便玩家直点题签即入室）
+    // 1) 优先命中题签字牌包围盒（含 8px 容错净空，方便玩家直点字牌即入室）
     for (const lb of this.lastLabelBoxes || []) {
       if (!visSet.has(lb.nodeId)) continue;
       if (
-        sx >= lb.boxX - 4 &&
-        sx <= lb.boxX + lb.boxW + 4 &&
-        sy >= lb.boxY - 4 &&
-        sy <= lb.boxY + lb.boxH + 4
+        sx >= lb.boxX - 8 &&
+        sx <= lb.boxX + lb.boxW + 8 &&
+        sy >= lb.boxY - 8 &&
+        sy <= lb.boxY + lb.boxH + 8
       ) {
         return this.nodeMap[lb.nodeId] || null;
       }
     }
 
-    // 再命中院落本体半径
+    // 2) 再命中完整建筑本体包围区域（覆盖屋脊/院墙/城楼塔身，按归一化椭圆距取最近避免邻近建筑误判）
     const { wx, wy } = this.screenToWorld(sx, sy);
     let nearest = null;
-    let bestDist = Infinity;
+    let bestScore = Infinity;
     for (const n of vis) {
-      const hitR = Math.max(n.hitRadius || 76, 52 / Math.max(0.35, this.zoom));
-      const d = Math.hypot(n.x - wx, n.y - wy);
-      if (d <= hitR && d < bestDist) {
-        bestDist = d;
+      const reg = this.getNodeHitRegions(n.id);
+      if (!reg) continue;
+      const nx = (wx - reg.worldCenter.x) / reg.worldRadii.rx;
+      const ny = (wy - reg.worldCenter.y) / reg.worldRadii.ry;
+      const score = nx * nx + ny * ny;
+      if (score <= 1.0 && score < bestScore) {
+        bestScore = score;
         nearest = n;
       }
     }
-    return nearest;
+    if (nearest) return nearest;
+
+    // 3) 兜底命中字牌与建筑中心之间的视觉连桥区域（消除题签与屋檐间死区）
+    for (const lb of this.lastLabelBoxes || []) {
+      if (!visSet.has(lb.nodeId)) continue;
+      const n = this.nodeMap[lb.nodeId];
+      if (!n) continue;
+      const pos = this.worldToScreen(n.x, n.y);
+      const minX = Math.min(lb.boxX, pos.sx - 24);
+      const maxX = Math.max(lb.boxX + lb.boxW, pos.sx + 24);
+      const minY = Math.min(lb.boxY, pos.sy - 20);
+      const maxY = Math.max(lb.boxY + lb.boxH, pos.sy + 20);
+      if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+        return n;
+      }
+    }
+
+    return null;
   }
 
   _bindEvents() {
@@ -244,7 +345,7 @@ export class LocalScrollMapCanvas {
     if (this._dragging && this._dragStart) {
       const dx = e.clientX - this._dragStart.x;
       const dy = e.clientY - this._dragStart.y;
-      if (Math.hypot(dx, dy) > 6) this._moved = true;
+      if (Math.hypot(dx, dy) > 9) this._moved = true;
       if (this._moved) {
         this.camX = this._dragStart.camX - dx / this.zoom;
         this.camY = this._dragStart.camY - dy / this.zoom;
@@ -475,6 +576,128 @@ export class LocalScrollMapCanvas {
     this._walkRafId = requestAnimationFrame(step);
   }
 
+  /**
+   * SPEC-156: 汤阴三阶乡里营造手绘实景叠层渲染（暖窗炊烟 / 集市义茶棚与公秤 / 村口保甲木栅与义粥棚）
+   */
+  renderVillageUpgradeOverlays(ctx, upgradeStage = null) {
+    if (!ctx || !upgradeStage) return;
+    const isNum = typeof upgradeStage === 'number';
+    const level = isNum ? upgradeStage : Math.max(1, Number(upgradeStage.villageLevel) || 1);
+    const explicitList = !isNum && Array.isArray(upgradeStage.villageUpgrades)
+      ? upgradeStage.villageUpgrades
+      : null;
+    if (level <= 1 && (!explicitList || explicitList.length === 0)) return;
+
+    const builtSet = new Set(explicitList || []);
+    const activeOverlays = VILLAGE_UPGRADE_OVERLAYS.filter((ov) => {
+      if (explicitList && explicitList.length > 0) return builtSet.has(ov.id);
+      return level >= ov.minLevel;
+    });
+    if (activeOverlays.length === 0) return;
+
+    const zoomScale = Math.min(1.25, Math.max(0.75, 0.55 + this.zoom * 0.55));
+    for (const ov of activeOverlays) {
+      const img = this.overlayImgs?.[ov.id];
+      if (!img || !img.complete || img.naturalWidth <= 0) continue;
+      const pos = this.worldToScreen(ov.worldX, ov.worldY);
+      const drawH = ov.worldH * this.zoom;
+      const drawW = (img.naturalWidth / Math.max(1, img.naturalHeight)) * drawH;
+
+      ctx.save();
+      // 柔和接地墨晕使新增建筑自然融入宋画绢面
+      const groundGrad = ctx.createRadialGradient(
+        pos.sx,
+        pos.sy + drawH * 0.24,
+        drawW * 0.12,
+        pos.sx,
+        pos.sy + drawH * 0.24,
+        drawW * 0.52
+      );
+      groundGrad.addColorStop(0, 'rgba(64, 50, 34, 0.28)');
+      groundGrad.addColorStop(1, 'rgba(64, 50, 34, 0)');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(pos.sx - drawW * 0.55, pos.sy - drawH * 0.2, drawW * 1.1, drawH * 0.8);
+
+      ctx.shadowColor = 'rgba(42, 35, 28, 0.26)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(img, pos.sx - drawW * 0.5, pos.sy - drawH * 0.56, drawW, drawH);
+      ctx.restore();
+
+      const lx = pos.sx + (ov.lanternOffset?.dx || 0) * this.zoom;
+      const ly = pos.sy + (ov.lanternOffset?.dy || 0) * this.zoom;
+      drawWarmLanternGlow(ctx, lx, ly, this.lastViewModel?.phase || 'dusk', (ov.glowRadius || 48) * zoomScale);
+    }
+  }
+
+  /**
+   * SPEC-156: 四时辰天光与子夜深蓝夜幕 + 营业建筑暖灯氛围渲染
+   */
+  renderTimeOfDayLighting(ctx, phase = 'dawn', visNodes = [], nodeStates = {}, zoomScale = 1) {
+    if (!ctx) return;
+    const { w, h } = this._viewportSize();
+
+    if (phase === 'night') {
+      // 子夜真实深蓝寒夜幕色 + 四周冷靛微暗晕
+      ctx.save();
+      ctx.fillStyle = 'rgba(12, 22, 44, 0.56)';
+      ctx.fillRect(0, 0, w, h);
+      const nightVignette = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.26, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      nightVignette.addColorStop(0, 'rgba(12, 20, 38, 0)');
+      nightVignette.addColorStop(1, 'rgba(8, 14, 28, 0.34)');
+      ctx.fillStyle = nightVignette;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+
+      // 为子夜仍在亮灯的营业屋宇（村口老酒肆、岳家茅舍等）铺设双层暖灯微光，与闭户黑屋形成强烈视觉区分
+      for (const n of visNodes) {
+        const st = nodeStates[n.id] || {};
+        const isClosed = st.isOpenNow === false;
+        const isWorldExit = Boolean(n.isWorldExit || st.isWorldExit);
+        if (isClosed || isWorldExit) continue;
+        const pos = this.worldToScreen(n.x, n.y);
+        const lOff = n.lanternOffset || { dx: 0, dy: -16 };
+        const gx = pos.sx + lOff.dx * this.zoom;
+        const gy = pos.sy + lOff.dy * this.zoom;
+        const outerR = (n.id === 'tavern' || n.id === 'cottage' ? 88 : 66) * zoomScale;
+
+        ctx.save();
+        const outerGlow = ctx.createRadialGradient(gx, gy, Math.max(6, outerR * 0.10), gx, gy, outerR);
+        outerGlow.addColorStop(0, 'rgba(255, 214, 124, 0.64)');
+        outerGlow.addColorStop(0.38, 'rgba(242, 168, 66, 0.34)');
+        outerGlow.addColorStop(0.72, 'rgba(218, 128, 42, 0.12)');
+        outerGlow.addColorStop(1, 'rgba(218, 128, 42, 0)');
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(gx, gy, outerR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 窗棂暖灯明芯
+        const coreR = Math.max(10, 22 * zoomScale);
+        const coreGlow = ctx.createRadialGradient(gx, gy, 2, gx, gy, coreR);
+        coreGlow.addColorStop(0, 'rgba(255, 240, 192, 0.78)');
+        coreGlow.addColorStop(1, 'rgba(255, 196, 98, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(gx, gy, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+
+    drawPhaseAtmosphereOverlay(ctx, w, h, phase);
+    if (phase === 'dusk') {
+      ctx.save();
+      const duskWarm = ctx.createRadialGradient(w * 0.2, h * 0.18, 40, w * 0.2, h * 0.18, Math.max(w, h) * 0.75);
+      duskWarm.addColorStop(0, 'rgba(232, 134, 62, 0.14)');
+      duskWarm.addColorStop(1, 'rgba(72, 42, 28, 0.08)');
+      ctx.fillStyle = duskWarm;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
   render(viewModel = {}) {
     if (this._destroyed || !this.ctx || !this.canvas) return;
     this.lastViewModel = viewModel;
@@ -511,8 +734,16 @@ export class LocalScrollMapCanvas {
       drawSongScrollMountBorder(ctx, origin.sx, origin.sy, drawW, drawH, w, h);
     }
 
-    // 四时辰统一天光叠层
-    drawPhaseAtmosphereOverlay(ctx, w, h, phase);
+    const zoomScale = Math.min(1.25, Math.max(0.75, 0.55 + this.zoom * 0.55));
+
+    // SPEC-156: 三阶乡里营造手绘实景设施叠层（绘制于夜幕天光之下，令暖灯与时辰氛围自然统合）
+    this.renderVillageUpgradeOverlays(ctx, {
+      villageLevel: viewModel.villageLevel || 1,
+      villageUpgrades: viewModel.villageUpgrades || []
+    });
+
+    // 四时辰统一天光与子夜深蓝夜幕 + 营业建筑暖灯叠层
+    this.renderTimeOfDayLighting(ctx, phase, visNodes, nodeStates, zoomScale);
 
     // 仅在鼠标悬停预览路线或主角步行途中轻描单缕飞白行路笔迹（常态不画僵硬拓扑蛛网线，保留整幅宋画街巷呼吸感）
     if (this.highlightedRoute.length >= 2) {
@@ -534,7 +765,6 @@ export class LocalScrollMapCanvas {
     }
 
     const labelNodes = [];
-    const zoomScale = Math.min(1.25, Math.max(0.75, 0.55 + this.zoom * 0.55));
 
     // 地标状态光晕、改造暖灯、子夜闭户态与门禁标识
     for (const n of visNodes) {

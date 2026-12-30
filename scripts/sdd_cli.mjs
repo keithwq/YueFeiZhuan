@@ -230,19 +230,21 @@ export function lintSpecs(rootDir = ROOT_DIR) {
 }
 
 export function analyzeParallelTracks(rootDir = ROOT_DIR) {
-  const specs = parseAllSpecs(rootDir).filter((s) =>
+  const allNonClosed = parseAllSpecs(rootDir).filter((s) =>
     s.status === 'Draft' || s.status === 'Approved' || s.status === 'In Progress'
   );
+  // 与 lintSpecs 保持唯一口径：仅 Approved / In Progress 活跃并发轨道计入文件锁冲突；排队中的 Draft 仅列示不误报并发冲突
+  const activeTracks = allNonClosed.filter((s) => s.status === 'Approved' || s.status === 'In Progress');
   const overlaps = [];
-  for (let i = 0; i < specs.length; i += 1) {
-    for (let j = i + 1; j < specs.length; j += 1) {
-      const hit = specs[i].codeTargets.filter((t) => specs[j].codeTargets.includes(t));
+  for (let i = 0; i < activeTracks.length; i += 1) {
+    for (let j = i + 1; j < activeTracks.length; j += 1) {
+      const hit = activeTracks[i].codeTargets.filter((t) => activeTracks[j].codeTargets.includes(t));
       if (hit.length > 0) {
-        overlaps.push({ a: specs[i].specId, b: specs[j].specId, files: hit });
+        overlaps.push({ a: activeTracks[i].specId, b: activeTracks[j].specId, files: hit });
       }
     }
   }
-  return { tracks: specs, overlaps };
+  return { tracks: allNonClosed, activeTracks, overlaps };
 }
 
 export function printTracks(rootDir = ROOT_DIR) {

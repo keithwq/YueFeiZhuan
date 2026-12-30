@@ -723,11 +723,53 @@ body[data-stage="duel"] .chronicle-toast {
 
 .cabinet-body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 12px 14px 20px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(77, 112, 106, 0.56) rgba(233, 223, 204, 0.45);
+  padding: 12px 14px 38px;
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink-primary);
+}
+
+.cabinet-body::-webkit-scrollbar {
+  width: 7px;
+}
+
+.cabinet-body::-webkit-scrollbar-track {
+  background: rgba(233, 223, 204, 0.55);
+}
+
+.cabinet-body::-webkit-scrollbar-thumb {
+  background: rgba(77, 112, 106, 0.48);
+  border-radius: 4px;
+}
+
+.cabinet-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(57, 88, 83, 0.72);
+}
+
+.lacquer-cabinet.has-more-below::after {
+  content: '下展阅余卷';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+  pointer-events: none;
+  font-family: var(--font-kai);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--celadon-deep);
+  background: linear-gradient(180deg, rgba(233, 223, 204, 0) 0%, rgba(233, 223, 204, 0.94) 72%, rgba(233, 223, 204, 0.99) 100%);
+  z-index: 4;
 }
 
 .cab-hero-row {
@@ -2075,6 +2117,58 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   pointer-events: none;
 }
 
+/* SPEC-156: 汤阴小舆图高对比度素绢村貌牌（去重日期/时辰/地名，绝不让深山吞字） */
+.scene-location-plate.is-tangyin-hub-plate {
+  padding: 7px 16px 7px 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(248, 243, 233, 0.96) 0%, rgba(236, 227, 209, 0.96) 100%);
+  border: 1px solid var(--border-ink-strong);
+  box-shadow: var(--shadow-float), var(--mount-double-line);
+}
+
+.scene-location-plate.is-tangyin-hub-plate .location-era-sub {
+  color: var(--ink-secondary);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.scene-location-plate.is-tangyin-hub-plate .location-place-title {
+  font-size: 17px;
+  letter-spacing: 2.5px;
+  color: var(--ink-primary);
+}
+
+/* SPEC-156: 全屏肃穆仪式（慈母刺字）HUD 避让与暗场低对比角标适配 */
+body.ceremony-immersive #top-plaque {
+  display: none !important;
+}
+
+body.ceremony-immersive .song-stage-viewport {
+  height: 100vh;
+}
+
+.ceremony-immersive-stage .scene-location-plate,
+.grade-tattoo-night .scene-location-plate {
+  background: linear-gradient(90deg, rgba(20, 18, 16, 0.62) 0%, rgba(20, 18, 16, 0.34) 74%, transparent 100%);
+}
+
+.ceremony-immersive-stage .scene-location-plate .location-era-seal,
+.grade-tattoo-night .scene-location-plate .location-era-seal {
+  opacity: 0.78;
+  filter: brightness(0.84) saturate(0.85);
+}
+
+.ceremony-immersive-stage .scene-location-plate .location-era-sub,
+.grade-tattoo-night .scene-location-plate .location-era-sub {
+  color: rgba(226, 214, 192, 0.68);
+}
+
+.ceremony-immersive-stage .scene-location-plate .location-place-title,
+.grade-tattoo-night .scene-location-plate .location-place-title {
+  color: rgba(242, 234, 218, 0.86);
+  text-shadow: 0 2px 10px rgba(8, 10, 14, 0.82);
+}
+
 .location-era-seal {
   display: inline-flex;
   align-items: center;
@@ -2121,41 +2215,72 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 24px 8% 12px;
+  padding: 18px 6.5% 0;
+  margin-bottom: -16px;
   gap: 24px;
   min-height: 0;
 }
 
 .theatrical-actors-layer.village-layout,
 .theatrical-actors-layer.edict-layout {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.edict-center-column {
+  flex: 0 1 clamp(240px, 34vw, 390px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 10px;
+  z-index: 6;
+  margin-bottom: 14px;
+}
+
+.edict-center-column .stage-choice-constellation {
+  max-width: 100%;
+  width: 100%;
+  padding: 2px 0;
+  margin-bottom: 0;
+  gap: 7px;
+}
+
+.edict-center-column .ink-choice-slip.dialogue-ink-ribbon {
+  max-width: 100%;
+  padding: 8px 18px;
 }
 
 .theatrical-actors-layer.choice-theater-layout {
   align-items: flex-end;
   justify-content: space-between;
-  padding: 24px 5.5% 18px;
+  padding: 18px 4.5% 0;
+  margin-bottom: -16px;
   gap: 18px;
 }
 
 .actor-slot-spacer {
-  width: 215px;
-  max-width: 28vw;
+  width: 240px;
+  max-width: 30vw;
   pointer-events: none;
 }
 
 .theatrical-actor {
   position: relative;
-  width: 238px;
-  max-width: 30vw;
+  width: 268px;
+  max-width: 31vw;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 14px 26px rgba(42, 35, 28, 0.24));
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease, opacity 0.38s ease;
+  filter: drop-shadow(0 12px 22px rgba(24, 20, 16, 0.28));
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.36s ease, opacity 0.36s ease;
   transform-origin: center bottom;
 }
 
@@ -2175,30 +2300,54 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   display: block;
 }
 
-.grade-cottage-dawn .theatrical-actor .actor-portrait-img {
-  filter: sepia(0.11) brightness(0.91) contrast(1.04);
+/* SPEC-156: 真 Alpha 透明抠底立绘自然贴底落地（零纸底椭圆晕，零半空悬浮） */
+.theatrical-actor .actor-portrait-img.stage-portrait--grounded,
+.actor-portrait-img.stage-portrait--grounded,
+.gate-bounce-actor .actor-portrait-img.stage-portrait--grounded {
+  width: 100%;
+  height: min(374px, 54vh);
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: contrast(1.02);
 }
 
-.theatrical-actor.actor-speaking {
-  transform: scale(1.05) translateY(-6px);
-  filter: drop-shadow(0 18px 32px rgba(42, 35, 28, 0.28));
+.grade-cottage-dawn .theatrical-actor .actor-portrait-img {
+  filter: sepia(0.08) brightness(0.94) contrast(1.03);
+}
+
+.grade-cottage-dawn .theatrical-actor .actor-portrait-img.stage-portrait--grounded,
+.grade-tattoo-night .theatrical-actor .actor-portrait-img.stage-portrait--grounded {
+  filter: brightness(0.92) contrast(1.04);
+}
+
+.theatrical-actor.actor-speaking,
+.theatrical-actor.stage-portrait--speaking {
+  transform: scale(1.03);
+  opacity: 1;
+  filter: drop-shadow(0 14px 26px rgba(24, 20, 16, 0.34));
   z-index: 6;
 }
 
-.theatrical-actor.actor-speaking .actor-portrait-img {
-  filter: sepia(0.04) brightness(1.01) contrast(1.04);
+.theatrical-actor.actor-speaking .actor-portrait-img,
+.theatrical-actor.stage-portrait--speaking .actor-portrait-img {
+  filter: brightness(1.02) contrast(1.03);
 }
 
-.theatrical-actor.actor-dimmed {
-  transform: scale(0.92) translateY(8px);
-  filter: brightness(0.76) saturate(0.75) drop-shadow(0 10px 18px rgba(42, 35, 28, 0.18));
-  opacity: 0.88;
+/* SPEC-156: 非发言人以低明度+轻去饱和压暗区分主次，严禁低透明度幽灵透底 */
+.theatrical-actor.actor-dimmed,
+.stage-portrait--dimmed {
+  transform: scale(0.95);
+  filter: brightness(0.68) saturate(0.82) drop-shadow(0 8px 16px rgba(18, 16, 14, 0.24));
+  opacity: 0.96;
   z-index: 3;
 }
 
 .theatrical-actor.actor-ambient {
-  transform: scale(0.96) translateY(2px);
-  filter: brightness(0.9) saturate(0.9) drop-shadow(0 12px 22px rgba(42, 35, 28, 0.2));
+  transform: scale(0.97);
+  filter: brightness(0.90) saturate(0.92) drop-shadow(0 10px 20px rgba(24, 20, 16, 0.22));
+  opacity: 0.98;
   z-index: 4;
 }
 
@@ -2898,6 +3047,24 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
 .intro-film-fade { animation: introFilmReveal 0.72s ease-out both; }
 @keyframes introFilmReveal { 0% { opacity: 0.25; } 100% { opacity: 1; } }
 
+/* SPEC-156: 5 拍片头图文严格同步淡入，消除双重嵌套淡入与第 2/4 拍字幕延迟 */
+.intro-reel-stage.intro-film-synced .intro-film-backdrop,
+.intro-reel-stage.intro-film-synced .intro-film-subtitle-dock {
+  opacity: 0;
+  transition: opacity 0.42s ease-out, transform 0.42s ease-out;
+}
+
+.intro-reel-stage.intro-film-synced .intro-film-subtitle-dock {
+  animation: none;
+  transform: translateY(4px);
+}
+
+.intro-reel-stage.intro-film-synced.is-beat-revealed .intro-film-backdrop,
+.intro-reel-stage.intro-film-synced.is-beat-revealed .intro-film-subtitle-dock {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .intro-film-backdrop {
   position: absolute;
   inset: 0;
@@ -3266,11 +3433,29 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
 }
 
 .imperial-edict-banner.edict-center-scroll {
+  width: 100%;
   max-width: 330px;
-  padding: 16px 20px;
+  padding: 13px 16px;
   align-self: center;
-  margin-bottom: 18px;
+  margin-bottom: 0;
   z-index: 4;
+}
+
+.edict-choice-layout .imperial-edict-banner.edict-center-scroll {
+  max-width: 310px;
+  padding: 10px 14px;
+}
+
+.edict-choice-layout .edict-seal-top {
+  font-size: 18px;
+  letter-spacing: 4px;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+}
+
+.edict-choice-layout .imperial-edict-banner p {
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .edict-seal-top {
@@ -3404,12 +3589,37 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   text-shadow: 0 2px 12px rgba(10, 12, 16, 0.9);
 }
 
+.tattoo-oil-glow.is-pulsing {
+  animation: oilLampPulse 2.4s ease-in-out infinite;
+}
+
+.tattoo-brush-char.ritual-char.is-just-inscribed {
+  animation: tattooNeedleBloom 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .tattoo-depart-slip {
   min-width: 280px;
   justify-content: center;
   background: linear-gradient(180deg, #b6392c 0%, #8c2319 100%);
   color: #faf4e8;
   border: 1px solid rgba(246, 212, 152, 0.72);
+  transition: opacity 0.48s ease, transform 0.48s ease;
+}
+
+.tattoo-depart-slip[data-depart-ready="0"] {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.tattoo-depart-slip[data-depart-ready="1"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes tattooNeedleBloom {
+  0% { opacity: 0.72; transform: scale(1.24); box-shadow: 0 0 38px rgba(226, 84, 52, 0.85); }
+  100% { opacity: 1; transform: scale(1.04); box-shadow: 0 0 26px rgba(197, 59, 45, 0.52); }
 }
 
 @keyframes tattooInkBloom {
@@ -3575,6 +3785,16 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   filter: drop-shadow(0 14px 26px rgba(42, 35, 28, 0.26));
 }
 
+.fighter-portrait-frame:has(img[src*="_cutout.png"]) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.fighter-portrait-frame:has(img[src*="_cutout.png"]) .fighter-portrait-img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
 .fighter-portrait-frame.compact-duel-frame {
   width: 182px;
   height: 224px;
@@ -3682,18 +3902,15 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
 
 .clash-center-zone {
   min-width: 0;
-  max-width: min(470px, 44vw);
+  width: 100%;
+  max-width: none;
+  justify-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
   height: 100%;
-}
-
-.spar-center-zone {
-  flex: 1 1 auto;
-  align-items: flex-end;
 }
 
 .formal-center-zone {
@@ -3722,30 +3939,61 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   text-align: center;
 }
 
+.spar-center-zone {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .master-stance-callout {
   position: relative;
-  max-width: 490px;
-  padding: 13px 18px 14px;
+  align-self: flex-end;
+  margin-left: auto;
+  margin-right: 8px;
+  max-width: min(460px, 100%);
+  width: fit-content;
+  box-sizing: border-box;
+  padding: 12px 18px 13px;
   border-radius: 3px;
-  background: rgba(243, 236, 224, 0.95);
+  background: rgba(243, 236, 224, 0.96);
   border: 1px solid var(--border-ink-strong);
-  border-right: 3.5px solid var(--ochre);
+  border-right: 4px solid var(--ochre);
   box-shadow: var(--shadow-float), var(--mount-double-line);
   text-align: right;
   animation: outcomeRibbonReveal 0.36s ease-out both;
 }
 
+.master-stance-callout::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  width: 0;
+  height: 0;
+  transform: translateY(-50%);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 8px solid var(--ochre);
+}
+
 .master-stance-callout.stance-fierce { border-right-color: var(--cinnabar); }
+.master-stance-callout.stance-fierce::after { border-left-color: var(--cinnabar); }
 .master-stance-callout.stance-steady { border-right-color: var(--celadon); }
+.master-stance-callout.stance-steady::after { border-left-color: var(--celadon); }
 .master-stance-callout.stance-feint { border-right-color: var(--ochre); }
+.master-stance-callout.stance-feint::after { border-left-color: var(--ochre); }
 
 .master-stance-head {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
-  white-space: nowrap;
 }
 
 .master-stance-who {
@@ -3791,11 +4039,13 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
 .master-stance-line {
   margin: 0;
   font-family: var(--font-body);
-  font-size: clamp(14px, 1.45vw, 16px);
-  line-height: 1.55;
-  letter-spacing: 1px;
+  font-size: clamp(13.5px, 1.38vw, 15.5px);
+  line-height: 1.58;
+  letter-spacing: 0.8px;
   color: var(--ink-secondary);
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* 交锋无框泼墨破招印 */
@@ -3804,7 +4054,9 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 12px 24px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 22px;
   border-radius: 4px;
   background: rgba(243, 236, 224, 0.94);
   border: 1px solid var(--border-ink-strong);
@@ -3842,14 +4094,19 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
 
 .spar-exchange-matchup {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(13.5px, 1.45vw, 16px);
+  font-size: clamp(13px, 1.4vw, 15.5px);
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   color: var(--ink-primary);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
 }
 
 .duel-finish-verdict .spar-exchange-matchup,
@@ -4122,6 +4379,17 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   background: rgba(243, 236, 224, 0.94);
   border: 1px solid var(--border-ink-strong);
   box-shadow: 0 3px 8px rgba(42, 35, 28, 0.22);
+}
+
+.song-fuda-card.is-long-title .fuda-title-strip {
+  top: 6px;
+  left: 6px;
+  padding: 5px 3px;
+  font-size: 12.5px;
+  line-height: 1.04;
+  letter-spacing: 1.2px;
+  max-height: calc(100% - 34px);
+  overflow: hidden;
 }
 
 .song-fuda-card.compact-fuda .fuda-title-strip {
@@ -4403,6 +4671,12 @@ body[data-phase="night"] .theatrical-stage[data-atmosphere="night_candle"] .thea
   gap: 8px;
   pointer-events: none;
   animation: outcomeRibbonReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.stage-outcome-ribbon.is-fading-out {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
 .tangyin-local-map-stage .stage-outcome-ribbon {
@@ -4601,22 +4875,26 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
 .mentor-trump-bestowal-showcase {
   display: flex;
   align-items: center;
-  gap: 22px;
-  padding: 18px 26px;
+  gap: 18px;
+  padding: 16px 20px;
   border-radius: 4px;
   background:
     linear-gradient(145deg, rgba(243, 236, 224, 0.97) 0%, rgba(233, 223, 204, 0.98) 100%),
     url('../../assets/ui/ui_silk_texture.webp') repeat;
   border: 1.5px solid var(--border-ink-strong);
   box-shadow: var(--shadow-float), var(--mount-double-line);
-  max-width: 580px;
+  max-width: min(560px, 100%);
+  width: 100%;
+  box-sizing: border-box;
   z-index: 22;
 }
 
-.bestowal-card-mount .song-fuda-card { width: 112px; pointer-events: none; filter: none !important; border-color: var(--cinnabar); }
-.bestowal-meta-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.bestowal-skill-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 3px; color: var(--ink-primary); }
-.bestowal-skill-effect { margin: 0; font-family: var(--font-kai); font-size: 14.5px; line-height: 1.55; color: var(--ink-secondary); }
+.bestowal-card-mount { flex: 0 0 auto; }
+.bestowal-card-mount .song-fuda-card { width: 118px; pointer-events: none; filter: none !important; border-color: var(--cinnabar); }
+.bestowal-card-mount .song-fuda-card.is-long-title .fuda-title-strip { font-size: 12px; letter-spacing: 1px; padding: 4px 3px; max-height: calc(100% - 32px); }
+.bestowal-meta-col { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; flex: 1 1 auto; }
+.bestowal-skill-title { font-family: var(--font-display); font-size: clamp(18px, 1.9vw, 22px); letter-spacing: 2px; color: var(--ink-primary); word-break: break-word; }
+.bestowal-skill-effect { margin: 0; font-family: var(--font-kai); font-size: 13.5px; line-height: 1.55; color: var(--ink-secondary); word-break: break-word; }
 .bestowal-equip-hint {
   padding: 3px 10px;
   border-radius: 3px;
@@ -4631,7 +4909,9 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 8px 16px;
+  min-width: 0;
+  padding: 8px 12px;
+  box-sizing: border-box;
   z-index: 24;
 }
 
@@ -4655,8 +4935,12 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   right: auto !important;
   transform: none !important;
   margin: 0 auto !important;
-  width: min(92%, 560px);
-  padding: 20px 24px !important;
+  width: min(94%, 560px);
+  max-width: calc(100% - 16px);
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 18px 22px !important;
   border-radius: 4px;
   background:
     linear-gradient(180deg, rgba(243, 236, 224, 0.98) 0%, rgba(233, 223, 204, 0.99) 100%),
@@ -5513,8 +5797,8 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   color: var(--ink-muted);
 }
 
-/* 单排五枚点亮式宋代立志契印 */
-.tangyin-seal-bar { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* 单排五枚点亮式宋代立志契印与游戏内素绢浮签 */
+.tangyin-seal-bar { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .tangyin-seal-bar.is-interior-bar { width: 100%; margin-bottom: 4px; }
 .tangyin-seal-bar.is-hub-bar {
   position: absolute;
@@ -5529,18 +5813,26 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
 }
 
 .tangyin-seal-bar-caption {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border-ink);
+  font-family: var(--font-serif);
   font-size: 11.5px;
   color: var(--celadon-deep);
   font-weight: 700;
   letter-spacing: 1px;
   white-space: nowrap;
-  padding-right: 6px;
-  border-right: 1px solid var(--border-ink);
+  padding: 2px 8px 2px 0;
+  cursor: pointer;
 }
+
+.tangyin-seal-bar-caption:hover { color: var(--cinnabar); }
 
 .tangyin-seal-row { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px; }
 
 .tangyin-seal-node {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -5548,7 +5840,16 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   border-radius: 3px;
   background: rgba(243, 236, 224, 0.92);
   border: 1px solid var(--border-ink);
-  cursor: help;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.tangyin-seal-node:hover,
+.tangyin-seal-node:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--celadon-deep);
+  outline: none;
 }
 
 .tangyin-seal-node.is-lit {
@@ -5579,36 +5880,154 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   text-shadow: 0 1px 1px rgba(68, 16, 12, 0.45);
 }
 
-.tangyin-seal-meta { display: flex; flex-direction: column; line-height: 1.15; }
+.tangyin-seal-meta { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
 .tangyin-seal-name { font-size: 11px; font-weight: 600; color: var(--ink-primary); white-space: nowrap; }
 .tangyin-seal-val { font-style: normal; font-size: 10px; color: var(--ink-muted); white-space: nowrap; }
 .tangyin-seal-node.is-lit .tangyin-seal-val { color: var(--celadon-deep); font-weight: 700; }
 .tangyin-seal-bar.is-hub-bar .tangyin-seal-meta { display: none; }
 .tangyin-seal-bar.is-hub-bar .tangyin-seal-node { padding: 2px; border: none; background: transparent; }
 
+.seal-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(332px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(247, 241, 230, 0.98) 0%, rgba(235, 226, 208, 0.99) 100%),
+    url('../../assets/ui/ui_silk_texture.webp') repeat;
+  border: 1.5px solid var(--border-ink-strong);
+  box-shadow: 0 14px 32px rgba(42, 35, 28, 0.24), var(--mount-double-line);
+  z-index: 28;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.tangyin-seal-bar.is-interior-bar .seal-popover {
+  right: auto;
+  left: 50%;
+  width: min(360px, calc(100vw - 32px));
+  transform: translate(-50%, -4px);
+}
+
+.seal-popover.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.tangyin-seal-bar.is-interior-bar .seal-popover.is-open {
+  transform: translate(-50%, 0);
+}
+
+.seal-popover-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--border-ink);
+}
+
+.seal-popover-kicker {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--celadon-deep);
+  letter-spacing: 1.5px;
+}
+
+.seal-popover-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.seal-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seal-popover-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 3px;
+  background: rgba(243, 236, 224, 0.72);
+  border: 1px solid rgba(116, 86, 52, 0.22);
+}
+
+.seal-popover-row.is-lit {
+  background: rgba(221, 231, 228, 0.56);
+  border-color: var(--border-celadon);
+}
+
+.seal-popover-row.is-focused {
+  border-color: var(--cinnabar);
+  box-shadow: 0 0 0 1px rgba(166, 50, 38, 0.22);
+}
+
+.seal-popover-stamp {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin-top: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f3ece0;
+  background: transparent url('../../assets/ui/ui_seal_muted.png') center / contain no-repeat;
+}
+
+.seal-popover-row.is-lit .seal-popover-stamp {
+  background-image: url('../../assets/ui/ui_seal_cinnabar.png');
+}
+
+.seal-popover-body { flex: 1 1 auto; min-width: 0; }
+.seal-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink-primary); }
+.seal-popover-status { font-size: 11px; color: var(--ink-muted); font-weight: 700; }
+.seal-popover-row.is-lit .seal-popover-status { color: var(--celadon-deep); }
+.seal-popover-detail { margin-top: 2px; font-size: 11px; line-height: 1.45; color: var(--ink-secondary); word-break: break-word; }
+
 .mid-stage-decision-overlay.tangyin-interior-choices {
   position: absolute;
   left: 50%;
-  top: 48%;
+  top: 46%;
   transform: translate(-50%, -50%);
   z-index: 14;
   width: min(520px, calc(100% - 460px));
   min-width: 320px;
-  max-height: calc(100% - 250px);
-  overflow-y: auto;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 4px;
+  gap: 6px;
+  padding: 4px;
   pointer-events: auto;
 }
 
 .mid-stage-decision-overlay.tangyin-interior-choices .stage-choice-constellation {
   width: 100%;
   max-width: 100%;
-  padding: 4px 0;
+  padding: 2px 0;
+  gap: 6px;
+}
+
+.mid-stage-decision-overlay.tangyin-interior-choices .ink-choice-slip.dialogue-ink-ribbon.is-interior-action {
+  padding: 8px 18px;
 }
 
 /* 汤阴乡里营造与铺面货架 */
@@ -6305,10 +6724,17 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   .song-fuda-card { width: 112px; }
   .fuda-title-strip { font-size: 14px; padding: 5px 3px; }
   .master-stance-line { white-space: normal; }
-  .imperial-edict-banner.edict-center-scroll { max-width: 250px; padding: 12px 14px; }
-  .theatrical-actors-layer.choice-theater-layout { padding: 14px 2.8% 12px; gap: 10px; }
-  .theatrical-actors-layer.choice-theater-layout .theatrical-actor { width: 152px; }
-  .theatrical-actors-layer.choice-theater-layout .actor-portrait-img { height: 204px; }
+  .imperial-edict-banner.edict-center-scroll { max-width: 260px; padding: 10px 12px; }
+  .edict-center-column { flex: 0 1 min(340px, calc(100% - 376px)); gap: 7px; }
+  .theatrical-actors-layer.edict-layout { padding: 12px 1.8% 0; gap: 8px; }
+  .theatrical-actors-layer.edict-layout .theatrical-actor { width: 172px; flex: 0 0 172px; }
+  .theatrical-actors-layer.edict-layout .actor-portrait-img.stage-portrait--grounded { height: min(278px, 42vh); }
+  .tattoo-calligraphy-monument { gap: 16px; }
+  .tattoo-brush-char { width: 72px; height: 72px; font-size: 40px; }
+  .theatrical-actors-layer.choice-theater-layout { padding: 14px 2.2% 0; margin-bottom: -14px; gap: 10px; }
+  .theatrical-actors-layer.choice-theater-layout .theatrical-actor { width: 176px; }
+  .theatrical-actors-layer.choice-theater-layout .actor-portrait-img { height: 224px; }
+  .theatrical-actors-layer.choice-theater-layout .actor-portrait-img.stage-portrait--grounded { height: min(278px, 42vh); }
   .stage-choice-constellation { gap: 7px; padding: 6px 4px; max-width: min(540px, calc(100vw - 290px)); }
   .stage-choice-constellation.song-dialogue-choice-list { max-width: min(530px, calc(100vw - 310px)); margin-bottom: 6px; }
   .stage-choice-constellation.song-interior-action-list { max-width: min(400px, calc(100vw - 320px)); }
@@ -6339,15 +6765,18 @@ body[data-stage="duel"] .duel-story-aftermath-bar {
   .gate-bounce-card { padding: 13px 15px; }
   .gate-bounce-quote { font-size: 13.5px; }
   [data-tangyin-interior] .theatrical-actors-layer,
-  .interior-fullscreen-stage .theatrical-actors-layer { padding: 16px 1.6% 14px; gap: 8px; }
+  .interior-fullscreen-stage .theatrical-actors-layer { padding: 12px 1.2% 0; margin-bottom: -14px; gap: 8px; }
   [data-tangyin-interior] .theatrical-actor,
-  .interior-fullscreen-stage .theatrical-actor { width: 148px; flex: 0 0 148px; }
+  .interior-fullscreen-stage .theatrical-actor { width: 178px; flex: 0 0 178px; }
   [data-tangyin-interior] .theatrical-actor .actor-portrait-img,
-  .interior-fullscreen-stage .theatrical-actor .actor-portrait-img { height: 220px; }
-  .mid-stage-decision-overlay.tangyin-interior-choices { width: min(440px, calc(100% - 344px)); min-width: 280px; top: 49%; }
+  .interior-fullscreen-stage .theatrical-actor .actor-portrait-img { height: 240px; }
+  [data-tangyin-interior] .theatrical-actor .actor-portrait-img.stage-portrait--grounded,
+  .interior-fullscreen-stage .theatrical-actor .actor-portrait-img.stage-portrait--grounded { height: min(290px, 44vh); }
+  .mid-stage-decision-overlay.tangyin-interior-choices { width: min(440px, calc(100% - 372px)); min-width: 280px; top: 46%; gap: 5px; }
+  .mid-stage-decision-overlay.tangyin-interior-choices .ink-choice-slip.dialogue-ink-ribbon.is-interior-action { padding: 7px 14px; }
   .tangyin-seal-bar.is-interior-bar .tangyin-seal-name { display: none; }
   .tangyin-seal-bar.is-hub-bar { top: 60px; right: 16px; padding: 6px 12px; }
-  .tangyin-local-map-controls { top: 76px; left: 12px; padding: 4px 10px; }
+  .tangyin-local-map-controls { top: 82px; left: 16px; padding: 4px 10px; }
   .tangyin-settlement-map-stage .tangyin-local-map-controls { top: auto; bottom: 12px; left: 12px; }
   .tangyin-local-map-stage .tangyin-hub-whisper .dialogue-scroll-box { max-width: calc(100% - 16px); padding: 10px 22px; }
   .tangyin-local-map-stage .tangyin-hub-whisper .spoken-dialogue-text { font-size: 12px; }

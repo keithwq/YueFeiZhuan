@@ -323,18 +323,18 @@ export const DUEL_CARDS = Object.freeze([
     name: '沥泉龙吟斩旗',
     mode: 'martial',
     tier: 'trump',
-    stanceTag: 'feint',
+    stanceTag: 'fierce',
     basePower: 40,
     postureDamage: 36,
     comboFrom: 'steady',
-    fieldSynergy: 'storm_xiaoshang_mud',
+    fieldSynergy: 'snow_yellow_river_ice',
     artSrc: './assets/cards/card_trump_liquan_dragon.jpg',
     cutInArtSrc: './assets/cards/card_trump_liquan_dragon.jpg',
     vfxProfile: 'ultimate_dragon_flag',
     isSignature: true,
     cutInSeal: '奥义',
     cutInTagline: '沥泉青龙卷寒雪，孤枪直斩敌帅旗',
-    roleSummary: '压箱虚招绝技，借力反杀猛攻（每场限施一次）'
+    roleSummary: '压箱猛攻绝技，盘龙抖杆直破铁壁稳守（每场限施一次）'
   },
 
   // --- 朝堂舌战（debate）：专属文战三势牌画与墨浪/经卷/算筹动效 + 2 压箱文战绝唱 ---

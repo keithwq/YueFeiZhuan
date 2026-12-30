@@ -89,12 +89,57 @@ export function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
+const STAGE_CUTOUT_BY_FILENAME = Object.freeze({
+  'portrait_yue_fei_youth_unarmed.jpg': './assets/prologue/portrait_yue_fei_youth_unarmed_cutout.png',
+  'portrait_yue_fei_youth.jpg': './assets/prologue/portrait_yue_fei_youth_cutout.png',
+  'portrait_yue_fei_youth_fierce.jpg': './assets/prologue/portrait_yue_fei_youth_fierce_cutout.png',
+  'portrait_yue_fei_young_officer.jpg': './assets/prologue/portrait_yue_fei_young_officer_cutout.png',
+  'portrait_mother_yao_solemn.jpg': './assets/prologue/portrait_mother_yao_solemn_cutout.png',
+  'portrait_niu_gao_youth.jpg': './assets/prologue/portrait_niu_gao_youth_cutout.png',
+  'portrait_niu_gao_youth_angry.jpg': './assets/prologue/portrait_niu_gao_youth_angry_cutout.png',
+  'hero_zhou_tong.webp': './assets/portraits/cutouts/hero_zhou_tong_cutout.png',
+  'hero_liang_xing.webp': './assets/portraits/cutouts/hero_liang_xing_cutout.png',
+  'arch_master_artisan.webp': './assets/portraits/cutouts/arch_master_artisan_cutout.png',
+  'arch_medical_saint.webp': './assets/portraits/cutouts/arch_medical_saint_cutout.png',
+  'arch_merchant_tycoon.webp': './assets/portraits/cutouts/arch_merchant_tycoon_cutout.png',
+  'arch_inquisitor_spymaster.webp': './assets/portraits/cutouts/arch_inquisitor_spymaster_cutout.png',
+  'hero_yue_fei.webp': './assets/portraits/cutouts/hero_yue_fei_cutout.png',
+  'hero_zong_ze.webp': './assets/portraits/cutouts/hero_zong_ze_cutout.png',
+  'hero_zhang_xian.webp': './assets/portraits/cutouts/hero_zhang_xian_cutout.png',
+  'hero_niu_gao.webp': './assets/portraits/cutouts/hero_niu_gao_cutout.png',
+  'hero_han_shizhong.webp': './assets/portraits/cutouts/hero_han_shizhong_cutout.png',
+  'hero_liang_hongyu.webp': './assets/portraits/cutouts/hero_liang_hongyu_cutout.png',
+  'hero_li_qingzhao.webp': './assets/portraits/cutouts/hero_li_qingzhao_cutout.png'
+});
+
+const PROLOGUE_WINTER_MARKET_BACKDROP = './assets/prologue/bg_tangyin_rice_shop_winter.jpg';
+const PROLOGUE_ZHOUTONG_INNER_HALL_BACKDROP = './assets/prologue/bg_zhoutong_inner_hall.jpg';
+const PROLOGUE_MOTHER_YAO_CALM_CUTOUT = './assets/prologue/portrait_mother_yao_cutout.png';
+const PROLOGUE_MOTHER_YAO_SOLEMN_CUTOUT = './assets/prologue/portrait_mother_yao_solemn_cutout.png';
+const PROLOGUE_WANG_GUI_YOUTH_CUTOUT = './assets/prologue/portrait_wang_gui_youth.png';
+
+function mapPathToCutoutIfAvailable(rawSrc) {
+  if (!rawSrc) return { src: rawSrc, cutout: false };
+  const s = String(rawSrc);
+  if (s.endsWith('_cutout.png') || s.endsWith('portrait_wang_gui_youth.png')) {
+    return { src: s, cutout: true };
+  }
+  const base = s.split('/').pop();
+  if (base && STAGE_CUTOUT_BY_FILENAME[base]) {
+    return { src: STAGE_CUTOUT_BY_FILENAME[base], cutout: true };
+  }
+  return { src: s, cutout: false };
+}
+
 export function indexArtManifest(manifestJson) {
   const portraitsById = new Map();
   const eventsById = new Map();
   const eventVideosById = new Map();
   const scenesById = new Map();
   const uiTexturesById = new Map();
+  const cutoutsById = new Map();
+  const prologueScenesById = new Map();
+  const villageOverlaysById = new Map();
 
   for (const item of manifestJson?.assets || []) {
     if (!item?.path) continue;
@@ -112,12 +157,26 @@ export function indexArtManifest(manifestJson) {
       uiTexturesById.set(item.id, webPath);
     }
   }
+  for (const item of manifestJson?.wave46PrologueAssets || []) {
+    if (!item?.path) continue;
+    const webPath = item.path.startsWith('./') ? item.path : `./${item.path}`;
+    if (item.domain === 'portrait_cutout') {
+      cutoutsById.set(item.id, webPath);
+    } else if (item.domain === 'prologue_scene') {
+      prologueScenesById.set(item.id, webPath);
+    } else if (item.domain === 'village_overlay') {
+      villageOverlaysById.set(item.id, webPath);
+    }
+  }
   return {
     portraitsById,
     eventsById,
     eventVideosById,
     scenesById,
     uiTexturesById,
+    cutoutsById,
+    prologueScenesById,
+    villageOverlaysById,
     worldMapSrc: './assets/map/san11_shanhe_relief_hd.jpg'
   };
 }
@@ -183,7 +242,33 @@ export function pickArchetypeIdForCharacter(character) {
   return 'arch_civil_minister';
 }
 
-export function resolvePortraitAsset(character, manifestIndex) {
+export function resolvePortraitAsset(character, manifestIndex, context = null) {
+  if (context && (context.prologue || context.youth)) {
+    const cid = character?.id || '';
+    if (cid === 'wang_gui') {
+      return {
+        kind: 'webp',
+        tier: 'prologue_youth',
+        cutout: true,
+        src: manifestIndex?.cutoutsById?.get('portrait_wang_gui_youth') || PROLOGUE_WANG_GUI_YOUTH_CUTOUT,
+        alt: `${character?.name || '少年王贵'}宋画立绘`,
+        fallbackPlaque: buildPlaqueData(character)
+      };
+    }
+    if (cid === 'yao_shi' || cid === 'mother_yao') {
+      const isSolemn = context.pose === 'solemn';
+      return {
+        kind: 'webp',
+        tier: 'prologue_youth',
+        cutout: true,
+        src: isSolemn
+          ? (manifestIndex?.cutoutsById?.get('portrait_mother_yao_solemn_cutout') || PROLOGUE_MOTHER_YAO_SOLEMN_CUTOUT)
+          : (manifestIndex?.cutoutsById?.get('portrait_mother_yao_cutout') || PROLOGUE_MOTHER_YAO_CALM_CUTOUT),
+        alt: `${character?.name || '母亲姚氏'}宋画立绘`,
+        fallbackPlaque: buildPlaqueData(character)
+      };
+    }
+  }
   const pid = character?.portraitId;
   // Level 2a: 显式具名英雄 portraitId（非 arch_* 原型）
   if (pid && !pid.startsWith('arch_') && manifestIndex?.portraitsById?.has(pid)) {
@@ -297,6 +382,83 @@ export function resolveSettlementSceneAsset(node, manifestIndex, preferredSceneI
     sealText: '宋画长卷',
     factionTint: node?.faction || 'song_court'
   };
+}
+
+export function resolveStagePortraitAsset(character, manifestIndex, customImgSrc = null, context = {}) {
+  const cid = character?.id || '';
+  const rawCustom = customImgSrc ? String(customImgSrc) : '';
+  const isPrologue = Boolean(context?.prologue || context?.youth);
+  const isMotherYao = cid === 'yao_shi' || cid === 'mother_yao' || (isPrologue && rawCustom.includes('hero_song_wusao'));
+
+  if (isMotherYao) {
+    const isSolemn = context?.pose === 'solemn' || rawCustom.includes('portrait_mother_yao_solemn');
+    const src = isSolemn
+      ? (manifestIndex?.cutoutsById?.get('portrait_mother_yao_solemn_cutout') || PROLOGUE_MOTHER_YAO_SOLEMN_CUTOUT)
+      : (manifestIndex?.cutoutsById?.get('portrait_mother_yao_cutout') || PROLOGUE_MOTHER_YAO_CALM_CUTOUT);
+    return {
+      kind: 'cutout',
+      cutout: true,
+      src,
+      alt: `${character?.name || '母亲姚氏'}宋画立绘`,
+      fallbackPlaque: buildPlaqueData(character || { name: '母亲姚氏', courtesy: '慈母' })
+    };
+  }
+
+  if (isPrologue && cid === 'wang_gui') {
+    return {
+      kind: 'cutout',
+      cutout: true,
+      src: manifestIndex?.cutoutsById?.get('portrait_wang_gui_youth') || PROLOGUE_WANG_GUI_YOUTH_CUTOUT,
+      alt: `${character?.name || '少年王贵'}宋画立绘`,
+      fallbackPlaque: buildPlaqueData(character)
+    };
+  }
+
+  if (rawCustom) {
+    const mapped = mapPathToCutoutIfAvailable(rawCustom);
+    return {
+      kind: mapped.cutout ? 'cutout' : 'webp',
+      cutout: mapped.cutout,
+      src: mapped.src,
+      alt: `${character?.name || '宋画立绘'}`,
+      fallbackPlaque: buildPlaqueData(character)
+    };
+  }
+
+  const base = resolvePortraitAsset(character, manifestIndex, context);
+  if (base?.kind === 'webp' && base.src) {
+    const mapped = mapPathToCutoutIfAvailable(base.src);
+    return {
+      ...base,
+      kind: mapped.cutout ? 'cutout' : base.kind,
+      cutout: Boolean(base.cutout || mapped.cutout),
+      src: mapped.src
+    };
+  }
+  return base;
+}
+
+export function resolvePrologueSceneBackdrop(interiorOrScene, manifestIndex = null) {
+  if (!interiorOrScene) return './assets/prologue/bg_yue_cottage_dawn.jpg';
+  if (typeof interiorOrScene === 'string') {
+    const key = interiorOrScene;
+    if (key.startsWith('market_') || key === 'tangyin_market') {
+      return manifestIndex?.prologueScenesById?.get('bg_tangyin_rice_shop_winter') || PROLOGUE_WINTER_MARKET_BACKDROP;
+    }
+    if (key === 'zhoutong_inner_hall' || key === 'zhoutong_spear_entrust') {
+      return manifestIndex?.prologueScenesById?.get('bg_zhoutong_inner_hall') || PROLOGUE_ZHOUTONG_INNER_HALL_BACKDROP;
+    }
+    return key;
+  }
+  const locId = interiorOrScene.locationId || '';
+  const access = interiorOrScene.accessLevel || '';
+  if (locId === 'market' || access === 'tangyin_market_street') {
+    return manifestIndex?.prologueScenesById?.get('bg_tangyin_rice_shop_winter') || PROLOGUE_WINTER_MARKET_BACKDROP;
+  }
+  if (access === 'yard_inner_master') {
+    return manifestIndex?.prologueScenesById?.get('bg_zhoutong_inner_hall') || PROLOGUE_ZHOUTONG_INNER_HALL_BACKDROP;
+  }
+  return interiorOrScene.backdropSrc || './assets/prologue/bg_yue_cottage_dawn.jpg';
 }
 
 export function resolveBattleBackdrop(templateId) {

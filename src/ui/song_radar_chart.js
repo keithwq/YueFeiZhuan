@@ -6,6 +6,13 @@
 import { EIGHT_ARTS_META, ensureEightArtsSkills } from '../data/chronicle_characters.js';
 import { escapeHtml } from './asset_resolver.js';
 
+/**
+ * SPEC-157: 清洗八艺详注中的现代电竞术语（清零 1v1），统一地道北宋武略语境
+ */
+function formatArtRoleHint(rawHint) {
+  return String(rawHint || '').replace(/\b1v1\s*/gi, '单骑对决 · ');
+}
+
 const JADE_PLATE_SRC = './assets/ui/ui_jade_octagon_plate.png';
 const jadePlateCache = {
   img: null,
@@ -88,7 +95,7 @@ export function renderEightArtsRadarMarkup(rawSkills, {
       <div class="eight-arts-radar-caption" data-radar-caption="${escapeHtml(canvasId)}">
         <span class="radar-cap-seal">${escapeHtml(picked.shortLabel)}</span>
         <strong class="radar-cap-val">${pickedVal}</strong>
-        <span class="radar-cap-hint">${escapeHtml(picked.roleHint)}</span>
+        <span class="radar-cap-hint">${escapeHtml(formatArtRoleHint(picked.roleHint))}</span>
       </div>
     </div>
   `;
@@ -274,7 +281,7 @@ export function mountEightArtsRadarCanvas(container, rawSkills, {
     captionEl.innerHTML = `
       <span class="radar-cap-seal">${escapeHtml(m.shortLabel)}</span>
       <strong class="radar-cap-val">${val}</strong>
-      <span class="radar-cap-hint">${escapeHtml(m.roleHint)}</span>
+      <span class="radar-cap-hint">${escapeHtml(formatArtRoleHint(m.roleHint))}</span>
     `;
   };
 

@@ -19,20 +19,23 @@ export function renderSingleFudaCardHtml(
   const artSrc = card.artSrc || stance.artFallback;
   const isDisabled = disabledAll || isSealed || isUsed;
   const slotClass = compact ? '' : `fuda-slot-${idx}`;
+  const isLongTitle = Array.from(String(card.name || '')).length >= 5;
   const stateClasses = [
     'song-fuda-card',
     compact ? 'compact-fuda' : '',
     slotClass,
     `stance-${escapeHtml(card.stanceTag)}`,
     isTrump ? 'is-trump' : '',
+    isLongTitle ? 'is-long-title' : '',
     isSealed ? 'is-sealed' : '',
     isUsed ? 'is-used' : '',
     isPicked ? 'is-deck-picked' : ''
   ].filter(Boolean).join(' ');
 
+  // SPEC-155: 三合牌底脚标全程保持统一「破守 / 破虚 / 破攻」口径，严禁第三合中途变卦；hideCounterCrib 控制顶部观札提示栏隐藏直白口诀
   const footerLabel = compact
-    ? (isTrump ? `绝技 · 威 ${card.basePower}` : `威 ${card.basePower} · ${escapeHtml(stance.counterWord)}`)
-    : (hideCounterCrib ? escapeHtml(stance.label) : escapeHtml(stance.counterWord));
+    ? (isTrump ? `绝技 · ${escapeHtml(stance.counterWord)}` : `威 ${card.basePower} · ${escapeHtml(stance.counterWord)}`)
+    : escapeHtml(stance.counterWord);
 
   return `
     <button
@@ -215,15 +218,30 @@ export function renderSongFudaDuelStage(container, {
     `;
 
   let centerZoneHtml = '';
-  const leftDeltaResolve = exchange && exchange.damageToPlayer ? `-${exchange.damageToPlayer}` : (latestFormalLog && latestFormalLog.damageToPlayer ? `-${latestFormalLog.damageToPlayer}` : '');
-  const leftDeltaPosture = exchange ? (exchange.countered ? '+18' : '-24') : '';
-  const rightDeltaResolve = exchange && exchange.damageToOpponent ? `-${exchange.damageToOpponent}` : (latestFormalLog && latestFormalLog.damageToOpponent ? `-${latestFormalLog.damageToOpponent}` : '');
-  const rightDeltaPosture = exchange && exchange.countered ? '-35' : '';
+  const fmtSignedDelta = (n) => (Number.isFinite(n) && n !== 0 ? (n > 0 ? `+${n}` : `${n}`) : '');
+  const activeDeltaLog = exchange || latestFormalLog || null;
+  const leftDeltaResolve = activeDeltaLog
+    ? (Number.isFinite(activeDeltaLog.playerResolveDelta)
+      ? fmtSignedDelta(activeDeltaLog.playerResolveDelta)
+      : (activeDeltaLog.damageToPlayer ? `-${activeDeltaLog.damageToPlayer}` : ''))
+    : '';
+  const leftDeltaPosture = activeDeltaLog && Number.isFinite(activeDeltaLog.playerPostureDelta)
+    ? fmtSignedDelta(activeDeltaLog.playerPostureDelta)
+    : '';
+  const rightDeltaResolve = activeDeltaLog
+    ? (Number.isFinite(activeDeltaLog.opponentResolveDelta)
+      ? fmtSignedDelta(activeDeltaLog.opponentResolveDelta)
+      : (activeDeltaLog.damageToOpponent ? `-${activeDeltaLog.damageToOpponent}` : ''))
+    : '';
+  const rightDeltaPosture = activeDeltaLog && Number.isFinite(activeDeltaLog.opponentPostureDelta)
+    ? fmtSignedDelta(activeDeltaLog.opponentPostureDelta)
+    : '';
 
   if (isMentorMode) {
     if (exchange) {
       const taughtCard = exchange.signatureTaughtCardId ? CARD_BY_ID[exchange.signatureTaughtCardId] : null;
       if (taughtCard) {
+        const taughtStance = UNIFIED_STANCES[taughtCard.stanceTag] || UNIFIED_STANCES.fierce;
         centerZoneHtml = `
           <div class="mentor-trump-bestowal-showcase stage-ink-fade-in" aria-label="师门亲传绝技">
             <div class="bestowal-card-mount">
@@ -232,8 +250,8 @@ export function renderSongFudaDuelStage(container, {
             <div class="bestowal-meta-col">
               <span class="ink-clash-verdict-seal win">师门绝技亲传</span>
               <strong class="bestowal-skill-title">《${escapeHtml(taughtCard.name)}》</strong>
-              <p class="bestowal-skill-effect">猛攻破甲绝技 · 威 ${taughtCard.basePower} · 盘龙抖杆直破铁壁重防</p>
-              <span class="bestowal-equip-hint">已装入压箱牌匣，可于实战直接施放</span>
+              <p class="bestowal-skill-effect">${escapeHtml(taughtStance.label)}（${escapeHtml(taughtStance.counterWord)}）绝技 · 威 ${taughtCard.basePower} · 盘龙抖杆直破铁壁重防</p>
+              <span class="bestowal-equip-hint">已装入压箱牌匣，留待破「铁壁固守」一举施放</span>
             </div>
           </div>
         `;
@@ -258,7 +276,7 @@ export function renderSongFudaDuelStage(container, {
       const oCard = CARD_BY_ID[currentStep.opponentCardId];
       const oStance = UNIFIED_STANCES[oCard?.stanceTag] || UNIFIED_STANCES.feint;
       centerZoneHtml = `
-        <div class="master-stance-callout stance-${escapeHtml(oStance.tag)}">
+        <div class="master-stance-callout is-anchored-right stance-${escapeHtml(oStance.tag)}">
           <div class="master-stance-head">
             <span class="master-stance-who">${escapeHtml(session.opponent.name)}起势</span>
             <span class="martial-card-seal stance-${escapeHtml(oStance.tag)}">${escapeHtml(oStance.label)}</span>
@@ -475,7 +493,7 @@ export function renderSongFudaDuelStage(container, {
               <div class="spar-meter-row">
                 <span class="spar-meter-label">气势</span>
                 <div class="spar-meter-track"><div class="spar-meter-fill resolve-left" style="width:${Math.min(100, Math.round((session.player.resolve / (session.player.maxResolve || 100)) * 100))}%"></div></div>
-                <span class="spar-meter-val">${session.player.resolve}${leftDeltaResolve ? `<em class="spar-meter-delta is-loss">${leftDeltaResolve}</em>` : ''}</span>
+                <span class="spar-meter-val">${session.player.resolve}${leftDeltaResolve ? `<em class="spar-meter-delta ${leftDeltaResolve.startsWith('+') ? 'is-gain' : 'is-loss'}">${leftDeltaResolve}</em>` : ''}</span>
               </div>
               <div class="spar-meter-row">
                 <span class="spar-meter-label">架势</span>
@@ -499,12 +517,12 @@ export function renderSongFudaDuelStage(container, {
               <div class="spar-meter-row">
                 <span class="spar-meter-label">气势</span>
                 <div class="spar-meter-track"><div class="spar-meter-fill resolve-right" style="width:${Math.min(100, Math.round((session.opponent.resolve / (session.opponent.maxResolve || 100)) * 100))}%"></div></div>
-                <span class="spar-meter-val">${session.opponent.resolve}${rightDeltaResolve ? `<em class="spar-meter-delta is-loss">${rightDeltaResolve}</em>` : ''}</span>
+                <span class="spar-meter-val">${session.opponent.resolve}${rightDeltaResolve ? `<em class="spar-meter-delta ${rightDeltaResolve.startsWith('+') ? 'is-gain' : 'is-loss'}">${rightDeltaResolve}</em>` : ''}</span>
               </div>
               <div class="spar-meter-row">
                 <span class="spar-meter-label">架势</span>
                 <div class="spar-meter-track"><div class="spar-meter-fill posture" style="width:${session.opponent.posture}%"></div></div>
-                <span class="spar-meter-val">${session.opponent.posture}${rightDeltaPosture ? `<em class="spar-meter-delta is-loss">${rightDeltaPosture}</em>` : ''}</span>
+                <span class="spar-meter-val">${session.opponent.posture}${rightDeltaPosture ? `<em class="spar-meter-delta ${rightDeltaPosture.startsWith('+') ? 'is-gain' : 'is-loss'}">${rightDeltaPosture}</em>` : ''}</span>
               </div>
             </div>
           </div>

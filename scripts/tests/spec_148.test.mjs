@@ -264,7 +264,7 @@ export async function runTests({ pass }) {
   );
 
   // =========================================================================
-  // AC-148-04: 慢节奏寒门起步、五大毕业门禁与跨卷全量继承
+  // AC-148-04: 寒门起步、三日五大立志契印与跨卷全量继承（对齐 SPEC-157 唯一口径）
   // =========================================================================
   const gsSlow = makeTangyinSandboxState();
   advanceCottageChoice(gsSlow.prologue, gsSlow, 'filial_vow');
@@ -272,10 +272,10 @@ export async function runTests({ pass }) {
   assert.ok(gsSlow.roster.characters.yue_fei.skills.martial <= 70, '沙盒寒门少年起步武艺须留足成长空间（<=70）');
   const initReadiness = evaluateTangyinDepartureReadiness(gsSlow.prologue, gsSlow);
   assert.equal(initReadiness.ready, false, '初入汤阴绝不可直接满足出村毕业条件');
-  assert.equal(initReadiness.checks.daysReady, false, '未满 5 日历练前 daysReady 必为 false');
+  assert.equal(initReadiness.checks.daysReady, false, '未满 3 日历练前 daysReady 必为 false');
 
-  // 模拟多日扎实立志修行（跨越 >= 5 日，结交同袍、打铁/炮药/盘账/读书/巡哨、王贵引见周同亮牌习绝技、平恶差、备行装与 800 文）
-  for (let d = 0; d < 6; d += 1) {
+  // 模拟三日紧凑立志修行（跨越 >= 3 日，结交同袍、外院喂招、委办、王贵引见周同亮牌习绝技、平恶差、备行装与 >= 450 文）
+  for (let d = 0; d < 3; d += 1) {
     if (d === 0) {
       enterTangyinLocation(gsSlow.prologue, gsSlow, 'zhoutong_yard');
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'yard_disciple_drill');
@@ -285,26 +285,14 @@ export async function runTests({ pass }) {
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'yard_disciple_drill');
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'smithy_charcoal_commission');
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'academy_study_classics');
-    } else if (d === 2) {
+    } else {
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'yard_disciple_drill');
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'clinic_herb_work');
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'city_gate_patrol_work');
-    } else if (d === 3) {
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'market_clerk_work');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'academy_study_classics');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'village_split_firewood');
-    } else if (d === 4) {
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'market_clerk_work');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'city_gate_patrol_work');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'smithy_forge_work');
-    } else {
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'market_clerk_work');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'city_gate_patrol_work');
-      runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'academy_study_classics');
     }
     runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'cottage_rest_recover');
   }
-  assert.ok((gsSlow.prologue.sandboxDaysElapsed || gsSlow.world.totalDaysElapsed) >= 5, '多日作息循环须累计 >= 5 日');
+  assert.ok((gsSlow.prologue.sandboxDaysElapsed || gsSlow.world.totalDaysElapsed) >= 3, '多日作息循环须累计 >= 3 日');
 
   // 购酒茶药并培养王贵/牛皋/梁兴/周同亲密度
   buyTangyinMarketGoods(gsSlow.prologue, gsSlow, 'fanlou_aged_wine');
@@ -332,9 +320,9 @@ export async function runTests({ pass }) {
   runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'share_drink_with_char', { targetId: 'zhou_tong' });
   runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'cottage_rest_recover');
 
-  // 平定汤阴米行欺行恶差 + 凑足 >= 800 文盘缠
+  // 平定汤阴米行欺行恶差 + 凑足 >= 450 文盘缠
   resolveTangyinMarketChoice(gsSlow.prologue, gsSlow, 'spear', { duelWon: true, advanceToDusk: false });
-  while (gsSlow.ledger.personalPurse < 0.85) {
+  while (gsSlow.ledger.personalPurse < 0.48) {
     runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'market_clerk_work');
     if (gsSlow.world.phase === 'night' || gsSlow.stamina < 20) {
       runTangyinSandboxAction(gsSlow.prologue, gsSlow, 'cottage_rest_recover');
@@ -345,19 +333,19 @@ export async function runTests({ pass }) {
   }
 
   const readyNow = evaluateTangyinDepartureReadiness(gsSlow.prologue, gsSlow);
-  assert.equal(readyNow.ready, true, `五大门禁齐全后须解锁揭榜，当前缺项: ${readyNow.missingReasons.join('; ')}`);
+  assert.equal(readyNow.ready, true, `五大立志契印齐全后须解锁揭榜，当前缺项: ${readyNow.missingReasons.join('; ')}`);
 
   const purseBeforeDepart = gsSlow.ledger.personalPurse;
   resolveEdictChoice(gsSlow.prologue, gsSlow, 'enlist_vow');
   for (let i = 0; i < 4; i += 1) advanceTattooRitualStep(gsSlow.prologue, gsSlow);
   const departRes = completeTattooAndDepart(gsSlow.prologue, gsSlow);
   assert.equal(departRes.ok, true);
-  assert.ok(gsSlow.ledger.personalPurse >= purseBeforeDepart && gsSlow.ledger.personalPurse >= 0.8, '800+文盘缠须 100% 无损继承');
+  assert.ok(gsSlow.ledger.personalPurse >= purseBeforeDepart && gsSlow.ledger.personalPurse >= 0.45, '450+文盘缠须 100% 无损继承');
   assert.equal(gsSlow.unlockedCards.has('liquan_dragon_break'), true, '师门绝技须无损继承');
 
   pass(
-    '慢节奏寒门起步、五大毕业门禁与跨卷继承校验',
-    `120文寒门起步，历时 ${gsSlow.prologue.sandboxDaysElapsed} 日攒足 ${Math.round(gsSlow.ledger.personalPurse * 1000)}文 与委办/绝技/人脉/八艺后无损出征`,
+    '寒门起步、三日五大立志契印与跨卷继承校验',
+    `120文寒门起步，历时 ${gsSlow.prologue.sandboxDaysElapsed} 日攒足 ${Math.round(gsSlow.ledger.personalPurse * 1000)}文 与实事/绝技/师友后无损出征`,
     ['AC-148-04']
   );
 

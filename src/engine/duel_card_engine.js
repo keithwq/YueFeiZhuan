@@ -237,7 +237,9 @@ export function createZhouTongMentorDuel(
         unlockedCardIds: ['wood_thrust', 'wood_guard', 'wood_feint'],
         opponentCardId: 'wood_thrust',
         opponentMoveName: '力贯中路',
-        telegraphText: '「力贯中路，势沉如山——细观下方三札招效，如何借力化之？」',
+        telegraphText: teachSignatureTrump
+          ? '「力贯中路，势沉如山——绝技留待破铁壁，先以寻常招效借力化之！」'
+          : '「力贯中路，势沉如山——细观下方三札招效，如何借力化之？」',
         praise: '「妙极！借力引偏，你竟一合便悟透了以虚破攻的巧劲！」',
         coachOnMiss: '「来势太沉不可硬架，细观三札招效——唯有虚招佯退方能借力破猛攻！」',
         hideCounterCrib: false
@@ -254,7 +256,8 @@ export function createZhouTongMentorDuel(
         praise: teachSignatureTrump
           ? '「好一记沥泉龙吟！盘龙抖杆直破重防，老夫这路压箱枪诀总算后继有人！」'
           : '「好小子！一枪震开门户，三招枪意已通，今日留课好生温习！」',
-        coachOnMiss: '「门户既死守，稳守与虚招皆难入内——再试刚猛破甲之绝技！」',
+        praiseRegular: '「好一记直刺猛攻，果然破开了老夫铁壁固守！方才亲传的『沥泉龙吟斩旗』同为猛攻破守绝技，日后遇重甲强敌记得出鞘一试！」',
+        coachOnMiss: '「门户既死守，稳守与虚招皆难入内——再试刚猛破甲之招！」',
         hideCounterCrib: true
       }
     ]
@@ -360,7 +363,13 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     const oStance = UNIFIED_STANCES[oCard.stanceTag];
     const isSetbackLesson = step.phase === 'lesson_setback';
     const isTrumpStrike = isAllowedMentorTrump && pCard.tier === 'trump';
-    const countered = !isSetbackLesson && (isTrumpStrike || STANCE_COUNTER[pCard.stanceTag] === oCard.stanceTag);
+    // SPEC-155: 严守统一三势相克，绝技《沥泉龙吟斩旗》为猛攻(fierce/破守)，第 2 合对猛攻不得越权破招且保留至第 3 合
+    const countered = !isSetbackLesson && STANCE_COUNTER[pCard.stanceTag] === oCard.stanceTag;
+
+    const pResolveBefore = session.player.resolve;
+    const pPostureBefore = session.player.posture;
+    const oResolveBefore = session.opponent.resolve;
+    const oPostureBefore = session.opponent.posture;
 
     session.round += 1;
     const outcomes = [];
@@ -370,10 +379,11 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     let signatureTaughtCardId = null;
 
     if (isSetbackLesson) {
-      damageToPlayer = 14;
       session.player.posture = Math.max(20, session.player.posture - 26);
       session.player.resolve = Math.max(40, session.player.resolve - 14);
-      outcomes.push({ label: '直刺落空 · 己方架势 -26', tone: 'cinnabar' });
+      damageToPlayer = Math.max(0, pResolveBefore - session.player.resolve);
+      const lostPosture = Math.max(0, pPostureBefore - session.player.posture);
+      outcomes.push({ label: `直刺落空 · 己方架势 -${lostPosture}`, tone: 'cinnabar' });
       if (session.teachSignatureTrump) {
         signatureTaughtCardId = 'liquan_dragon_break';
         if (!session.player.deck.trump.includes('liquan_dragon_break')) {
@@ -389,10 +399,11 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       if (isTrumpStrike) {
         session.player.usedTrumps.add(pCard.id);
       }
-      damageToOpponent = isTrumpStrike ? 46 : (step.stepNumber >= 3 ? 38 : 34);
+      const rawDmg = isTrumpStrike ? 46 : (step.stepNumber >= 3 ? 38 : 34);
       session.opponent.posture = Math.max(16, session.opponent.posture - (isTrumpStrike ? 44 : 34));
-      session.opponent.resolve = Math.max(58, session.opponent.resolve - damageToOpponent);
+      session.opponent.resolve = Math.max(58, session.opponent.resolve - rawDmg);
       session.player.posture = Math.min(100, session.player.posture + 18);
+      damageToOpponent = Math.max(0, oResolveBefore - session.opponent.resolve);
       outcomes.push({ label: `震退师父 · 气势 -${damageToOpponent}`, tone: 'gold' });
       outcomes.push({ label: isTrumpStrike ? '绝技贯通 · 武艺 +4' : '武艺 +3', tone: 'jade' });
       session.mentorStepIndex += 1;
@@ -404,11 +415,17 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     } else {
       retryRequired = true;
       session.mentorMissCountOnStep = (session.mentorMissCountOnStep || 0) + 1;
-      damageToPlayer = 14;
       session.player.posture = Math.max(20, session.player.posture - 22);
       session.player.resolve = Math.max(30, session.player.resolve - 14);
-      outcomes.push({ label: '己方气势 -14 · 架势 -22', tone: 'cinnabar' });
+      damageToPlayer = Math.max(0, pResolveBefore - session.player.resolve);
+      const lostPosture = Math.max(0, pPostureBefore - session.player.posture);
+      outcomes.push({ label: `己方气势 -${damageToPlayer} · 架势 -${lostPosture}`, tone: 'cinnabar' });
     }
+
+    const playerResolveDelta = session.player.resolve - pResolveBefore;
+    const playerPostureDelta = session.player.posture - pPostureBefore;
+    const opponentResolveDelta = session.opponent.resolve - oResolveBefore;
+    const opponentPostureDelta = session.opponent.posture - oPostureBefore;
 
     session.opponent.exposed = session.opponent.posture <= 25;
     session.player.exposed = session.player.posture <= 25;
@@ -417,13 +434,17 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
 
     const coachLine = isSetbackLesson
       ? (signatureTaughtCardId
-        ? '「见了罢？寻常平刺难破百战重防！今日为师亲传压箱绝技『沥泉龙吟斩旗』，并点透『立定』『虚晃』两式——拜领入匣，再拆为师两枪！」'
+        ? '「见了罢？寻常平刺难破百战重防！今日为师亲传猛攻破守绝技『沥泉龙吟斩旗』，并点透『立定』『虚晃』两式——拜领入匣，再拆为师两枪！」'
         : step.praise)
       : countered
-        ? step.praise
-        : (session.mentorMissCountOnStep >= 2
-          ? `${step.coachOnMiss}（记准：攻破守、守破虚、虚破攻。）`
-          : step.coachOnMiss);
+        ? (step.stepNumber >= 3 && session.teachSignatureTrump && !isTrumpStrike
+          ? (step.praiseRegular || '「好一记直刺猛攻，破开了老夫铁壁固守！方才亲传的『沥泉龙吟斩旗』留待阵前遇重甲强敌再显神威！」')
+          : step.praise)
+        : (isTrumpStrike && step.stepNumber === 2
+          ? '「『沥泉龙吟斩旗』乃猛攻破守绝技，留待老夫铁壁固守时再施！眼下力贯中路势沉，须以普通『虚晃（虚 · 破攻）』借力化之！」'
+          : (session.mentorMissCountOnStep >= 2
+            ? `${step.coachOnMiss}（记准：攻破守、守破虚、虚破攻。）`
+            : step.coachOnMiss));
 
     const activeCard = countered ? pCard : oCard;
     const entry = {
@@ -431,6 +452,7 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       stepNumber: step.stepNumber,
       lessonSetback: isSetbackLesson,
       signatureTaughtCardId,
+      playerCardId: pCard.id,
       playerCard: pCard.name,
       playerStanceLabel: pStance.label,
       opponentCardId: oCard.id,
@@ -444,6 +466,12 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       damageToPlayer,
       playerResolve: session.player.resolve,
       opponentResolve: session.opponent.resolve,
+      playerResolveDelta,
+      playerPostureDelta,
+      opponentResolveDelta,
+      opponentPostureDelta,
+      postureDelta: { player: playerPostureDelta, opponent: opponentPostureDelta },
+      moraleDelta: { player: playerResolveDelta, opponent: opponentResolveDelta },
       coachLine,
       outcomes,
       clashVisual: {
@@ -479,18 +507,28 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     if (card.targetId !== session.opponent.id) {
       throw new Error(`目标不匹配（张冠李戴）：该把柄指向 ${card.targetId}，而非当前对手 ${session.opponent.id}`);
     }
+    const oResBefore = session.opponent.resolve;
+    const oPosBefore = session.opponent.posture;
     card.consumed = true;
     session.leverageDetonatedText = card.evidenceText;
     session.opponent.posture = 0;
     session.opponent.resolve = 0;
     session.status = 'finished';
     session.winner = 'player';
+    const opponentResolveDelta = session.opponent.resolve - oResBefore;
+    const opponentPostureDelta = session.opponent.posture - oPosBefore;
     const spVis = SPECIAL_MOVE_VISUALS.leverage_iron_proof;
     const entry = {
       round: session.round,
       leverageDetonated: true,
       evidenceText: card.evidenceText,
       countered: true,
+      playerResolveDelta: 0,
+      playerPostureDelta: 0,
+      opponentResolveDelta,
+      opponentPostureDelta,
+      postureDelta: { player: 0, opponent: opponentPostureDelta },
+      moraleDelta: { player: 0, opponent: opponentResolveDelta },
       clashVisual: {
         attackerSide: 'left',
         defenderSide: 'right',
@@ -518,6 +556,8 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
   if (playerMove?.favorCardId) {
     const favor = (session.favorCards || []).find((f) => f.id === playerMove.favorCardId);
     if (!favor || favor.consumed) throw new Error(`人情援护牌不可用: ${playerMove.favorCardId}`);
+    const oResBefore = session.opponent.resolve;
+    const oPosBefore = session.opponent.posture;
     favor.consumed = true;
     const dmg = favor.power || 110;
     session.opponent.resolve = Math.max(0, session.opponent.resolve - dmg);
@@ -526,13 +566,21 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       session.status = 'finished';
       session.winner = 'player';
     }
+    const opponentResolveDelta = session.opponent.resolve - oResBefore;
+    const opponentPostureDelta = session.opponent.posture - oPosBefore;
     const spVis = SPECIAL_MOVE_VISUALS.ally_favor_strike;
     const entry = {
       round: session.round,
       favorTriggered: true,
       countered: true,
-      damageToOpponent: dmg,
+      damageToOpponent: Math.abs(opponentResolveDelta),
       damageToPlayer: 0,
+      playerResolveDelta: 0,
+      playerPostureDelta: 0,
+      opponentResolveDelta,
+      opponentPostureDelta,
+      postureDelta: { player: 0, opponent: opponentPostureDelta },
+      moraleDelta: { player: 0, opponent: opponentResolveDelta },
       clashVisual: {
         attackerSide: 'left',
         defenderSide: 'right',
@@ -565,6 +613,11 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     if (session.player.usedTrumps.has(pCard.id)) throw new Error(`底牌不可重复打出: ${pCard.id}`);
     session.player.usedTrumps.add(pCard.id);
   }
+
+  const pResolveBefore = session.player.resolve;
+  const pPostureBefore = session.player.posture;
+  const oResolveBefore = session.opponent.resolve;
+  const oPostureBefore = session.opponent.posture;
 
   const field = session.field;
   const pFieldMult = field.stanceMultipliers[pCard.stanceTag] || 1;
@@ -609,6 +662,11 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
       session.winner = 'opponent';
     }
   }
+
+  const playerResolveDelta = session.player.resolve - pResolveBefore;
+  const playerPostureDelta = session.player.posture - pPostureBefore;
+  const opponentResolveDelta = session.opponent.resolve - oResolveBefore;
+  const opponentPostureDelta = session.opponent.posture - oPostureBefore;
 
   session.player.lastStance = pCard.stanceTag;
   session.opponent.lastStance = oCard.stanceTag;
@@ -659,6 +717,12 @@ export function playDuelExchange(session, playerMove, opponentMove = null) {
     damageToPlayer,
     playerResolve: session.player.resolve,
     opponentResolve: session.opponent.resolve,
+    playerResolveDelta,
+    playerPostureDelta,
+    opponentResolveDelta,
+    opponentPostureDelta,
+    postureDelta: { player: playerPostureDelta, opponent: opponentPostureDelta },
+    moraleDelta: { player: playerResolveDelta, opponent: opponentResolveDelta },
     suspicionDelta: pCard.stanceTag === 'fierce' ? (field.suspicionPenaltyOnFierce || 0) : 0,
     clashVisual: {
       attackerSide: oppDominated ? 'right' : 'left',

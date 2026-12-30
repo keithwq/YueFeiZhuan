@@ -156,11 +156,14 @@ import {
   buildTangyinVillageProject,
   buyTangyinMarketGoods,
   CAREER_TIERS,
+  completeMotherSaltReply,
+  completePrologueToChapterOne,
   completeSaltDeliveryAndSleep,
   completeSpearEntrustment,
   completeTattooAndDepart,
   createPrologueState,
   enterTangyinLocation,
+  finishTattooAndStartFarewell,
   playZhouTongSparRound,
   promoteCareerTier,
   receiveMotherCoins,
@@ -168,10 +171,12 @@ import {
   resolveEdictChoice,
   resolveHudVisibility,
   resolveRefugeeTalk,
+  resolveTangyinCommissionChoice,
   resolveTangyinMarketChoice,
   resolveVillageDay1Chat,
   runTangyinSandboxAction,
-  skipPrologueToWorld
+  skipPrologueToWorld,
+  startEdictReading
 } from '../engine/prologue_and_progression.js';
 import {
   PROLOGUE_TIMELINES,
@@ -229,6 +234,7 @@ import {
   clearIntroAutoTimer,
   destroyPrologueLocalMap,
   finishActiveTypewriter,
+  preloadIntroReelImages,
   renderChronicleStartChoiceModalHtml,
   renderIntroReel,
   renderPrologueStage,
@@ -270,6 +276,8 @@ let selectedCabinetPouchItemId = null;
 let toastTimer = null;
 let activeVfxDirector = null;
 let isAnimatingClash = false;
+let tattooNeedleLocked = false;
+let tattooNeedleTimer = null;
 let introReelIndex = 0;
 let prologueTimeline = createTimelineCursor('cottage_dawn');
 let pendingActCommit = null;
@@ -439,12 +447,18 @@ function formatEraYear(year) {
 
 function buildLiveSaveSummary(state = gameState) {
   const player = state?.roster?.characters?.[state.playerId];
-  const node = state?.world?.nodes?.[state.world.playerLocation?.nodeId];
+  const locId = state?.world?.playerLocation?.nodeId || 'xiangzhou';
+  const node = state?.world?.nodes?.[locId];
+  const inPrologue = Boolean(state?.prologue && state.prologue.act !== 'completed');
+  const locDef = NODE_MAP[locId] || node;
+  const resolvedNodeName = inPrologue
+    ? '汤阴'
+    : (locDef ? resolveNodeMapName(locDef, state.scenarioId) : (node?.name || '中原'));
   const postTitle = player?.positions?.[player.positions.length - 1]?.postTitle || player?.initialPost?.postTitle || '行脚布衣';
   return {
     heroName: player?.name || '无名行客',
     postTitle,
-    nodeName: node?.name || '中原',
+    nodeName: resolvedNodeName,
     eraDateLabel: state?.world
       ? `${formatEraYear(state.world.year)} ${state.world.month}月${state.world.day}日 · ${PHASE_LABELS[state.world.phase] || '晨曦'}`
       : '靖康元年'
@@ -816,10 +830,25 @@ function renderWorldChronicleStrip() {
 
 function applyProgressiveHudVisibility() {
   const hideAll = activeStage === 'title' || activeStage === 'intro' || activeStage === 'induction';
-  const effectivePrologue = hideAll ? { act: 'title' } : gameState.prologue;
+  const isImmersiveCeremony = Boolean(
+    activeStage === 'prologue' &&
+    (gameState?.prologue?.act === 'tattoo_ritual' || resolvePrologueSceneKey() === 'tattoo_night')
+  );
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('ceremony-immersive', isImmersiveCeremony);
+  }
+  const effectivePrologue = (hideAll || isImmersiveCeremony) ? { act: 'title' } : gameState.prologue;
   const vis = resolveHudVisibility(effectivePrologue, gameState.careerTier, isDevMode);
 
-  document.getElementById('top-plaque')?.classList.toggle('hidden', !vis.showTopPlaque);
+  document.getElementById('top-plaque')?.classList.toggle('hidden', !vis.showTopPlaque || isImmersiveCeremony);
+  if (isImmersiveCeremony) {
+    const cabEl = document.getElementById('lacquer-cabinet');
+    if (cabEl && !cabEl.classList.contains('collapsed')) {
+      cabEl.classList.add('collapsed');
+      const toggleBtn = document.getElementById('btn-cabinet-toggle');
+      if (toggleBtn) toggleBtn.textContent = '书匣';
+    }
+  }
   document.getElementById('btn-advance-phase')?.classList.toggle('hidden', !vis.showAdvancePhaseButton);
   document.getElementById('btn-pouch-toggle')?.classList.toggle('hidden', !vis.showCabinetButton);
   document.getElementById('btn-cabinet-toggle')?.classList.toggle('hidden', !vis.showCabinetButton);
@@ -838,6 +867,11 @@ function applyProgressiveHudVisibility() {
   if (unlockedSet.size > 0 && !unlockedSet.has(activeCabinetTab)) {
     activeCabinetTab = vis.unlockedCabinetTabs[0];
   }
+  document.querySelectorAll('.cab-tab').forEach((tab) => {
+    const isAct = tab.dataset.tab === activeCabinetTab;
+    tab.classList.toggle('active', isAct);
+    tab.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
   return vis;
 }
 
@@ -898,6 +932,7 @@ function switchStage(stageName) {
   }
   if (typeof document !== 'undefined' && document.body) {
     document.body.dataset.stage = stageName;
+    if (stageName !== 'prologue') document.body.classList.remove('ceremony-immersive');
     if (stageName !== 'settlement') document.body.dataset.interior = '0';
   }
   if (stageName !== 'title' && stageName !== 'intro') playCue('bamboo_slip_tick');
@@ -1151,20 +1186,32 @@ function openDeckBuilderModal(initialMode = 'martial') {
   renderDeckModal();
 }
 
+function syncCabinetScrollHint() {
+  const cab = typeof document !== 'undefined' ? document.getElementById('lacquer-cabinet') : null;
+  const body = typeof document !== 'undefined' ? document.getElementById('cabinet-body') : null;
+  if (!cab || !body) return;
+  const hasMore = body.scrollHeight - body.scrollTop - body.clientHeight > 8;
+  cab.classList.toggle('has-more-below', hasMore);
+}
+
 function openCabinetTab(tabName) {
+  if (!gameState) return;
   const vis = resolveHudVisibility(gameState.prologue, gameState.careerTier, isDevMode);
-  activeCabinetTab = vis.unlockedCabinetTabs.includes(tabName) ? tabName : (vis.unlockedCabinetTabs[0] || 'character');
-  document.getElementById('btn-pouch-toggle')?.addEventListener('click', () => {
-    playCue('bamboo_slip_tick');
-    openPouchModal();
-  });
+  const allowed = vis.unlockedCabinetTabs.length ? vis.unlockedCabinetTabs : ['character', 'pouch', 'save'];
+  activeCabinetTab = allowed.includes(tabName) ? tabName : allowed[0];
 
   const cab = document.getElementById('lacquer-cabinet');
-  cab.classList.remove('collapsed');
-  document.getElementById('btn-cabinet-toggle').textContent = '合匣';
+  if (cab) cab.classList.remove('collapsed');
+  const toggleBtn = document.getElementById('btn-cabinet-toggle');
+  if (toggleBtn) toggleBtn.textContent = '合匣';
   document.querySelectorAll('.cab-tab').forEach((t) => {
-    t.classList.toggle('active', t.dataset.tab === activeCabinetTab);
+    const isAct = t.dataset.tab === activeCabinetTab;
+    t.classList.toggle('active', isAct);
+    t.setAttribute('aria-selected', isAct ? 'true' : 'false');
   });
+  const body = document.getElementById('cabinet-body');
+  if (body) body.scrollTop = 0;
+  playCue('bamboo_slip_tick');
   renderCabinetBody();
 }
 
@@ -1371,11 +1418,19 @@ function openCompendiumModal(initialFilter = 'all') {
   let activeFilter = initialFilter;
   const renderCompModal = () => {
     metaProfile = loadMetaProfile();
-    const playerChar = gameState?.roster?.characters?.[gameState.playerId] || null;
+    const isRunActive = Boolean(
+      gameState &&
+      activeStage !== 'title' &&
+      activeStage !== 'intro' &&
+      activeStage !== 'induction'
+    );
+    const playerChar = isRunActive ? (gameState?.roster?.characters?.[gameState.playerId] || null) : null;
     const playerCode = playerChar ? resolveCharacterAffinityCode(playerChar) : 5;
     openModal(renderCompendiumModalHtml(metaProfile, manifestIndex, {
       playerAffinityCode: playerCode,
-      filter: activeFilter
+      filter: activeFilter,
+      runCharacters: isRunActive ? (gameState?.roster?.characters || null) : null,
+      playerId: isRunActive ? gameState.playerId : null
     }));
     const card = document.getElementById('scroll-modal-card');
     card?.querySelectorAll('[data-comp-filter]').forEach((b) => {
@@ -1860,30 +1915,30 @@ function buildInductionRenderState() {
 
 function renderCurrentStage() {
   updateTopPlaque();
+  const liveCabEl = typeof document !== 'undefined' ? document.getElementById('lacquer-cabinet') : null;
+  if (liveCabEl && !liveCabEl.classList.contains('collapsed') && gameState) {
+    renderCabinetBody();
+  }
   if (activeStage === 'intro') {
-    const useTaikouReel = TAIKOU_INTRO_REEL_BEATS.length >= 5;
-    if (useTaikouReel) {
-      renderTaikouIntroReel(document.getElementById('stage-title'), {
-        advanceIntro: () => {
-          if (activeStage !== 'intro') return;
-          if (introReelIndex + 1 < TAIKOU_INTRO_REEL_BEATS.length) {
-            introReelIndex += 1;
-            renderCurrentStage();
-          } else {
-            switchStage('title');
-          }
-        },
-        skipIntro: () => {
-          clearTaikouIntroTimer();
+    const introBeats = TAIKOU_INTRO_REEL_BEATS.length >= 5 ? TAIKOU_INTRO_REEL_BEATS : null;
+    preloadIntroReelImages(introBeats || undefined);
+    renderIntroReel(document.getElementById('stage-title'), manifestIndex, {
+      advanceIntro: () => {
+        if (activeStage !== 'intro') return;
+        const total = introBeats ? introBeats.length : 1;
+        if (introReelIndex + 1 < total) {
+          introReelIndex += 1;
+          renderCurrentStage();
+        } else {
           switchStage('title');
         }
-      }, introReelIndex);
-    } else {
-      renderIntroReel(document.getElementById('stage-title'), manifestIndex, {
-        advanceIntro: () => switchStage('title'),
-        skipIntro: () => switchStage('title')
-      }, 0);
-    }
+      },
+      skipIntro: () => {
+        clearIntroAutoTimer();
+        clearTaikouIntroTimer();
+        switchStage('title');
+      }
+    }, introReelIndex, introBeats);
   } else if (activeStage === 'title') {
     const launchFullTangyinPrologue = () => {
       activeCutsceneSession = null;
@@ -2187,6 +2242,15 @@ function renderCurrentStage() {
           };
         } else {
           syncPrologueTimeline(entered.sceneKey, true);
+          if (entered.returnToInterior) {
+            pendingActCommit = () => {
+              gameState.prologue.act = 'tangyin_interior';
+              gameState.prologue.currentLocation = entered.returnToInterior;
+              gameState.prologue.activeSceneKey = null;
+              gameState.prologue.activeOutcomes = [];
+              triggerAutoSave();
+            };
+          }
         }
         playCue('bamboo_slip_tick');
         renderCurrentStage();
@@ -2229,6 +2293,7 @@ function renderCurrentStage() {
         const res = buyTangyinMarketGoods(gameState.prologue, gameState, itemId);
         playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
         if (!res.ok) showToast(res.reason, 'warn');
+        else triggerAutoSave();
         updateTopPlaque();
         renderCurrentStage();
       },
@@ -2293,11 +2358,49 @@ function renderCurrentStage() {
           renderCurrentStage();
           return;
         }
-        if (actId === 'sandbox-read-edict') {
+        if (actId === 'start-coal-escort' || actId === 'smithy_charcoal_commission') {
+          if (p.flags?.smithyCommissionDone || p.flags?.coalEscortDone) {
+            playCue('gong_deny');
+            showToast('太行押运硬焦炭委办已经办妥。', 'warn');
+            return;
+          }
+          if ((Number(gameState.stamina) || 0) < 18) {
+            playCue('gong_deny');
+            showToast('气力已乏，请先回岳家茅舍饮热姜汤安歇，或往杏林药铺煎药调理。', 'warn');
+            return;
+          }
+          p.openMarketShelf = false;
           p.act = 'scene_active';
-          p.activeSceneKey = 'edict_dusk';
+          p.activeSceneKey = 'tangyin_coal_escort';
+          syncPrologueTimeline('tangyin_coal_escort', true);
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'start-herb-gather' || actId === 'clinic_herb_commission') {
+          if (p.flags?.clinicCommissionDone || p.flags?.herbGatherDone) {
+            playCue('gong_deny');
+            showToast('雪坡采掘柴胡寒草委办已经办妥。', 'warn');
+            return;
+          }
+          if ((Number(gameState.stamina) || 0) < 16) {
+            playCue('gong_deny');
+            showToast('气力已乏，请先回岳家茅舍饮热姜汤安歇，或往杏林药铺煎药调理。', 'warn');
+            return;
+          }
+          p.openMarketShelf = false;
+          p.act = 'scene_active';
+          p.activeSceneKey = 'tangyin_herb_gather';
+          syncPrologueTimeline('tangyin_herb_gather', true);
+          playCue('bamboo_slip_tick');
+          renderCurrentStage();
+          return;
+        }
+        if (actId === 'sandbox-read-edict') {
+          startEdictReading(p, gameState);
           syncPrologueTimeline('edict_dusk', true);
           playCue('bronze_zheng_gong');
+          updateTopPlaque();
           renderCurrentStage();
           return;
         }
@@ -2308,9 +2411,11 @@ function renderCurrentStage() {
           if (gameState.world) {
             gameState.world.phaseIndex = 3;
             gameState.world.phase = 'night';
+            gameState.world.timeOfDay = 'night';
           }
           syncPrologueTimeline('tattoo_night', true);
           playCue('bronze_zheng_gong');
+          updateTopPlaque();
           renderCurrentStage();
           return;
         }
@@ -2318,15 +2423,18 @@ function renderCurrentStage() {
         playCue(res.ok ? 'bronze_zheng_gong' : 'gong_deny');
         if (!res.ok) {
           showToast(res.reason, 'warn');
-        } else if (
-          gameState.world?.phase === 'night' &&
-          p.currentLocation &&
-          p.currentLocation !== 'cottage' &&
-          p.currentLocation !== 'tavern'
-        ) {
-          p.openMarketShelf = false;
-          p.act = 'tangyin_hub';
-          showToast('暮鼓敲罢、天色已入子夜，铺面打烊；且往老酒肆听风声或回岳家茅舍安歇。');
+        } else {
+          triggerAutoSave();
+          if (
+            gameState.world?.phase === 'night' &&
+            p.currentLocation &&
+            p.currentLocation !== 'cottage' &&
+            p.currentLocation !== 'tavern'
+          ) {
+            p.openMarketShelf = false;
+            p.act = 'tangyin_hub';
+            showToast('暮鼓敲罢、天色已入子夜，铺面打烊；且往老酒肆听风声或回岳家茅舍安歇。');
+          }
         }
         updateTopPlaque();
         renderCurrentStage();
@@ -2349,9 +2457,13 @@ function renderCurrentStage() {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
           gameState.prologue.activeOutcomes = res.outcomes || [];
+          triggerAutoSave();
         };
         playCue('bamboo_slip_tick');
         renderCurrentStage();
+        if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
       },
       chooseCottageVisit: (choiceId) => {
         const res = resolveCottageInteraction(gameState.prologue, gameState, choiceId);
@@ -2560,6 +2672,7 @@ function renderCurrentStage() {
               gameState.world.phaseIndex = 1;
               gameState.world.phase = 'day';
             }
+            triggerAutoSave();
           };
           playCue('bronze_zheng_gong');
           renderCurrentStage();
@@ -2608,8 +2721,10 @@ function renderCurrentStage() {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
           gameState.prologue.activeOutcomes = [];
-          gameState.world.phaseIndex = 2;
-          gameState.world.phase = 'dusk';
+          if (!gameState.prologue.taikouSandbox && gameState.world) {
+            gameState.world.phaseIndex = 2;
+            gameState.world.phase = 'dusk';
+          }
         };
         playCue('bamboo_slip_tick');
         renderCurrentStage();
@@ -2697,32 +2812,139 @@ function renderCurrentStage() {
           gameState.prologue.act = 'tangyin_hub';
           gameState.prologue.activeSceneKey = null;
           gameState.prologue.activeOutcomes = [];
-          if (gameState.world && gameState.prologue.flags?.spearEntrusted) {
+          if (gameState.world) {
             gameState.world.phaseIndex = 3;
             gameState.world.phase = 'night';
+            gameState.world.timeOfDay = 'night';
+          }
+          triggerAutoSave();
+          updateTopPlaque();
+        };
+        playCue('bronze_zheng_gong');
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      chooseCoalEscort: (choiceId) => {
+        const beat = getCurrentBeat(prologueTimeline);
+        const picked = (beat?.choices || []).find((c) => c.id === choiceId);
+        const res = resolveTangyinCommissionChoice(gameState.prologue, gameState, 'smithy_charcoal_commission', choiceId);
+        if (!res.ok) {
+          playCue('gong_deny');
+          showToast(res.reason, 'warn');
+          return;
+        }
+        gameState.prologue.activeOutcomes = res.outcomes || [];
+        const chosen = selectTimelineChoice(
+          prologueTimeline,
+          choiceId,
+          picked?.reply || '',
+          picked?.followup || ''
+        );
+        prologueTimeline = chosen.cursor;
+        pendingActCommit = () => {
+          gameState.prologue.act = 'tangyin_hub';
+          gameState.prologue.activeSceneKey = null;
+          gameState.prologue.activeOutcomes = [];
+          triggerAutoSave();
+          if (gameState.world?.phase === 'night') {
+            showToast('暮鼓敲罢、天色已入子夜，铺面打烊；且往老酒肆听风声或回岳家茅舍安歇。');
           }
         };
         playCue('bronze_zheng_gong');
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      chooseHerbGather: (choiceId) => {
+        const beat = getCurrentBeat(prologueTimeline);
+        const picked = (beat?.choices || []).find((c) => c.id === choiceId);
+        const res = resolveTangyinCommissionChoice(gameState.prologue, gameState, 'clinic_herb_commission', choiceId);
+        if (!res.ok) {
+          playCue('gong_deny');
+          showToast(res.reason, 'warn');
+          return;
+        }
+        gameState.prologue.activeOutcomes = res.outcomes || [];
+        const chosen = selectTimelineChoice(
+          prologueTimeline,
+          choiceId,
+          picked?.reply || '',
+          picked?.followup || ''
+        );
+        prologueTimeline = chosen.cursor;
+        pendingActCommit = () => {
+          gameState.prologue.act = 'tangyin_hub';
+          gameState.prologue.activeSceneKey = null;
+          gameState.prologue.activeOutcomes = [];
+          triggerAutoSave();
+          if (gameState.world?.phase === 'night') {
+            showToast('暮鼓敲罢、天色已入子夜，铺面打烊；且往老酒肆听风声或回岳家茅舍安歇。');
+          }
+        };
+        playCue('bronze_zheng_gong');
+        updateTopPlaque();
+        renderCurrentStage();
+      },
+      chooseMotherSaltReply: (choiceId) => {
+        const beat = getCurrentBeat(prologueTimeline);
+        const picked = (beat?.choices || []).find((c) => c.id === choiceId);
+        const res = completeMotherSaltReply(gameState.prologue, gameState, choiceId);
+        gameState.prologue.activeOutcomes = res.outcomes || [];
+        const chosen = selectTimelineChoice(
+          prologueTimeline,
+          choiceId,
+          picked?.reply || '',
+          picked?.followup || ''
+        );
+        prologueTimeline = chosen.cursor;
+        pendingActCommit = () => {
+          gameState.prologue.act = 'tangyin_interior';
+          gameState.prologue.currentLocation = 'cottage';
+          gameState.prologue.activeSceneKey = null;
+          gameState.prologue.activeOutcomes = [];
+          triggerAutoSave();
+        };
+        playCue('bamboo_slip_tick');
+        updateTopPlaque();
         renderCurrentStage();
       },
       inscribeTattooStep: () => {
+        if (tattooNeedleLocked) return;
         const prevIdx = gameState.prologue.tattooRitualIndex || 0;
+        if (prevIdx >= 4) return;
+        tattooNeedleLocked = true;
+        if (tattooNeedleTimer) clearTimeout(tattooNeedleTimer);
+        tattooNeedleTimer = setTimeout(() => {
+          tattooNeedleLocked = false;
+          tattooNeedleTimer = null;
+        }, 420);
         const stepMeta = TATTOO_RITUAL_STEPS[prevIdx] || TATTOO_RITUAL_STEPS[0];
         advanceTattooRitualStep(gameState.prologue);
         playCue(stepMeta.sfxCue || 'bamboo_slip_tick');
-        triggerScreenShake(document.getElementById('stage-prologue'), 'light');
+        triggerScreenShake(document.getElementById('stage-prologue'), prevIdx === 3 ? 'heavy' : 'light');
         renderCurrentStage();
       },
       departTangyin: () => {
         pendingActCommit = null;
-        const res = completeTattooAndDepart(gameState.prologue, gameState);
-        triggerAutoSave();
-        playCue('war_drum_muster');
-        switchStage('world');
-        worldCanvas.frameVolumeFocus(gameState);
-        worldCanvas.setHighlightedRoute(['xiangzhou', res.suggestedTargetNodeId]);
-        renderNodeFloatCard(res.suggestedTargetNodeId);
-        showToast(res.narrative);
+        tattooNeedleLocked = false;
+        if (tattooNeedleTimer) {
+          clearTimeout(tattooNeedleTimer);
+          tattooNeedleTimer = null;
+        }
+        finishTattooAndStartFarewell(gameState.prologue, gameState);
+        syncPrologueTimeline('tangyin_dawn_farewell', true);
+        pendingActCommit = () => {
+          const res = completePrologueToChapterOne(gameState.prologue, gameState);
+          triggerAutoSave();
+          playCue('war_drum_muster');
+          switchStage('world');
+          worldCanvas.frameVolumeFocus(gameState);
+          worldCanvas.setHighlightedRoute(['xiangzhou', res.suggestedTargetNodeId]);
+          renderNodeFloatCard(res.suggestedTargetNodeId);
+          showToast(res.narrative);
+        };
+        playCue('bamboo_slip_tick');
+        updateTopPlaque();
+        renderCurrentStage();
       },
       skipPrologue: () => {
         pendingActCommit = null;
@@ -3610,6 +3832,7 @@ function renderCabinetBody() {
     markPouchSeen(gameState);
     updateTopPlaque();
     body.innerHTML = renderPouchCabinetHtml(gameState, { selectedItemId: selectedCabinetPouchItemId });
+    attachSilkFallbackHandlers(body);
     body.querySelector('#btn-cab-open-pouch')?.addEventListener('click', () => openPouchModal({ selectedItemId: selectedCabinetPouchItemId }));
     body.querySelectorAll('[data-char-relic]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3844,6 +4067,11 @@ function renderCabinetBody() {
       switchStage('title');
     });
   }
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => syncCabinetScrollHint());
+  } else {
+    syncCabinetScrollHint();
+  }
 }
 
 function openModal(html, onOk = null) {
@@ -3961,10 +4189,15 @@ async function boot() {
 
   const cab = document.getElementById('lacquer-cabinet');
   const toggleBtn = document.getElementById('btn-cabinet-toggle');
+  const cabBodyEl = document.getElementById('cabinet-body');
+  cabBodyEl?.addEventListener('scroll', () => syncCabinetScrollHint(), { passive: true });
   const syncCabinetBtn = () => {
     const collapsed = cab.classList.contains('collapsed');
     toggleBtn.textContent = collapsed ? '书匣' : '合匣';
-    if (!collapsed) renderCabinetBody();
+    if (!collapsed) {
+      applyProgressiveHudVisibility();
+      renderCabinetBody();
+    }
   };
   toggleBtn.addEventListener('click', () => {
     cab.classList.toggle('collapsed');
@@ -3977,7 +4210,10 @@ async function boot() {
   });
 
   document.querySelectorAll('.cab-tab').forEach((t) => {
-    t.addEventListener('click', () => openCabinetTab(t.dataset.tab));
+    t.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCabinetTab(t.dataset.tab);
+    });
   });
   document.querySelectorAll('.dock-tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -4010,6 +4246,7 @@ async function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
     if (activeStage === 'world' && e.key === 'Escape') {
       const floatEl = document.getElementById('world-node-float');
       if (floatEl && !floatEl.classList.contains('hidden')) {
@@ -4018,16 +4255,34 @@ async function boot() {
         return;
       }
     }
-    if (activeStage === 'intro' && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) {
+    const isSpaceOrEnter = e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter';
+    if (activeStage === 'intro' && (e.key === 'Escape' || isSpaceOrEnter)) {
       e.preventDefault();
       clearIntroAutoTimer();
       clearTaikouIntroTimer();
       switchStage('title');
       return;
     }
-    if (e.key !== ' ' && e.key !== 'Enter') return;
-    const tag = (e.target?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'button') return;
+    if (!isSpaceOrEnter) return;
+
+    // 弹窗/抽屉/挡驾遮罩打开时屏蔽底层剧情空格推进，严防误触
+    const modalOpen = Boolean(
+      (document.getElementById('scroll-modal-backdrop') && !document.getElementById('scroll-modal-backdrop').classList.contains('hidden')) ||
+      document.getElementById('tangyin-harvest-backdrop') ||
+      document.getElementById('tangyin-market-shelf-backdrop') ||
+      document.getElementById('tangyin-workshop-backdrop') ||
+      document.querySelector('.gate-bounce-overlay') ||
+      (document.getElementById('lacquer-cabinet') && !document.getElementById('lacquer-cabinet').classList.contains('collapsed'))
+    );
+    if (modalOpen) return;
+
+    const targetEl = e.target;
+    const tag = (targetEl?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    // 若焦点正位于可见交互按钮（如抉择项/接钱按钮/跳过按钮），交由按钮原生点击处理避免双触发
+    if ((tag === 'button' || tag === 'a' || targetEl?.getAttribute?.('role') === 'button') && document.body.contains(targetEl)) {
+      return;
+    }
 
     if (activeStage === 'induction' && activeCutsceneSession) {
       const curBeat = activeCutsceneSession.sceneSpec.beats[activeCutsceneSession.beatIndex];
@@ -4049,8 +4304,42 @@ async function boot() {
     }
 
     if (activeStage !== 'prologue') return;
+    const p = gameState?.prologue;
+    if (!p) return;
+
+    // SPEC-158: 慈母刺字全屏四针仪式支持键盘 Space / Enter 流畅承针与拜别出乡
+    if (p.act === 'tattoo_ritual') {
+      e.preventDefault();
+      if (finishActiveTypewriter()) return;
+      if (tattooNeedleLocked) return;
+      const stepBtn = document.getElementById('btn-tattoo-step');
+      if (stepBtn && !stepBtn.disabled) {
+        stepBtn.click();
+        return;
+      }
+      const depBtn = document.getElementById('btn-tattoo-depart');
+      if (depBtn && !depBtn.disabled && depBtn.dataset.departReady !== '0') {
+        depBtn.click();
+      }
+      return;
+    }
+
+    // 周同试枪交锋结算对白拍支持 Space / Enter 推进
+    if (p.act === 'zhoutong_sparring' && gameState?.activeDuel?.pendingExchange) {
+      e.preventDefault();
+      if (finishActiveTypewriter()) return;
+      document.getElementById('btn-spar-continue')?.click();
+      return;
+    }
+
+    const inDialogueBeat =
+      p.act === 'cottage_dawn' ||
+      p.act === 'scene_active' ||
+      (p.act === 'zhoutong_sparring' && (p.sparPhase === 'intro' || p.sparPhase === 'outro'));
+    if (!inDialogueBeat) return;
+
     const beat = getCurrentBeat(prologueTimeline);
-    if (isAutoAdvanceableBeat(beat, { coinsReceived: Boolean(gameState?.prologue?.flags?.receivedCoins) })) {
+    if (isAutoAdvanceableBeat(beat, { coinsReceived: Boolean(p.flags?.receivedCoins) })) {
       e.preventDefault();
       if (finishActiveTypewriter()) return;
       advancePrologueBeatAction();
